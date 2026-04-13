@@ -67,7 +67,7 @@ export default function IdentifyForm({
               type="text"
               inputMode="text"
               autoComplete="given-name"
-              autoFocus
+              autoFocus={false}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={tr.firstNamePlaceholder}

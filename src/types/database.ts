@@ -178,6 +178,42 @@ export type Database = {
         Insert: Omit<Database['public']['Tables']['daily_reports']['Row'], 'id' | 'created_at'>
         Update: Partial<Database['public']['Tables']['daily_reports']['Insert']>
       }
+      demo_requests: {
+        Row: {
+          id: string
+          name: string
+          restaurant_name: string
+          city: string
+          phone: string
+          email: string
+          pack_interest: string | null
+          status: 'pending' | 'contacted' | 'converted' | 'rejected'
+          notes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          restaurant_name: string
+          city: string
+          phone: string
+          email: string
+          pack_interest?: string | null
+          status?: 'pending' | 'contacted' | 'converted' | 'rejected'
+          notes?: string | null
+          created_at?: string
+        }
+        Update: {
+          name?: string
+          restaurant_name?: string
+          city?: string
+          phone?: string
+          email?: string
+          pack_interest?: string | null
+          status?: 'pending' | 'contacted' | 'converted' | 'rejected'
+          notes?: string | null
+        }
+      }
     }
   }
 }

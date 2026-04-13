@@ -196,33 +196,6 @@ export default function ManagerPage() {
             ))}
           </div>
 
-          {/* Alertes actives */}
-          {pendingCount > 0 && (
-            <div className="mt-8">
-              <p className="text-xs font-semibold text-[#99A1AF] uppercase tracking-widest mb-3">
-                Nouvelles commandes à confirmer
-              </p>
-              <div className="flex flex-col gap-2">
-                {orders.filter((o) => o.status === 'pending').map((o) => (
-                  <div key={o.id} className="bg-white border border-[#C84B31]/20 rounded-xl px-4 py-3 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <span className="w-2 h-2 bg-[#C84B31] rounded-full animate-pulse" />
-                      <div>
-                        <p className="text-sm font-semibold text-[#111828]">{o.table_name}</p>
-                        <p className="text-xs text-[#99A1AF]">{o.items.length} plat{o.items.length > 1 ? 's' : ''} · {formatPrice(o.total_amount)}</p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setSelectedTableId(o.table_id)}
-                      className="text-xs font-semibold text-[#C84B31] hover:underline"
-                    >
-                      Voir →
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Panneau latéral */}

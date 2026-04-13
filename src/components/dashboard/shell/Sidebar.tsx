@@ -1,20 +1,13 @@
 'use client'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 type Role = 'manager' | 'serveur' | 'cuisine'
 
-const managerNav = [
-  {
-    href: '/manager',
-    label: 'Plan de salle',
-    icon: (
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
-      </svg>
-    ),
-  },
+// Items visibles pour tous les rôles manager (non gated)
+const mainNav = [
   {
     href: '/manager/commandes',
     label: 'Commandes',
@@ -34,15 +27,6 @@ const managerNav = [
     ),
   },
   {
-    href: '/manager/tables',
-    label: 'Tables & QR',
-    icon: (
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-      </svg>
-    ),
-  },
-  {
     href: '/manager/analytics',
     label: 'Analytics',
     icon: (
@@ -51,21 +35,12 @@ const managerNav = [
       </svg>
     ),
   },
-  {
-    href: '/manager/settings',
-    label: 'Paramètres',
-    icon: (
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      </svg>
-    ),
-  },
 ]
 
-const roles: { id: Role; label: string; emoji: string }[] = [
-  { id: 'manager', label: 'Manager', emoji: '👔' },
-  { id: 'serveur', label: 'Serveur', emoji: '🛎️' },
-  { id: 'cuisine', label: 'Cuisine', emoji: '👨‍🍳' },
+const roles: { id: Role; label: string; emoji: string; href: string }[] = [
+  { id: 'manager', label: 'Manager', emoji: '👔', href: '/manager' },
+  { id: 'serveur', label: 'Serveur', emoji: '🛎️', href: '/serveur' },
+  { id: 'cuisine', label: 'Cuisine', emoji: '👨‍🍳', href: '/cuisine' },
 ]
 
 export default function Sidebar({
@@ -82,6 +57,27 @@ export default function Sidebar({
   const pathname = usePathname()
   const router = useRouter()
 
+  // Profil dynamique depuis localStorage
+  const [profileName, setProfileName] = useState('Mon Restaurant')
+  const [profileLogo, setProfileLogo] = useState<string | null>(null)
+
+  useEffect(() => {
+    const load = () => {
+      setProfileName(localStorage.getItem('tableat_restaurant_name') || 'Mon Restaurant')
+      setProfileLogo(localStorage.getItem('tableat_restaurant_logo') || null)
+    }
+    load()
+    window.addEventListener('tableat:profile-update', load)
+    return () => window.removeEventListener('tableat:profile-update', load)
+  }, [])
+
+  const initials = profileName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('')
+
   const handleLogout = () => {
     router.push('/login')
   }
@@ -90,15 +86,10 @@ export default function Sidebar({
     <aside className="w-60 flex-shrink-0 bg-[#111828] flex flex-col h-[100dvh] overflow-hidden">
 
       {/* Logo + Bouton fermer (mobile) */}
-      <div className="px-6 py-5 border-b border-white/8 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 bg-[#C84B31] rounded-lg flex items-center justify-center flex-shrink-0">
-            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 text-white" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-            </svg>
-          </div>
-          <span className="text-white font-bold text-base tracking-tight">Tableat</span>
-        </div>
+      <div className="px-5 py-4 border-b border-white/8 flex items-center justify-between">
+        {/* Vrai logo SVG blanc */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-white.svg" alt="Tableat" className="h-6 w-auto" />
 
         {/* X visible seulement quand sidebar ouverte sur mobile */}
         {isMobileOpen && (
@@ -113,14 +104,18 @@ export default function Sidebar({
         )}
       </div>
 
-      {/* Vue active + Vue client */}
+      {/* Vue active — Manager / Serveur / Cuisine */}
       <div className="px-4 py-4 border-b border-white/8">
         <p className="text-[#99A1AF] text-[10px] font-semibold uppercase tracking-widest mb-2.5 px-1">Vue active</p>
         <div className="flex flex-col gap-1">
           {roles.map((r) => (
             <button
               key={r.id}
-              onClick={() => onRoleChange(r.id)}
+              onClick={() => {
+                onRoleChange(r.id)
+                router.push(r.href)
+                onClose?.()
+              }}
               className={cn(
                 'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer w-full text-left',
                 activeRole === r.id
@@ -136,74 +131,67 @@ export default function Sidebar({
             </button>
           ))}
         </div>
-
-        {/* Vue client */}
-        <div className="mt-3 pt-3 border-t border-white/8">
-          <a
-            href="/menu/table-1"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold text-[#C84B31] bg-[#C84B31]/10 hover:bg-[#C84B31]/20 transition-all duration-150 w-full border border-[#C84B31]/20"
-          >
-            <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-            </svg>
-            <span className="flex-1">Vue client</span>
-            <svg className="w-3 h-3 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
-          </a>
-        </div>
       </div>
 
-      {/* Navigation Manager */}
-      {activeRole === 'manager' && (
-        <nav className="flex-1 px-4 py-4 flex flex-col gap-0.5 overflow-y-auto">
-          {managerNav.map((item) => {
-            const isActive = pathname === item.href
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onClose}
-                className={cn(
-                  'flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
-                  isActive
-                    ? 'bg-white/10 text-white'
-                    : 'text-[#99A1AF] hover:bg-white/5 hover:text-white'
-                )}
-              >
-                {item.icon}
-                {item.label}
-              </Link>
-            )
-          })}
-        </nav>
-      )}
+      {/* Navigation — Commandes, Menu, Analytics (toujours visibles) */}
+      <nav className="flex-1 px-4 py-4 flex flex-col gap-0.5 overflow-y-auto">
+        {mainNav.map((item) => {
+          const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onClose}
+              className={cn(
+                'flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
+                isActive
+                  ? 'bg-white/10 text-white'
+                  : 'text-[#99A1AF] hover:bg-white/5 hover:text-white'
+              )}
+            >
+              {item.icon}
+              {item.label}
+            </Link>
+          )
+        })}
+      </nav>
 
-      {/* Non-manager text */}
-      {activeRole !== 'manager' && (
-        <div className="flex-1 px-4 py-4">
-          <p className="text-[#99A1AF] text-xs px-3">
-            {activeRole === 'serveur'
-              ? 'Vue optimisée mobile — alertes et confirmations cash'
-              : 'Tickets de commande en temps réel'}
-          </p>
-        </div>
-      )}
+      {/* Vue client + Mon Restaurant + Déconnexion */}
+      <div className="px-4 py-4 border-t border-white/8 flex flex-col gap-1">
 
-      {/* Profil + Déconnexion — remplace "Mon Restaurant" */}
-      <div className="px-4 py-4 border-t border-white/8">
+        {/* Vue client */}
+        <a
+          href="/menu/table-1"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onClose}
+          className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold text-[#C84B31] bg-[#C84B31]/10 hover:bg-[#C84B31]/20 transition-all duration-150 w-full border border-[#C84B31]/20 mb-2"
+        >
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          <span className="flex-1">Vue client</span>
+          <svg className="w-3 h-3 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+
+        {/* Mon Restaurant → Paramètres */}
         <Link
           href="/manager/settings"
           onClick={onClose}
-          className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors group w-full mb-1"
+          className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors group w-full"
         >
-          <div className="w-8 h-8 bg-[#C84B31] rounded-full flex items-center justify-center flex-shrink-0">
-            <span className="text-white text-sm font-bold">Y</span>
+          <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden bg-[#C84B31]">
+            {profileLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profileLogo} alt={profileName} className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-white text-xs font-bold">{initials || 'MR'}</span>
+            )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-white text-xs font-semibold truncate">Mon Restaurant</p>
+            <p className="text-white text-xs font-semibold truncate">{profileName}</p>
             <p className="text-[#99A1AF] text-[10px]">Paramètres du compte</p>
           </div>
           <svg className="w-3.5 h-3.5 text-[#99A1AF] group-hover:text-white transition-colors flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

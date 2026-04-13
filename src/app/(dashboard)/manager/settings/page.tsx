@@ -1,17 +1,62 @@
 'use client'
 import { useState, useRef, Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import Header from '@/components/dashboard/shell/Header'
 
-type Tab = 'profile' | 'appearance' | 'billing' | 'account'
+type Tab = 'profile' | 'appearance' | 'tables' | 'billing' | 'account'
+
+// ── Popup "Changer de pack" ────────────────────────────────────────────────
+function PackContactPopup({ packName, onClose }: { packName: string; onClose: () => void }) {
+  return (
+    <>
+      <div className="fixed inset-0 bg-[#111828]/40 backdrop-blur-sm z-40" onClick={onClose} />
+      <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 md:inset-auto md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-sm bg-white rounded-2xl z-50 shadow-2xl p-6">
+        <div className="flex items-start justify-between mb-4">
+          <div className="w-10 h-10 bg-[#C84B31]/10 rounded-2xl flex items-center justify-center flex-shrink-0 mr-3">
+            <svg className="w-5 h-5 text-[#C84B31]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div className="flex-1">
+            <h3 className="text-base font-bold text-[#111828]">Passer au Pack {packName}</h3>
+            <p className="text-sm text-[#99A1AF] mt-1">
+              Pour changer de pack, contactez notre équipe par email. Nous traitons les demandes sous 24h.
+            </p>
+          </div>
+          <button onClick={onClose} className="ml-3 w-7 h-7 rounded-lg bg-[#F7F8FA] flex items-center justify-center hover:bg-[#99A1AF]/10 flex-shrink-0">
+            <svg className="w-3.5 h-3.5 text-[#99A1AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="bg-[#F7F8FA] rounded-xl p-4 mb-5">
+          <p className="text-xs text-[#99A1AF] mb-1">Contactez-nous à</p>
+          <p className="text-sm font-bold text-[#111828]">help@tableat.ma</p>
+          <p className="text-xs text-[#99A1AF] mt-2">Mentionnez le nom de votre restaurant et le pack souhaité.</p>
+        </div>
+        <a
+          href={`mailto:help@tableat.ma?subject=Changement%20de%20pack%20Tableat&body=Bonjour%2C%0A%0AJe%20souhaite%20passer%20au%20Pack%20${encodeURIComponent(packName)}.%0A%0ANom%20du%20restaurant%20:%20%0AEmail%20du%20compte%20:%20%0A%0AMerci.`}
+          className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-[#C84B31] text-white text-sm font-semibold hover:bg-[#C84B31]/90 transition-colors"
+          onClick={onClose}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          Envoyer un email
+        </a>
+      </div>
+    </>
+  )
+}
 
 function SettingsContent() {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const initialTab = (searchParams.get('tab') as Tab) || 'profile'
   const [activeTab, setActiveTab] = useState<Tab>(initialTab)
 
-  // Profile state
+  // Profil
   const [restaurantName, setRestaurantName] = useState('Mon Restaurant')
   const [phone, setPhone] = useState('+212 6 XX XX XX XX')
   const [email, setEmail] = useState('contact@monrestaurant.ma')
@@ -21,11 +66,24 @@ function SettingsContent() {
   const [saved, setSaved] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  // Appearance state
+  // Apparence
   const [primaryColor, setPrimaryColor] = useState('#C84B31')
   const [bgColor, setBgColor] = useState('#111828')
 
+  // Compte — sécurité
+  const [oldPassword, setOldPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+
+  // Pack popup
+  const [packPopup, setPackPopup] = useState<string | null>(null)
+
   const handleSave = () => {
+    // Sync sidebar via localStorage + custom event
+    localStorage.setItem('tableat_restaurant_name', restaurantName)
+    localStorage.setItem('tableat_restaurant_logo', logoUrl || '')
+    window.dispatchEvent(new CustomEvent('tableat:profile-update'))
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
   }
@@ -33,31 +91,25 @@ function SettingsContent() {
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    const url = URL.createObjectURL(file)
-    setLogoUrl(url)
+    setLogoUrl(URL.createObjectURL(file))
   }
 
-  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    {
-      id: 'profile',
-      label: 'Profil',
-      icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>,
-    },
-    {
-      id: 'appearance',
-      label: 'Apparence',
-      icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>,
-    },
-    {
-      id: 'billing',
-      label: 'Facturation',
-      icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>,
-    },
-    {
-      id: 'account',
-      label: 'Compte',
-      icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
-    },
+  const handlePasswordUpdate = () => {
+    setPasswordError(null)
+    if (!oldPassword) { setPasswordError('Entrez votre mot de passe actuel.'); return }
+    if (newPassword.length < 8) { setPasswordError('Le nouveau mot de passe doit contenir au moins 8 caractères.'); return }
+    if (newPassword !== confirmPassword) { setPasswordError('Les mots de passe ne correspondent pas.'); return }
+    setSaved(true)
+    setOldPassword(''); setNewPassword(''); setConfirmPassword('')
+    setTimeout(() => setSaved(false), 2500)
+  }
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'profile', label: 'Profil' },
+    { id: 'appearance', label: 'Apparence' },
+    { id: 'tables', label: 'Tables & QR' },
+    { id: 'billing', label: 'Facturation' },
+    { id: 'account', label: 'Compte' },
   ]
 
   const inputClass = 'w-full px-4 py-3 rounded-xl border border-[#F0F1F3] text-sm text-[#111828] focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30 bg-white placeholder-[#99A1AF]'
@@ -77,13 +129,12 @@ function SettingsContent() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap flex-shrink-0',
+                  'px-3 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap flex-shrink-0',
                   activeTab === tab.id
                     ? 'bg-[#111828] text-white shadow-sm'
                     : 'text-[#99A1AF] hover:text-[#111828] hover:bg-[#F7F8FA]'
                 )}
               >
-                {tab.icon}
                 {tab.label}
               </button>
             ))}
@@ -92,8 +143,6 @@ function SettingsContent() {
           {/* ── Profil ── */}
           {activeTab === 'profile' && (
             <div className="flex flex-col gap-5">
-
-              {/* Logo */}
               <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
                 <h3 className="text-base font-bold text-[#111828] mb-4">Logo & identité</h3>
                 <div className="flex items-center gap-5">
@@ -116,18 +165,13 @@ function SettingsContent() {
                   <div>
                     <p className="text-sm font-medium text-[#111828] mb-1">Photo de profil / Logo</p>
                     <p className="text-xs text-[#99A1AF] mb-3">PNG, JPG ou SVG · max 5MB · carré recommandé</p>
+                    <p className="text-xs text-[#99A1AF] mb-3">Apparaît dans la sidebar à la place du "Y".</p>
                     <div className="flex gap-2">
-                      <button
-                        onClick={() => fileRef.current?.click()}
-                        className="px-4 py-2 rounded-lg bg-[#111828] text-white text-xs font-semibold hover:bg-[#1a2436] transition-colors"
-                      >
+                      <button onClick={() => fileRef.current?.click()} className="px-4 py-2 rounded-lg bg-[#111828] text-white text-xs font-semibold hover:bg-[#1a2436] transition-colors">
                         Changer
                       </button>
                       {logoUrl && (
-                        <button
-                          onClick={() => setLogoUrl(null)}
-                          className="px-4 py-2 rounded-lg bg-[#F7F8FA] text-[#99A1AF] text-xs font-semibold hover:bg-[#F0F1F3] transition-colors"
-                        >
+                        <button onClick={() => setLogoUrl(null)} className="px-4 py-2 rounded-lg bg-[#F7F8FA] text-[#99A1AF] text-xs font-semibold hover:bg-[#F0F1F3] transition-colors">
                           Supprimer
                         </button>
                       )}
@@ -137,13 +181,14 @@ function SettingsContent() {
                 </div>
               </div>
 
-              {/* Infos */}
               <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
                 <h3 className="text-base font-bold text-[#111828] mb-4">Informations du restaurant</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="sm:col-span-2">
                     <label className={labelClass}>Nom du restaurant</label>
-                    <input value={restaurantName} onChange={e => setRestaurantName(e.target.value)} className={inputClass} />
+                    <input value={restaurantName} onChange={e => setRestaurantName(e.target.value)} className={inputClass}
+                      placeholder="Mon Restaurant" />
+                    <p className="text-[10px] text-[#99A1AF] mt-1">Ce nom s'affichera dans la sidebar à la place de "Mon Restaurant".</p>
                   </div>
                   <div>
                     <label className={labelClass}>Téléphone</label>
@@ -159,13 +204,8 @@ function SettingsContent() {
                   </div>
                   <div className="sm:col-span-2">
                     <label className={labelClass}>Description (visible par les clients)</label>
-                    <textarea
-                      value={description}
-                      onChange={e => setDescription(e.target.value)}
-                      rows={3}
-                      maxLength={200}
-                      className={inputClass + ' resize-none'}
-                    />
+                    <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} maxLength={200}
+                      className={inputClass + ' resize-none'} />
                     <p className="text-[10px] text-[#99A1AF] mt-1 text-right">{description.length}/200</p>
                   </div>
                 </div>
@@ -218,9 +258,9 @@ function SettingsContent() {
                     <div className="rounded-full px-3 py-1.5 text-xs font-medium text-white border border-white/20 bg-white/10">Appeler le serveur</div>
                   </div>
                   <div className="bg-[#F7F8FA] p-3">
-                    <div className="flex gap-2 mb-3 overflow-x-auto">
+                    <div className="flex gap-2 mb-3">
                       {['Entrées', 'Plats', 'Desserts'].map((cat, i) => (
-                        <span key={cat} className={cn('px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex-shrink-0',
+                        <span key={cat} className={cn('px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap',
                           i === 0 ? 'bg-white text-[#111828]' : 'text-white/60 border border-white/20'
                         )} style={i !== 0 ? { background: bgColor } : {}}>
                           {cat}
@@ -253,10 +293,43 @@ function SettingsContent() {
             </div>
           )}
 
+          {/* ── Tables & QR ── */}
+          {activeTab === 'tables' && (
+            <div className="flex flex-col gap-5">
+              <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
+                <h3 className="text-base font-bold text-[#111828] mb-1">Tables & QR codes</h3>
+                <p className="text-sm text-[#99A1AF] mb-6">
+                  Gérez vos tables, générez et téléchargez vos QR codes à coller sur les tables physiques.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                  {[
+                    { icon: '📲', label: 'QR par table', desc: 'Un QR code unique et permanent par table.' },
+                    { icon: '🖨️', label: 'Export PDF', desc: 'Téléchargez le QR en haute qualité pour impression.' },
+                    { icon: '🔗', label: 'Lien de test', desc: 'Testez directement le menu client depuis le QR.' },
+                  ].map((f) => (
+                    <div key={f.label} className="bg-[#F7F8FA] rounded-xl p-4">
+                      <span className="text-2xl">{f.icon}</span>
+                      <p className="text-sm font-bold text-[#111828] mt-2">{f.label}</p>
+                      <p className="text-xs text-[#99A1AF] mt-1">{f.desc}</p>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  onClick={() => router.push('/manager/tables')}
+                  className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl bg-[#111828] text-white text-sm font-semibold hover:bg-[#1a2436] transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                  </svg>
+                  Gérer mes tables & QR codes
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* ── Facturation ── */}
           {activeTab === 'billing' && (
             <div className="flex flex-col gap-5">
-
               {/* Pack actuel */}
               <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
                 <div className="flex items-start justify-between mb-4">
@@ -275,7 +348,7 @@ function SettingsContent() {
                   ].map((pack) => (
                     <div key={pack.name} className={cn(
                       'rounded-xl p-4 border transition-all',
-                      pack.current ? 'border-[#C84B31] bg-[#C84B31]/5' : 'border-[#F0F1F3] hover:border-[#99A1AF]/30'
+                      pack.current ? 'border-[#C84B31] bg-[#C84B31]/5' : 'border-[#F0F1F3]'
                     )}>
                       <div className="flex items-center justify-between mb-2">
                         <p className="text-sm font-bold text-[#111828]">{pack.name}</p>
@@ -287,7 +360,10 @@ function SettingsContent() {
                         <p className="text-xs text-[#99A1AF]">✓ {pack.dishes}</p>
                       </div>
                       {!pack.current && (
-                        <button className="w-full mt-3 py-2 rounded-lg bg-[#111828] text-white text-xs font-semibold hover:bg-[#1a2436] transition-colors">
+                        <button
+                          onClick={() => setPackPopup(pack.name)}
+                          className="w-full mt-3 py-2 rounded-lg bg-[#111828] text-white text-xs font-semibold hover:bg-[#1a2436] transition-colors"
+                        >
                           Passer à ce pack
                         </button>
                       )}
@@ -315,34 +391,8 @@ function SettingsContent() {
                   Bientôt disponible
                 </button>
               </div>
-            </div>
-          )}
 
-          {/* ── Compte ── */}
-          {activeTab === 'account' && (
-            <div className="flex flex-col gap-5">
-              <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
-                <h3 className="text-base font-bold text-[#111828] mb-1">Informations de connexion</h3>
-                <p className="text-sm text-[#99A1AF] mb-4">Email et mot de passe de votre espace restaurant.</p>
-                <div className="flex flex-col gap-3">
-                  <div>
-                    <label className={labelClass}>Email</label>
-                    <input defaultValue="test@test.com" type="email" className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Nouveau mot de passe</label>
-                    <input type="password" placeholder="••••••••" className={inputClass} />
-                  </div>
-                </div>
-                <button onClick={handleSave} className={cn(
-                  'mt-4 w-full py-3 rounded-xl font-bold text-sm transition-all',
-                  saved ? 'bg-green-500 text-white' : 'bg-[#111828] text-white hover:bg-[#1a2436]'
-                )}>
-                  {saved ? '✓ Mis à jour !' : 'Mettre à jour'}
-                </button>
-              </div>
-
-              {/* Résiliation */}
+              {/* Résilier — dans Facturation */}
               <div className="bg-white rounded-2xl border border-red-100 p-6">
                 <h3 className="text-base font-bold text-red-600 mb-1">Résilier mon abonnement</h3>
                 <p className="text-sm text-[#99A1AF] mb-4">
@@ -362,8 +412,87 @@ function SettingsContent() {
               </div>
             </div>
           )}
+
+          {/* ── Compte ── */}
+          {activeTab === 'account' && (
+            <div className="flex flex-col gap-5">
+              <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
+                <h3 className="text-base font-bold text-[#111828] mb-1">Email de connexion</h3>
+                <p className="text-sm text-[#99A1AF] mb-4">Mettez à jour l'adresse email de votre compte.</p>
+                <div>
+                  <label className={labelClass}>Email</label>
+                  <input defaultValue="test@test.com" type="email" className={inputClass} />
+                </div>
+                <button onClick={handleSave} className={cn(
+                  'mt-4 w-full py-3 rounded-xl font-bold text-sm transition-all',
+                  saved ? 'bg-green-500 text-white' : 'bg-[#111828] text-white hover:bg-[#1a2436]'
+                )}>
+                  {saved ? '✓ Mis à jour !' : 'Mettre à jour l\'email'}
+                </button>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
+                <h3 className="text-base font-bold text-[#111828] mb-1">Changer le mot de passe</h3>
+                <p className="text-sm text-[#99A1AF] mb-4">Entrez votre mot de passe actuel pour définir un nouveau.</p>
+                <div className="flex flex-col gap-3">
+                  <div>
+                    <label className={labelClass}>Mot de passe actuel</label>
+                    <input
+                      type="password"
+                      value={oldPassword}
+                      onChange={(e) => setOldPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Nouveau mot de passe</label>
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Min. 8 caractères"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Confirmer le nouveau mot de passe</label>
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className={inputClass}
+                    />
+                  </div>
+                  {passwordError && (
+                    <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5">
+                      <svg className="w-4 h-4 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                      </svg>
+                      <p className="text-xs text-red-600">{passwordError}</p>
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={handlePasswordUpdate}
+                  className={cn(
+                    'mt-4 w-full py-3 rounded-xl font-bold text-sm transition-all',
+                    saved ? 'bg-green-500 text-white' : 'bg-[#111828] text-white hover:bg-[#1a2436]'
+                  )}
+                >
+                  {saved ? '✓ Mot de passe mis à jour !' : 'Mettre à jour le mot de passe'}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Popup changement de pack */}
+      {packPopup && (
+        <PackContactPopup packName={packPopup} onClose={() => setPackPopup(null)} />
+      )}
     </div>
   )
 }

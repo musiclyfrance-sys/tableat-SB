@@ -67,9 +67,20 @@ function SettingsContent() {
   const [saved, setSaved] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
+  // Réseaux sociaux
+  const [instagram, setInstagram] = useState('')
+  const [facebook, setFacebook] = useState('')
+  const [linkedin, setLinkedin] = useState('')
+
   // Apparence
   const [primaryColor, setPrimaryColor] = useState('#C84B31')
   const [bgColor, setBgColor] = useState('#111828')
+
+  // Fond page d'accueil client (Pack 3)
+  const [bgType, setBgType] = useState<'color' | 'image'>('color')
+  const [bgWelcomeColor, setBgWelcomeColor] = useState('#111828')
+  const [bgImageUrl, setBgImageUrl] = useState<string | null>(null)
+  const bgImageRef = useRef<HTMLInputElement>(null)
 
   // Compte — sécurité
   const [oldPassword, setOldPassword] = useState('')
@@ -81,13 +92,30 @@ function SettingsContent() {
   const [packPopup, setPackPopup] = useState<string | null>(null)
 
   const handleSave = () => {
-    // Sync sidebar via localStorage + custom event
     localStorage.setItem('tableat_restaurant_name', restaurantName)
     localStorage.setItem('tableat_restaurant_logo', logoUrl || '')
     localStorage.setItem('tableat_gmb_url', gmbUrl)
+    // Réseaux sociaux
+    localStorage.setItem('tableat_social_instagram', instagram)
+    localStorage.setItem('tableat_social_facebook', facebook)
+    localStorage.setItem('tableat_social_linkedin', linkedin)
     window.dispatchEvent(new CustomEvent('tableat:profile-update'))
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
+  }
+
+  const handleSaveAppearance = () => {
+    localStorage.setItem('tableat_bg_type', bgType)
+    localStorage.setItem('tableat_bg_value', bgType === 'color' ? bgWelcomeColor : (bgImageUrl || ''))
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2500)
+  }
+
+  const handleBgImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setBgImageUrl(URL.createObjectURL(file))
+    setBgType('image')
   }
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -226,6 +254,35 @@ function SettingsContent() {
                 </div>
               </div>
 
+              {/* Réseaux sociaux */}
+              <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
+                <h3 className="text-base font-bold text-[#111828] mb-1">Réseaux sociaux</h3>
+                <p className="text-xs text-[#99A1AF] mb-4">Les icônes s'affichent sur la page d'accueil client uniquement si le lien est renseigné.</p>
+                <div className="flex flex-col gap-3">
+                  <div>
+                    <label className={labelClass}>Instagram</label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">📸</span>
+                      <input value={instagram} onChange={e => setInstagram(e.target.value)} type="url" placeholder="https://instagram.com/monrestaurant" className={inputClass} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Facebook</label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">👍</span>
+                      <input value={facebook} onChange={e => setFacebook(e.target.value)} type="url" placeholder="https://facebook.com/monrestaurant" className={inputClass} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={labelClass}>LinkedIn</label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">💼</span>
+                      <input value={linkedin} onChange={e => setLinkedin(e.target.value)} type="url" placeholder="https://linkedin.com/company/..." className={inputClass} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <button onClick={handleSave} className={cn(
                 'py-3.5 rounded-2xl font-bold text-sm transition-all',
                 saved ? 'bg-green-500 text-white' : 'bg-[#C84B31] text-white hover:bg-[#a83a23]'
@@ -299,7 +356,77 @@ function SettingsContent() {
                 </div>
               </div>
 
-              <button onClick={handleSave} className={cn(
+              {/* Fond page d'accueil client */}
+              <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-base font-bold text-[#111828]">Fond de la page d'accueil client</h3>
+                  <span className="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Pack 3</span>
+                </div>
+                <p className="text-xs text-[#99A1AF] mb-4">Couleur unie ou photo d'ambiance derrière les boutons "Menu & Commander" et "Payer l'addition".</p>
+
+                {/* Toggle couleur / image */}
+                <div className="flex gap-2 mb-4">
+                  <button
+                    onClick={() => setBgType('color')}
+                    className={cn('flex-1 py-2 rounded-xl text-xs font-semibold border transition-all',
+                      bgType === 'color' ? 'bg-[#111828] text-white border-[#111828]' : 'bg-white text-[#99A1AF] border-[#F0F1F3]')}
+                  >
+                    🎨 Couleur unie
+                  </button>
+                  <button
+                    onClick={() => setBgType('image')}
+                    className={cn('flex-1 py-2 rounded-xl text-xs font-semibold border transition-all',
+                      bgType === 'image' ? 'bg-[#111828] text-white border-[#111828]' : 'bg-white text-[#99A1AF] border-[#F0F1F3]')}
+                  >
+                    🖼️ Photo de fond
+                  </button>
+                </div>
+
+                {bgType === 'color' ? (
+                  <div className="flex items-center gap-3">
+                    <input type="color" value={bgWelcomeColor} onChange={e => setBgWelcomeColor(e.target.value)}
+                      className="w-12 h-10 rounded-xl border border-[#F0F1F3] cursor-pointer p-0.5 bg-white" />
+                    <input value={bgWelcomeColor} onChange={e => setBgWelcomeColor(e.target.value)}
+                      className={inputClass + ' flex-1'} placeholder="#111828" />
+                  </div>
+                ) : (
+                  <div>
+                    <div
+                      onClick={() => bgImageRef.current?.click()}
+                      className="w-full h-28 rounded-xl border-2 border-dashed border-[#99A1AF]/30 flex flex-col items-center justify-center cursor-pointer hover:border-[#C84B31]/40 transition-colors overflow-hidden"
+                      style={bgImageUrl ? { backgroundImage: `url(${bgImageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+                    >
+                      {!bgImageUrl && (
+                        <>
+                          <svg className="w-6 h-6 text-[#99A1AF] mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                          <p className="text-xs text-[#99A1AF]">Cliquer pour choisir une photo</p>
+                        </>
+                      )}
+                    </div>
+                    {bgImageUrl && (
+                      <button onClick={() => setBgImageUrl(null)} className="mt-2 text-xs text-[#99A1AF] hover:text-[#C84B31] transition-colors">
+                        Supprimer la photo
+                      </button>
+                    )}
+                    <input ref={bgImageRef} type="file" accept="image/*" className="hidden" onChange={handleBgImageUpload} />
+                  </div>
+                )}
+
+                {/* Aperçu miniature */}
+                <div className="mt-4 rounded-xl overflow-hidden border border-[#F0F1F3] h-20 flex items-center justify-center relative"
+                  style={bgType === 'image' && bgImageUrl
+                    ? { backgroundImage: `url(${bgImageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                    : { backgroundColor: bgWelcomeColor }
+                  }
+                >
+                  {bgType === 'image' && bgImageUrl && <div className="absolute inset-0 bg-black/40" />}
+                  <div className="relative z-10 bg-white/90 rounded-xl px-4 py-2 text-xs font-bold text-[#111828]">Menu & Commander →</div>
+                </div>
+              </div>
+
+              <button onClick={handleSaveAppearance} className={cn(
                 'py-3.5 rounded-2xl font-bold text-sm transition-all',
                 saved ? 'bg-green-500 text-white' : 'bg-[#C84B31] text-white hover:bg-[#a83a23]'
               )}>

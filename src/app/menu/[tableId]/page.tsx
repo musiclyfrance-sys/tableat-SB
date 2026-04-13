@@ -169,11 +169,10 @@ const MOCK_CATEGORIES: MenuCategory[] = [
 
 export default function MenuPage({ params }: { params: { tableId: string } }) {
   // TODO: fetch restaurant + menu from Supabase using tableId
-  // const { data: table } = await supabase.from('tables').select('*, restaurant(*)').eq('id', params.tableId).single()
-  // const { data: categories } = await supabase.from('categories').select('*, dishes(*)').eq('restaurant_id', table.restaurant_id)
 
   return (
     <MenuClient
+      tableId={params.tableId}
       restaurantName={MOCK_RESTAURANT.name}
       categories={MOCK_CATEGORIES}
     />

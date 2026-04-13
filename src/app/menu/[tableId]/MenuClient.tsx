@@ -66,10 +66,13 @@ export default function MenuClient({
   const [step, setStep] = useState<Step>('language')
   const [lang, setLang] = useState<Lang>('fr')
   const [restaurantLogo, setRestaurantLogo] = useState<string | null>(null)
+  const [gmbUrl, setGmbUrl] = useState<string | null>(null)
 
   useEffect(() => {
     const logo = localStorage.getItem('tableat_restaurant_logo')
     if (logo) setRestaurantLogo(logo)
+    const gmb = localStorage.getItem('tableat_gmb_url')
+    if (gmb) setGmbUrl(gmb)
   }, [])
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
@@ -239,6 +242,7 @@ export default function MenuClient({
           customerEmail={customerEmail}
           tipAmount={paidTip}
           method={paidMethod}
+          gmbUrl={gmbUrl}
           onReorder={handleReorder}
         />
       )}

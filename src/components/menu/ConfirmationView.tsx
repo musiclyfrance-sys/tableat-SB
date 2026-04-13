@@ -5,8 +5,68 @@ import type { Lang } from '@/lib/menuTranslations'
 import { translations } from '@/lib/menuTranslations'
 import type { CartItem } from './MenuView'
 
+function StarReview({ gmbUrl, lang }: { gmbUrl: string; lang: Lang }) {
+  const [hovered, setHovered] = useState(0)
+  const [clicked, setClicked] = useState(false)
+
+  const handleStar = (n: number) => {
+    setClicked(true)
+    setHovered(n)
+    setTimeout(() => window.open(gmbUrl, '_blank', 'noopener'), 180)
+  }
+
+  const label =
+    lang === 'ar' ? 'أعطنا رأيك ⭐' : lang === 'en' ? 'Leave us a review ⭐' : 'Donnez-nous un avis ⭐'
+  const sub =
+    lang === 'ar' ? 'تجربتك تهمنا — اضغط على نجمة للتقييم على Google'
+    : lang === 'en' ? 'Your experience matters — tap a star to review on Google'
+    : 'Votre avis compte — cliquez sur une étoile pour noter sur Google'
+
+  return (
+    <div className={cn(
+      'mt-6 w-full rounded-2xl bg-gradient-to-br from-[#C84B31] to-[#e05c3f] p-5 text-center shadow-xl shadow-[#C84B31]/25',
+      'transition-all duration-300',
+      clicked && 'scale-[0.98] opacity-80'
+    )}>
+      <p className="text-white font-bold text-base mb-1">{label}</p>
+      <p className="text-white/70 text-xs mb-4">{sub}</p>
+
+      {/* Étoiles interactives */}
+      <div className="flex items-center justify-center gap-2 mb-4">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            onMouseEnter={() => setHovered(n)}
+            onMouseLeave={() => !clicked && setHovered(0)}
+            onClick={() => handleStar(n)}
+            className="transition-all duration-150 active:scale-110"
+            aria-label={`${n} étoile${n > 1 ? 's' : ''}`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className={cn(
+                'w-10 h-10 transition-all duration-150 drop-shadow-md',
+                n <= hovered ? 'fill-yellow-300 scale-110' : 'fill-white/30'
+              )}
+            >
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+            </svg>
+          </button>
+        ))}
+      </div>
+
+      <button
+        onClick={() => window.open(gmbUrl, '_blank', 'noopener')}
+        className="w-full py-3 rounded-xl bg-white/15 border border-white/25 text-white text-sm font-semibold hover:bg-white/25 transition-colors active:scale-[0.98]"
+      >
+        {lang === 'ar' ? 'فتح Google My Business' : lang === 'en' ? 'Open Google My Business' : 'Ouvrir Google My Business'}
+      </button>
+    </div>
+  )
+}
+
 export default function ConfirmationView({
-  cart, lang, customerEmail, tipAmount, method,
+  cart, lang, customerEmail, tipAmount, method, gmbUrl,
   onReorder,
 }: {
   cart: CartItem[]
@@ -14,6 +74,7 @@ export default function ConfirmationView({
   customerEmail: string
   tipAmount: number
   method: 'cash' | 'card'
+  gmbUrl?: string | null
   onReorder: () => void
 }) {
   const tr = translations[lang]
@@ -99,10 +160,13 @@ export default function ConfirmationView({
           </div>
         )}
 
+        {/* CTA Google My Business */}
+        {gmbUrl && <StarReview gmbUrl={gmbUrl} lang={lang} />}
+
         {/* Reorder */}
         <button
           onClick={onReorder}
-          className="mt-6 w-full py-4 rounded-2xl font-bold text-sm text-[#111828] bg-white border border-[#99A1AF]/20 shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
+          className="mt-4 w-full py-4 rounded-2xl font-bold text-sm text-[#111828] bg-white border border-[#99A1AF]/20 shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />

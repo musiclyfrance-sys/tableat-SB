@@ -397,6 +397,18 @@ export default function PaymentView({
                 </>
               )}
             </button>
+
+            {/* Mention légale */}
+            <p className={cn(
+              'mt-3 text-[10px] italic text-[#99A1AF]/60 leading-relaxed',
+              lang === 'ar' ? 'text-right' : 'text-center'
+            )}>
+              {lang === 'ar'
+                ? 'باستخدام Tableat، فإنك توافق على شروط الاستخدام وسياسة الخصوصية. يتم جمع بياناتك لصالح المطعم ومشاركتها معه.'
+                : lang === 'en'
+                ? 'By using Tableat, you agree to our Terms of Use and Privacy Policy. Your information is collected on behalf of the restaurant and will be shared with it.'
+                : 'En utilisant Tableat, vous acceptez nos Conditions d\'Utilisation ainsi que le traitement de vos données personnelles conformément à notre politique de confidentialité. Vos informations sont collectées pour le compte du restaurant et seront partagées avec celui-ci.'}
+            </p>
           </div>
         )}
       </div>

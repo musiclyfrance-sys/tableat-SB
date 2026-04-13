@@ -63,6 +63,7 @@ function SettingsContent() {
   const [address, setAddress] = useState('Casablanca, Maroc')
   const [description, setDescription] = useState('Restaurant traditionnel marocain au cœur de Casablanca.')
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const [gmbUrl, setGmbUrl] = useState('')
   const [saved, setSaved] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -83,6 +84,7 @@ function SettingsContent() {
     // Sync sidebar via localStorage + custom event
     localStorage.setItem('tableat_restaurant_name', restaurantName)
     localStorage.setItem('tableat_restaurant_logo', logoUrl || '')
+    localStorage.setItem('tableat_gmb_url', gmbUrl)
     window.dispatchEvent(new CustomEvent('tableat:profile-update'))
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
@@ -207,6 +209,19 @@ function SettingsContent() {
                     <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} maxLength={200}
                       className={inputClass + ' resize-none'} />
                     <p className="text-[10px] text-[#99A1AF] mt-1 text-right">{description.length}/200</p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={labelClass}>Lien Google My Business</label>
+                    <input
+                      value={gmbUrl}
+                      onChange={e => setGmbUrl(e.target.value)}
+                      type="url"
+                      placeholder="https://g.page/r/..."
+                      className={inputClass}
+                    />
+                    <p className="text-[10px] text-[#99A1AF] mt-1">
+                      Une fois renseigné, un bloc «&nbsp;Donnez-nous un avis&nbsp;» avec notation 5 étoiles s'affiche sur la page de confirmation de paiement de vos clients.
+                    </p>
                   </div>
                 </div>
               </div>

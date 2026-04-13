@@ -30,8 +30,12 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files — les vrais secrets ne vont JAMAIS sur GitHub
+.env.local
+.env.staging
+.env.production
+# Les fichiers .env.example peuvent aller sur GitHub (pas de vrais secrets)
+!.env.example
 
 # vercel
 .vercel

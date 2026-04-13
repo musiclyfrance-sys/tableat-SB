@@ -431,6 +431,15 @@ function SettingsContent() {
                         </>
                       )}
                     </div>
+                    <div className="mt-2 flex items-start gap-1.5">
+                      <svg className="w-3.5 h-3.5 text-[#99A1AF] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <p className="text-[11px] text-[#99A1AF] leading-relaxed">
+                        Taille recommandée : <strong className="text-[#111828]">1200 × 1600 px</strong> (portrait) · JPG ou PNG · max 5 MB.<br />
+                        Choisissez une photo <strong className="text-[#111828]">sombre</strong> pour que les boutons restent lisibles — intérieur du restaurant, texture, ambiance.
+                      </p>
+                    </div>
                     {bgImageUrl && (
                       <button onClick={() => setBgImageUrl(null)} className="mt-2 text-xs text-[#99A1AF] hover:text-[#C84B31] transition-colors">
                         Supprimer la photo

@@ -79,6 +79,7 @@ export default function MenuClient({
   const [paidTip, setPaidTip] = useState(0)
 
   // ── Paramètres restaurant (localStorage) ─────────────────────────────────
+  const [restaurantNameLocal, setRestaurantNameLocal] = useState<string | null>(null)
   const [restaurantLogo, setRestaurantLogo] = useState<string | null>(null)
   const [restaurantDescription, setRestaurantDescription] = useState<string>('')
   const [gmbUrl, setGmbUrl] = useState<string | null>(null)
@@ -88,6 +89,9 @@ export default function MenuClient({
   // ── Chargement settings + session ────────────────────────────────────────
   useEffect(() => {
     // Settings restaurant
+    const name = localStorage.getItem('tableat_restaurant_name')
+    if (name) setRestaurantNameLocal(name)
+
     const logo = localStorage.getItem('tableat_restaurant_logo')
     if (logo) setRestaurantLogo(logo)
 
@@ -231,9 +235,9 @@ export default function MenuClient({
 
   if (step === 'welcome') {
     return (
-      <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh]">
+      <div className="w-full min-h-[100dvh]">
         <WelcomeScreen
-          restaurantName={restaurantName}
+          restaurantName={restaurantNameLocal || restaurantName}
           restaurantLogo={restaurantLogo}
           restaurantDescription={restaurantDescription}
           background={bgConfig}
@@ -243,7 +247,6 @@ export default function MenuClient({
           onLangChange={setLang}
           onStartOrder={() => {
             if (customerName) {
-              // Session déjà identifiée → retour direct au menu
               setStep('menu')
             } else {
               setStep('identify')

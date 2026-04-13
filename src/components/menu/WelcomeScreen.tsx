@@ -7,11 +7,8 @@ type BgConfig = { type: 'color' | 'image'; value: string }
 
 // ── Icônes SVG brand-accurate ────────────────────────────────────────────────
 function FacebookSVG() {
-  return (
-    <svg viewBox="0 0 1500 1500" fill="white" className="w-5 h-5">
-      <path d="M1500.164 750.203C1500.164 335.848 1164.363 0 750.133 0 335.906 0 .039 335.848.039 750.203c0 351.805 242.152 647.051 568.867 728.117V979.465H414.199V750.203h154.707V651.43C568.906 396.109 684.43 277.742 935.066 277.742c47.531 0 129.527 9.289 163.055 18.648V504.176c-17.707-1.887-48.473-2.829-86.645-2.829-123 0-170.523 46.594-170.523 167.723v80.938h244.98l-42.074 229.262H840.953v515.418C1212.363 1449.977 1500.164 1133.652 1500.164 750.137z" />
-    </svg>
-  )
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/facebook-logo.svg" alt="Facebook" className="w-5 h-5" />
 }
 
 function InstagramSVG() {
@@ -63,7 +60,6 @@ export default function WelcomeScreen({
     <div
       className="min-h-[100dvh] flex flex-col relative overflow-hidden"
       style={bgStyle}
-      dir={lang === 'ar' ? 'rtl' : 'ltr'}
     >
       {/* Overlay sombre si photo */}
       {isImage && <div className="absolute inset-0 bg-black/55" />}
@@ -182,7 +178,7 @@ export default function WelcomeScreen({
         </div>
 
         {/* ── Réseaux sociaux — tout en bas ── */}
-        <div className="mt-auto pt-8 pb-6">
+        <div className="mt-auto pt-8 pb-6" dir="ltr">
           {hasSocial && (
             <div className="flex items-center justify-center gap-4">
               {social?.facebook && (

@@ -130,39 +130,43 @@ function QRModal({ table, onClose }: { table: TableEntry; onClose: () => void })
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const downloadPNG = () => {
+  const downloadPDF = () => {
     const svgEl = document.getElementById(`qr-modal-${table.id}`) as SVGElement | null
     if (!svgEl) return
 
     const svgData = new XMLSerializer().serializeToString(svgEl)
-    const canvas = document.createElement('canvas')
-    const SIZE = 600
-    canvas.width = SIZE
-    canvas.height = SIZE + 80
-    const ctx = canvas.getContext('2d')!
+    const svgBase64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)))
 
-    const img = new Image()
-    img.onload = () => {
-      // Fond blanc
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, SIZE, SIZE + 80)
-      // QR
-      ctx.drawImage(img, 40, 20, SIZE - 80, SIZE - 80)
-      // Nom de la table en bas
-      ctx.fillStyle = '#111828'
-      ctx.font = 'bold 22px sans-serif'
-      ctx.textAlign = 'center'
-      ctx.fillText(table.name, SIZE / 2, SIZE - 30)
-      ctx.fillStyle = '#99A1AF'
-      ctx.font = '13px monospace'
-      ctx.fillText(url, SIZE / 2, SIZE + 10)
+    const printWindow = window.open('', '_blank')
+    if (!printWindow) return
 
-      const a = document.createElement('a')
-      a.download = `QR-${table.name.replace(/\s+/g, '-')}.png`
-      a.href = canvas.toDataURL('image/png')
-      a.click()
-    }
-    img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)))
+    printWindow.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>QR Code — ${table.name}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #fff; display: flex; align-items: center; justify-content: center; min-height: 100vh; font-family: -apple-system, sans-serif; }
+    .card { padding: 48px; text-align: center; border: 1px solid #eee; border-radius: 16px; }
+    img { width: 280px; height: 280px; display: block; margin: 0 auto 24px; }
+    h2 { font-size: 22px; font-weight: 700; color: #111828; margin-bottom: 6px; }
+    p { font-size: 11px; color: #99A1AF; font-family: monospace; word-break: break-all; max-width: 300px; }
+    .brand { margin-top: 20px; font-size: 10px; color: #ccc; letter-spacing: 0.1em; text-transform: uppercase; }
+    @media print { body { min-height: auto; } .card { border: none; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="${svgBase64}" alt="QR Code" />
+    <h2>${table.name}</h2>
+    <p>${url}</p>
+    <p class="brand">Tableat</p>
+  </div>
+  <script>window.onload = function() { setTimeout(function() { window.print(); }, 300); }</script>
+</body>
+</html>`)
+    printWindow.document.close()
   }
 
   return (
@@ -218,13 +222,13 @@ function QRModal({ table, onClose }: { table: TableEntry; onClose: () => void })
         {/* Boutons */}
         <div className="flex gap-2">
           <button
-            onClick={downloadPNG}
+            onClick={downloadPDF}
             className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-xl text-sm font-semibold bg-[#111828] text-white hover:bg-[#1a2436] transition-colors active:scale-[0.98]"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Télécharger PNG
+            Télécharger PDF
           </button>
           <a
             href={`/menu/${table.id}`}

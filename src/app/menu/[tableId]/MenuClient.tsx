@@ -154,7 +154,7 @@ export default function MenuClient({
 
   // ── Render ────────────────────────────────────────────────────────────
   return (
-    <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="max-w-md mx-auto min-h-screen relative bg-[#F7F8FA]">
+    <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="max-w-md mx-auto min-h-[100dvh] relative bg-[#F7F8FA] overflow-x-hidden">
 
       {step === 'language' && (
         <LanguagePicker

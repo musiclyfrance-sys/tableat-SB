@@ -72,7 +72,7 @@ export default function CartSheet({
         </div>
 
         {/* Items — scrollable */}
-        <div className="flex-1 overflow-y-auto px-5 py-3 flex flex-col gap-3">
+        <div className="flex-1 overflow-y-auto px-5 py-3 flex flex-col gap-3" style={{ overscrollBehavior: 'contain' }}>
           {cart.map((item) => {
             const isNoteOpen = noteOpen === item.dish.id
             return (

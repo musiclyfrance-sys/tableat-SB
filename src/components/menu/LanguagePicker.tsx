@@ -16,7 +16,7 @@ export default function LanguagePicker({
   onSelect: (lang: Lang) => void
 }) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#111828]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#111828]">
       {/* Top decoration */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 pb-8">
         {/* Logo / Restaurant */}

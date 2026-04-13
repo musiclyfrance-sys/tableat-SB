@@ -283,19 +283,6 @@ export default function PaymentView({
             ))}
           </div>
 
-          {/* Cash info */}
-          {method === 'cash' && (
-            <div className="mt-2 bg-amber-50 border border-amber-200/80 rounded-xl px-4 py-3 flex items-center gap-2.5">
-              <span className="text-lg flex-shrink-0">💵</span>
-              <p className="text-xs text-amber-700 leading-relaxed">
-                {label(
-                  'En confirmant, un serveur viendra à votre table pour encaisser.',
-                  'عند التأكيد، سيأتي النادل إلى طاولتك.',
-                  'After confirming, a waiter will come to your table to collect payment.'
-                )}
-              </p>
-            </div>
-          )}
         </div>
 
         {/* Pourboire */}

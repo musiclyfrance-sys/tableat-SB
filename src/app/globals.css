@@ -26,6 +26,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Empêche le pull-to-refresh sur mobile (évite le rechargement accidentel) */
+  overscroll-behavior: none;
 }
 
 body {
@@ -33,6 +35,7 @@ body {
   color: var(--night);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
 }
 
 /* ================================

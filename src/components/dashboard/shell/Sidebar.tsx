@@ -108,28 +108,32 @@ export default function Sidebar({
       <div className="px-4 py-4 border-b border-white/8">
         <p className="text-[#99A1AF] text-[10px] font-semibold uppercase tracking-widest mb-2.5 px-1">Vue active</p>
         <div className="flex flex-col gap-1">
-          {roles.map((r) => (
-            <button
-              key={r.id}
-              onClick={() => {
-                onRoleChange(r.id)
-                router.push(r.href)
-                onClose?.()
-              }}
-              className={cn(
-                'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer w-full text-left',
-                activeRole === r.id
-                  ? 'bg-[#C84B31] text-white shadow-lg shadow-[#C84B31]/20'
-                  : 'text-[#99A1AF] hover:bg-white/5 hover:text-white'
-              )}
-            >
-              <span className="text-base">{r.emoji}</span>
-              {r.label}
-              {activeRole === r.id && (
-                <span className="ml-auto w-1.5 h-1.5 bg-white rounded-full" />
-              )}
-            </button>
-          ))}
+          {roles.map((r) => {
+            // Highlight uniquement si on est exactement sur la page du rôle (pas sur settings/menu/etc.)
+            const isRoleActive = activeRole === r.id && !pathname.startsWith('/manager/settings') && !pathname.startsWith('/manager/tables')
+            return (
+              <button
+                key={r.id}
+                onClick={() => {
+                  onRoleChange(r.id)
+                  router.push(r.href)
+                  onClose?.()
+                }}
+                className={cn(
+                  'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer w-full text-left',
+                  isRoleActive
+                    ? 'bg-[#C84B31] text-white shadow-lg shadow-[#C84B31]/20'
+                    : 'text-[#99A1AF] hover:bg-white/5 hover:text-white'
+                )}
+              >
+                <span className="text-base">{r.emoji}</span>
+                {r.label}
+                {isRoleActive && (
+                  <span className="ml-auto w-1.5 h-1.5 bg-white rounded-full" />
+                )}
+              </button>
+            )
+          })}
         </div>
       </div>
 

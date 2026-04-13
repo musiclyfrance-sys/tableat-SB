@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef, Suspense } from 'react'
+import { useState, useRef, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import Header from '@/components/dashboard/shell/Header'
@@ -91,6 +91,31 @@ function SettingsContent() {
   // Pack popup
   const [packPopup, setPackPopup] = useState<string | null>(null)
 
+  // Chargement depuis localStorage
+  useEffect(() => {
+    const name = localStorage.getItem('tableat_restaurant_name')
+    if (name) setRestaurantName(name)
+    const logo = localStorage.getItem('tableat_restaurant_logo')
+    if (logo) setLogoUrl(logo)
+    const desc = localStorage.getItem('tableat_restaurant_description')
+    if (desc) setDescription(desc)
+    const gmb = localStorage.getItem('tableat_gmb_url')
+    if (gmb) setGmbUrl(gmb)
+    const ig = localStorage.getItem('tableat_social_instagram')
+    if (ig) setInstagram(ig)
+    const fb = localStorage.getItem('tableat_social_facebook')
+    if (fb) setFacebook(fb)
+    const li = localStorage.getItem('tableat_social_linkedin')
+    if (li) setLinkedin(li)
+    const bgT = localStorage.getItem('tableat_bg_type') as 'color' | 'image' | null
+    if (bgT) setBgType(bgT)
+    const bgV = localStorage.getItem('tableat_bg_value')
+    if (bgV) {
+      if (bgT === 'color') setBgWelcomeColor(bgV)
+      else setBgImageUrl(bgV)
+    }
+  }, [])
+
   const handleSave = () => {
     localStorage.setItem('tableat_restaurant_name', restaurantName)
     localStorage.setItem('tableat_restaurant_logo', logoUrl || '')
@@ -115,14 +140,24 @@ function SettingsContent() {
   const handleBgImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setBgImageUrl(URL.createObjectURL(file))
-    setBgType('image')
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      const base64 = ev.target?.result as string
+      setBgImageUrl(base64)
+      setBgType('image')
+    }
+    reader.readAsDataURL(file)
   }
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setLogoUrl(URL.createObjectURL(file))
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      const base64 = ev.target?.result as string
+      setLogoUrl(base64)
+    }
+    reader.readAsDataURL(file)
   }
 
   const handlePasswordUpdate = () => {
@@ -196,7 +231,6 @@ function SettingsContent() {
                   <div>
                     <p className="text-sm font-medium text-[#111828] mb-1">Photo de profil / Logo</p>
                     <p className="text-xs text-[#99A1AF] mb-3">PNG, JPG ou SVG · max 5MB · carré recommandé</p>
-                    <p className="text-xs text-[#99A1AF] mb-3">Apparaît dans la sidebar à la place du "Y".</p>
                     <div className="flex gap-2">
                       <button onClick={() => fileRef.current?.click()} className="px-4 py-2 rounded-lg bg-[#111828] text-white text-xs font-semibold hover:bg-[#1a2436] transition-colors">
                         Changer
@@ -262,24 +296,15 @@ function SettingsContent() {
                 <div className="flex flex-col gap-3">
                   <div>
                     <label className={labelClass}>Instagram</label>
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">📸</span>
-                      <input value={instagram} onChange={e => setInstagram(e.target.value)} type="url" placeholder="https://instagram.com/monrestaurant" className={inputClass} />
-                    </div>
+                    <input value={instagram} onChange={e => setInstagram(e.target.value)} type="url" placeholder="https://instagram.com/monrestaurant" className={inputClass} />
                   </div>
                   <div>
                     <label className={labelClass}>Facebook</label>
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">👍</span>
-                      <input value={facebook} onChange={e => setFacebook(e.target.value)} type="url" placeholder="https://facebook.com/monrestaurant" className={inputClass} />
-                    </div>
+                    <input value={facebook} onChange={e => setFacebook(e.target.value)} type="url" placeholder="https://facebook.com/monrestaurant" className={inputClass} />
                   </div>
                   <div>
                     <label className={labelClass}>LinkedIn</label>
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">💼</span>
-                      <input value={linkedin} onChange={e => setLinkedin(e.target.value)} type="url" placeholder="https://linkedin.com/company/..." className={inputClass} />
-                    </div>
+                    <input value={linkedin} onChange={e => setLinkedin(e.target.value)} type="url" placeholder="https://linkedin.com/company/..." className={inputClass} />
                   </div>
                 </div>
               </div>

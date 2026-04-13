@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { QRCodeSVG } from 'qrcode.react'
 import Header from '@/components/dashboard/shell/Header'
@@ -308,6 +309,7 @@ const DEFAULT_TABLES: TableEntry[] = Array.from({ length: 12 }, (_, i) => ({
 }))
 
 export default function TablesPage() {
+  const router = useRouter()
   const [tables, setTables] = useState<TableEntry[]>([])
   const [loaded, setLoaded] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
@@ -367,10 +369,20 @@ export default function TablesPage() {
       <div className="flex-1 overflow-y-auto p-6 md:p-8">
 
         {/* Barre d'action */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+          <div className="flex items-center gap-2">
+            {/* Bouton retour */}
+            <button
+              onClick={() => router.push('/manager')}
+              className="flex items-center gap-1.5 text-[#99A1AF] hover:text-[#111828] transition-colors text-sm font-medium flex-shrink-0"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+              <span className="hidden sm:inline">Retour</span>
+            </button>
             <div className="bg-[#C84B31]/10 rounded-xl px-3 py-2 flex items-center gap-2">
-              <svg className="w-4 h-4 text-[#C84B31]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-[#C84B31] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <span className="text-xs text-[#C84B31] font-medium">
@@ -380,7 +392,7 @@ export default function TablesPage() {
           </div>
           <button
             onClick={() => setAddOpen(true)}
-            className="flex items-center gap-2 bg-[#C84B31] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#a83a23] transition-colors shadow-lg shadow-[#C84B31]/20 active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 bg-[#C84B31] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#a83a23] transition-colors shadow-lg shadow-[#C84B31]/20 active:scale-[0.98] sm:flex-shrink-0"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />

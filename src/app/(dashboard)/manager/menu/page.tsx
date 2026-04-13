@@ -72,7 +72,7 @@ function AddSectionModal({ onAdd, onClose }: {
   return (
     <>
       <div className="fixed inset-0 bg-[#111828]/40 backdrop-blur-sm z-40" onClick={onClose} />
-      <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 md:inset-auto md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-sm bg-white rounded-2xl z-50 shadow-2xl p-6">
+      <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 md:inset-x-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:w-full md:max-w-sm bg-white rounded-2xl z-50 shadow-2xl p-6">
         <h2 className="text-base font-bold text-[#111828] mb-4">Nouvelle section</h2>
         <div className="flex flex-col gap-4">
           <div>

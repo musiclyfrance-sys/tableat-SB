@@ -65,6 +65,12 @@ export default function MenuClient({
 }) {
   const [step, setStep] = useState<Step>('language')
   const [lang, setLang] = useState<Lang>('fr')
+  const [restaurantLogo, setRestaurantLogo] = useState<string | null>(null)
+
+  useEffect(() => {
+    const logo = localStorage.getItem('tableat_restaurant_logo')
+    if (logo) setRestaurantLogo(logo)
+  }, [])
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
   const [cart, setCart] = useState<CartItem[]>([])
@@ -160,6 +166,7 @@ export default function MenuClient({
       <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh]">
         <LanguagePicker
           restaurantName={restaurantName}
+          restaurantLogo={restaurantLogo}
           onSelect={(l) => { setLang(l); setStep('identify') }}
         />
       </div>

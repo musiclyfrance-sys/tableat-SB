@@ -10,9 +10,11 @@ const LANGUAGES: { id: Lang; label: string; native: string; flag: string }[] = [
 
 export default function LanguagePicker({
   restaurantName,
+  restaurantLogo,
   onSelect,
 }: {
   restaurantName: string
+  restaurantLogo?: string | null
   onSelect: (lang: Lang) => void
 }) {
   return (
@@ -21,9 +23,14 @@ export default function LanguagePicker({
       <div className="flex-1 flex flex-col items-center justify-center px-6 pb-8">
         {/* Logo / Restaurant */}
         <div className="mb-12 text-center">
-          <div className="w-20 h-20 bg-[#C84B31] rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-[#C84B31]/30">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-white.svg" alt="Tableat" className="h-8 w-auto" />
+          <div className="w-20 h-20 bg-[#C84B31] rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-[#C84B31]/30 overflow-hidden">
+            {restaurantLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={restaurantLogo} alt={restaurantName} className="w-full h-full object-cover" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src="/logo-white.svg" alt="Tableat" className="h-8 w-auto" />
+            )}
           </div>
           <h1 className="text-white text-2xl font-bold">{restaurantName}</h1>
           <p className="text-[#99A1AF] text-sm mt-1">Bienvenue · مرحباً · Welcome</p>

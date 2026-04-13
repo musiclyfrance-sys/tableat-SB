@@ -268,19 +268,20 @@ function DishCard({
 
 // ── Menu View ──────────────────────────────────────────────────────────────
 export default function MenuView({
-  categories, cart, lang, customerName, restaurantName, hasOrder, orderStatus,
-  onCartChange, onOpenCart, onPay, onCallServer,
+  categories, cart, lang, customerName, restaurantName, restaurantLogo,
+  confirmedOrders,
+  onCartChange, onOpenCart, onGoToPayment, onCallServer,
 }: {
   categories: MenuCategory[]
   cart: CartItem[]
   lang: Lang
   customerName: string
   restaurantName: string
-  hasOrder: boolean
-  orderStatus: 'pending' | 'preparing' | 'ready' | null
+  restaurantLogo?: string | null
+  confirmedOrders?: any[]
   onCartChange: (cart: CartItem[]) => void
   onOpenCart: () => void
-  onPay: () => void
+  onGoToPayment: () => void
   onCallServer: () => void
 }) {
   const tr = translations[lang]
@@ -398,38 +399,6 @@ export default function MenuView({
         </div>
       </div>
 
-      {/* ── Order status banner (between tabs and dishes) ── */}
-      {orderStatus && (
-        <div className="px-4 pt-3 pb-0">
-          <div className={cn(
-            'flex items-center gap-3 rounded-2xl border px-4 py-3',
-            STATUS_INFO[orderStatus].color
-          )}>
-            <span className="text-xl flex-shrink-0">{STATUS_INFO[orderStatus].emoji}</span>
-            <div className="flex-1">
-              <p className="text-sm font-bold">
-                {lang === 'fr' ? STATUS_INFO[orderStatus].fr : lang === 'ar' ? STATUS_INFO[orderStatus].ar : STATUS_INFO[orderStatus].en}
-              </p>
-              {/* Progress */}
-              <div className="flex gap-1 mt-1.5">
-                {(['pending', 'preparing', 'ready'] as const).map((s, i) => {
-                  const idx = ['pending', 'preparing', 'ready'].indexOf(orderStatus)
-                  return (
-                    <div key={s} className={cn(
-                      'h-1 rounded-full flex-1 transition-all duration-700',
-                      i <= idx ? (orderStatus === 'ready' ? 'bg-green-500' : orderStatus === 'preparing' ? 'bg-amber-500' : 'bg-blue-500') : 'bg-black/10'
-                    )} />
-                  )
-                })}
-              </div>
-            </div>
-            {orderStatus === 'preparing' && (
-              <div className="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin flex-shrink-0" />
-            )}
-          </div>
-        </div>
-      )}
-
       {/* ── Dishes list ── */}
       <div className="flex-1 px-4 py-4 flex flex-col gap-3 pb-36">
         {activeDishes.map((dish) => (
@@ -458,7 +427,7 @@ export default function MenuView({
       </div>
 
       {/* ── Bottom bar ── */}
-      {(totalItems > 0 || hasOrder) && (
+      {(totalItems > 0 || (confirmedOrders && confirmedOrders.length > 0)) && (
         <div className="fixed bottom-0 inset-x-0 px-4 pb-6 pt-2 max-w-md mx-auto">
           <div className="flex gap-2">
             {/* Cart */}
@@ -475,9 +444,9 @@ export default function MenuView({
             )}
 
             {/* Pay button */}
-            {hasOrder && (
+            {confirmedOrders && confirmedOrders.length > 0 && (
               <button
-                onClick={onPay}
+                onClick={onGoToPayment}
                 className="flex-1 bg-[#C84B31] text-white py-4 rounded-2xl font-bold text-sm active:scale-[0.98] transition-all shadow-xl shadow-[#C84B31]/30 flex items-center justify-center gap-1.5"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

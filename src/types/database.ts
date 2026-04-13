@@ -22,6 +22,11 @@ export type Database = {
           google_my_business_url: string | null
           primary_color: string | null
           secondary_color: string | null
+          social_instagram: string | null
+          social_facebook: string | null
+          social_linkedin: string | null
+          bg_type: string | null
+          bg_value: string | null
           tva_rate: number
           created_at: string
           updated_at: string

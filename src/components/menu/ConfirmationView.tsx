@@ -66,16 +66,14 @@ function StarReview({ gmbUrl, lang }: { gmbUrl: string; lang: Lang }) {
 }
 
 export default function ConfirmationView({
-  cart, lang, customerEmail, tipAmount, method, gmbUrl,
-  onReorder,
+  lang, customerName, customerEmail, gmbUrl,
+  onDone,
 }: {
-  cart: CartItem[]
   lang: Lang
+  customerName: string
   customerEmail: string
-  tipAmount: number
-  method: 'cash' | 'card'
   gmbUrl?: string | null
-  onReorder: () => void
+  onDone: () => void
 }) {
   const tr = translations[lang]
   const [visible, setVisible] = useState(false)
@@ -84,9 +82,6 @@ export default function ConfirmationView({
     const t = setTimeout(() => setVisible(true), 60)
     return () => clearTimeout(t)
   }, [])
-
-  const subtotal = cart.reduce((s, i) => s + i.qty * i.dish.price, 0)
-  const grand = subtotal + tipAmount
 
   return (
     <div
@@ -114,64 +109,34 @@ export default function ConfirmationView({
         )}
       >
         <h1 className="text-[#111828] text-2xl font-bold mb-2">
-          {method === 'card' ? tr.paymentConfirmed : tr.orderConfirmed}
+          {lang === 'fr' ? 'Paiement confirmé !' : lang === 'ar' ? 'تم الدفع!' : 'Payment confirmed!'}
         </h1>
         <p className="text-[#99A1AF] text-sm leading-relaxed">
-          {method === 'card' ? tr.paymentConfirmedDesc : tr.orderConfirmedDesc}
+          {lang === 'fr' ? `Merci ${customerName}, à très bientôt !` : lang === 'ar' ? `شكراً ${customerName}، إلى اللقاء!` : `Thank you ${customerName}, see you soon!`}
         </p>
 
-        {/* Reçu */}
-        <div className="mt-6 bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(17,24,40,0.07)] text-left w-full max-w-xs mx-auto">
-          <p className="text-xs font-bold text-[#99A1AF] uppercase tracking-widest mb-3 text-center">
-            {lang === 'fr' ? 'Récapitulatif' : lang === 'ar' ? 'الملخص' : 'Summary'}
-          </p>
-          <div className="flex flex-col gap-1.5 mb-3">
-            {cart.map((item) => (
-              <div key={item.dish.id} className={cn('flex items-center justify-between text-sm', lang === 'ar' && 'flex-row-reverse')}>
-                <span className="text-[#99A1AF]">{item.qty}× {item.dish.name}</span>
-                <span className="font-semibold text-[#111828]">{formatPrice(item.qty * item.dish.price)}</span>
-              </div>
-            ))}
-          </div>
-          {tipAmount > 0 && (
-            <div className={cn('flex items-center justify-between text-sm border-t border-[#F7F8FA] pt-2 mb-1', lang === 'ar' && 'flex-row-reverse')}>
-              <span className="text-[#99A1AF]">{tr.tipAmount}</span>
-              <span className="font-semibold text-[#111828]">{formatPrice(tipAmount)}</span>
-            </div>
-          )}
-          <div className={cn('flex items-center justify-between border-t border-[#F7F8FA] pt-2 mt-1', lang === 'ar' && 'flex-row-reverse')}>
-            <span className="text-sm font-bold text-[#111828]">{tr.grandTotal}</span>
-            <span className="text-base font-black text-[#C84B31]">{formatPrice(grand)}</span>
-          </div>
-        </div>
-
         {/* Email receipt */}
-        <div className="mt-4 flex items-center justify-center gap-2 text-xs text-[#99A1AF]">
-          <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-          </svg>
-          <span>{tr.receiptSent} <strong className="text-[#111828]">{customerEmail}</strong></span>
-        </div>
-
-        {/* Cash info */}
-        {method === 'cash' && (
-          <div className="mt-4 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-700">
-            {lang === 'fr' ? '💵 Le serveur passera bientôt encaisser votre addition. Merci de patienter.' : lang === 'ar' ? '💵 سيأتي النادل قريباً لتحصيل مبلغك. شكراً لصبرك.' : '💵 The waiter will come shortly to collect your payment. Thank you for waiting.'}
+        {customerEmail && (
+          <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[#99A1AF]">
+            <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <span>
+              {lang === 'fr' ? 'Reçu envoyé à' : lang === 'ar' ? 'أُرسل الإيصال إلى' : 'Receipt sent to'}{' '}
+              <strong className="text-[#111828]">{customerEmail}</strong>
+            </span>
           </div>
         )}
 
         {/* CTA Google My Business */}
         {gmbUrl && <StarReview gmbUrl={gmbUrl} lang={lang} />}
 
-        {/* Reorder */}
+        {/* Retour accueil */}
         <button
-          onClick={onReorder}
+          onClick={onDone}
           className="mt-4 w-full py-4 rounded-2xl font-bold text-sm text-[#111828] bg-white border border-[#99A1AF]/20 shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
-          {tr.reorder}
+          {lang === 'fr' ? 'Retour à l\'accueil' : lang === 'ar' ? 'العودة للبداية' : 'Back to home'}
         </button>
 
         {/* Powered by */}

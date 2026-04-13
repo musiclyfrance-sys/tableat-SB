@@ -55,14 +55,14 @@ const plans = [
 
 export default function Pricing() {
   return (
-    <section id="tarifs" className="py-24 px-6 bg-gray-50">
+    <section id="tarifs" className="py-24 px-6 bg-[#F7F8FA]">
       <div className="max-w-6xl mx-auto">
         <div className="max-w-2xl mb-16">
-          <p className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3">Tarifs</p>
-          <h2 className="text-4xl font-bold text-gray-900 leading-tight">
+          <p className="text-sm font-semibold text-[#C84B31] uppercase tracking-wider mb-3">Tarifs</p>
+          <h2 className="text-4xl font-bold text-[#111828] leading-tight">
             Transparent. Sans surprise.
             <br />
-            <span className="text-gray-400">Sans engagement.</span>
+            <span className="text-[#99A1AF]">Sans engagement.</span>
           </h2>
         </div>
 
@@ -72,58 +72,52 @@ export default function Pricing() {
               key={i}
               className={`rounded-2xl p-8 flex flex-col ${
                 plan.highlight
-                  ? 'bg-gray-900 text-white ring-2 ring-gray-900'
-                  : 'bg-white border border-gray-200'
+                  ? 'bg-[#111828] text-white ring-2 ring-[#111828]'
+                  : 'bg-white border border-[#F7F8FA]'
               }`}
             >
               {plan.highlight && (
-                <span className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#C84B31] mb-4">
                   Le plus populaire
                 </span>
               )}
-              <h3 className={`text-xl font-bold mb-1 ${plan.highlight ? 'text-white' : 'text-gray-900'}`}>
+
+              <h3 className={`text-xl font-bold mb-1 ${plan.highlight ? 'text-white' : 'text-[#111828]'}`}>
                 {plan.name}
               </h3>
-              <p className={`text-sm mb-6 ${plan.highlight ? 'text-gray-400' : 'text-gray-500'}`}>
+              <p className={`text-sm mb-6 ${plan.highlight ? 'text-[#99A1AF]' : 'text-[#99A1AF]'}`}>
                 {plan.description}
               </p>
 
-              {/* Prix */}
               <div className="mb-2">
-                <span className={`text-5xl font-bold ${plan.highlight ? 'text-white' : 'text-gray-900'}`}>
+                <span className={`text-5xl font-bold ${plan.highlight ? 'text-white' : 'text-[#111828]'}`}>
                   {plan.price}
                 </span>
-                <span className={`text-lg ml-1 ${plan.highlight ? 'text-gray-400' : 'text-gray-500'}`}>
-                  MAD/mois
-                </span>
+                <span className="text-lg ml-1 text-[#99A1AF]">MAD/mois</span>
               </div>
-              <p className={`text-xs mb-8 ${plan.highlight ? 'text-gray-500' : 'text-gray-400'}`}>
-                {plan.limits}
-              </p>
+              <p className="text-xs text-[#99A1AF] mb-8">{plan.limits}</p>
 
-              {/* CTA */}
               <a
                 href="#demo"
-                className={`text-center py-3 px-6 rounded-xl text-sm font-medium mb-8 transition-colors ${
+                className={`text-center py-3 px-6 rounded-xl text-sm font-semibold mb-8 transition-colors ${
                   plan.highlight
-                    ? 'bg-white text-gray-900 hover:bg-gray-100'
-                    : 'bg-gray-900 text-white hover:bg-gray-700'
+                    ? 'bg-[#C84B31] text-white hover:bg-[#a83a23]'
+                    : 'bg-[#111828] text-white hover:bg-[#1e2d44]'
                 }`}
               >
                 Demander une démo
               </a>
 
-              {/* Features */}
               <ul className="flex flex-col gap-3">
                 {plan.features.map((feature, fi) => (
                   <li key={fi} className="flex items-start gap-3 text-sm">
                     <svg
-                      className={`w-4 h-4 mt-0.5 flex-shrink-0 ${plan.highlight ? 'text-green-400' : 'text-green-500'}`}
+                      className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#C84B31]"
                       fill="none" stroke="currentColor" viewBox="0 0 24 24"
                     >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                     </svg>
-                    <span className={plan.highlight ? 'text-gray-300' : 'text-gray-600'}>{feature}</span>
+                    <span className={plan.highlight ? 'text-[#99A1AF]' : 'text-[#99A1AF]'}>{feature}</span>
                   </li>
                 ))}
               </ul>

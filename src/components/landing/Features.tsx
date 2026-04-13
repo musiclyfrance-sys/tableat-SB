@@ -28,27 +28,29 @@ export default function Features() {
     <section id="fonctionnalites" className="py-24 px-6 bg-white">
       <div className="max-w-6xl mx-auto">
         <div className="max-w-2xl mb-16">
-          <p className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3">Fonctionnalités</p>
-          <h2 className="text-4xl font-bold text-gray-900 leading-tight">
+          <p className="text-sm font-semibold text-[#C84B31] uppercase tracking-wider mb-3">Fonctionnalités</p>
+          <h2 className="text-4xl font-bold text-[#111828] leading-tight">
             Tout ce dont vous avez besoin.
             <br />
-            <span className="text-gray-400">Rien de superflu.</span>
+            <span className="text-[#99A1AF]">Rien de superflu.</span>
           </h2>
         </div>
 
         <div className="flex flex-col gap-16">
           {features.map((section, si) => (
             <div key={si}>
-              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-8">{section.category}</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <h3 className="text-xs font-bold text-[#99A1AF] uppercase tracking-widest mb-8 border-b border-[#F7F8FA] pb-4">
+                {section.category}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {section.items.map((item, ii) => (
                   <div
                     key={ii}
-                    className="p-6 rounded-2xl border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all"
+                    className="p-6 rounded-2xl border border-[#F7F8FA] bg-[#F7F8FA] hover:border-[#99A1AF]/20 hover:shadow-sm transition-all"
                   >
                     <span className="text-2xl mb-4 block">{item.icon}</span>
-                    <h4 className="font-semibold text-gray-900 mb-2">{item.title}</h4>
-                    <p className="text-sm text-gray-500 leading-relaxed">{item.desc}</p>
+                    <h4 className="font-semibold text-[#111828] mb-2">{item.title}</h4>
+                    <p className="text-sm text-[#99A1AF] leading-relaxed">{item.desc}</p>
                   </div>
                 ))}
               </div>

@@ -12,7 +12,7 @@ const steps = [
   {
     number: '02',
     title: 'Il commande depuis son téléphone',
-    description: 'Photos HD, descriptions, icônes végétarien/épicé. Il sélectionne ses plats, ajoute une note ("sans harissa"), et valide. En quelques secondes.',
+    description: 'Photos HD, descriptions, icônes végétarien/épicé. Il sélectionne ses plats, ajoute une note ("sans harissa"), et valide en quelques secondes.',
     icon: (
       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -32,7 +32,7 @@ const steps = [
   {
     number: '04',
     title: 'Il règle l\'addition simplement',
-    description: 'Cash ou carte, en totalité ou en partageant l\'addition entre convives. Le reçu part par email. La table est libérée automatiquement.',
+    description: 'Cash ou carte, en totalité ou en partageant entre convives. Le reçu part par email. La table est libérée automatiquement.',
     icon: (
       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -43,31 +43,30 @@ const steps = [
 
 export default function HowItWorks() {
   return (
-    <section id="comment-ca-marche" className="py-24 px-6 bg-gray-50">
+    <section id="comment-ca-marche" className="py-24 px-6 bg-[#F7F8FA]">
       <div className="max-w-6xl mx-auto">
         <div className="max-w-2xl mb-16">
-          <p className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3">Comment ça marche</p>
-          <h2 className="text-4xl font-bold text-gray-900 leading-tight">
+          <p className="text-sm font-semibold text-[#C84B31] uppercase tracking-wider mb-3">Comment ça marche</p>
+          <h2 className="text-4xl font-bold text-[#111828] leading-tight">
             Simple pour vos clients.
             <br />
-            <span className="text-gray-400">Puissant pour votre équipe.</span>
+            <span className="text-[#99A1AF]">Puissant pour votre équipe.</span>
           </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {steps.map((step, index) => (
             <div key={index} className="relative">
-              {/* Ligne de connexion */}
               {index < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-8 left-full w-full h-px bg-gray-200 -translate-x-4 z-0" />
+                <div className="hidden lg:block absolute top-7 left-full w-full h-px bg-[#99A1AF]/20 -translate-x-4 z-0" />
               )}
               <div className="relative z-10">
-                <div className="w-14 h-14 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-gray-700 mb-5 shadow-sm">
+                <div className="w-14 h-14 bg-white border border-[#99A1AF]/20 rounded-xl flex items-center justify-center text-[#C84B31] mb-5 shadow-sm">
                   {step.icon}
                 </div>
-                <span className="text-xs font-bold text-gray-300 uppercase tracking-widest">{step.number}</span>
-                <h3 className="text-lg font-semibold text-gray-900 mt-1 mb-3">{step.title}</h3>
-                <p className="text-gray-500 text-sm leading-relaxed">{step.description}</p>
+                <span className="text-xs font-bold text-[#99A1AF]/50 uppercase tracking-widest">{step.number}</span>
+                <h3 className="text-lg font-semibold text-[#111828] mt-1 mb-3">{step.title}</h3>
+                <p className="text-[#99A1AF] text-sm leading-relaxed">{step.description}</p>
               </div>
             </div>
           ))}

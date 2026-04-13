@@ -8,6 +8,7 @@ export type OrderItem = {
   quantity: number
   unit_price: number
   notes: string | null
+  customer_name: string | null  // prénom de la personne qui a commandé ce plat
 }
 
 export type Order = {

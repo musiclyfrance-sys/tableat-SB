@@ -1,6 +1,6 @@
 'use client'
 import { cn, formatPrice, formatTimeAgo, ORDER_STATUS } from '@/lib/utils'
-import type { Order } from '@/hooks/useRealtimeOrders'
+import type { Order, OrderItem } from '@/hooks/useRealtimeOrders'
 import type { Table } from '@/hooks/useRealtimeTables'
 
 type Props = {
@@ -11,8 +11,25 @@ type Props = {
 
 const statusFlow: Order['status'][] = ['pending', 'confirmed', 'preparing', 'ready', 'served', 'paid']
 
+// Groupe les plats par client (customer_name)
+function groupByCustomer(items: OrderItem[]): { name: string; items: OrderItem[] }[] {
+  const map = new Map<string, OrderItem[]>()
+  for (const item of items) {
+    const key = item.customer_name ?? 'Commande'
+    if (!map.has(key)) map.set(key, [])
+    map.get(key)!.push(item)
+  }
+  return Array.from(map.entries()).map(([name, items]) => ({ name, items }))
+}
+
 export default function OrderPanel({ table, order, onClose }: Props) {
   if (!table) return null
+
+  const groups = order ? groupByCustomer(order.items) : []
+
+  // Le mode de paiement n'est pertinent que quand le client a demandé à payer
+  const showPayment = order?.payment_method && (order.status === 'served' || order.status === 'paid')
+  const isCashToCollect = order?.payment_method === 'cash' && order.status === 'served'
 
   return (
     <div className="w-80 flex-shrink-0 bg-white border-l border-[#F7F8FA] h-full flex flex-col">
@@ -47,7 +64,7 @@ export default function OrderPanel({ table, order, onClose }: Props) {
           </div>
         ) : (
           <>
-            {/* Statut de la commande */}
+            {/* Barre de statut */}
             <div className="mb-5">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-semibold text-[#99A1AF] uppercase tracking-wide">Statut</span>
@@ -74,25 +91,47 @@ export default function OrderPanel({ table, order, onClose }: Props) {
               </div>
             </div>
 
-            {/* Plats commandés */}
+            {/* Plats groupés par client */}
             <div className="mb-5">
-              <p className="text-xs font-semibold text-[#99A1AF] uppercase tracking-wide mb-3">Commande</p>
-              <div className="flex flex-col gap-2">
-                {order.items.map((item) => (
-                  <div key={item.id} className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-[#111828] font-medium">
-                        <span className="text-[#C84B31] font-bold">×{item.quantity}</span> {item.dish_name}
-                      </p>
-                      {item.notes && (
-                        <p className="text-xs text-[#99A1AF] italic mt-0.5">📝 {item.notes}</p>
-                      )}
+              <p className="text-xs font-semibold text-[#99A1AF] uppercase tracking-wide mb-3">
+                Commande · {groups.length} client{groups.length > 1 ? 's' : ''}
+              </p>
+              <div className="flex flex-col gap-4">
+                {groups.map((group, gi) => {
+                  const groupTotal = group.items.reduce((s, i) => s + i.unit_price * i.quantity, 0)
+                  return (
+                    <div key={gi} className="bg-[#F7F8FA] rounded-xl p-3">
+                      {/* Nom du client */}
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-5 h-5 bg-[#111828] rounded-full flex items-center justify-center flex-shrink-0">
+                            <span className="text-white text-[9px] font-bold">{group.name[0]}</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#111828]">{group.name}</span>
+                        </div>
+                        <span className="text-xs font-semibold text-[#99A1AF]">{formatPrice(groupTotal)}</span>
+                      </div>
+                      {/* Plats du client */}
+                      <div className="flex flex-col gap-1.5">
+                        {group.items.map((item) => (
+                          <div key={item.id} className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm text-[#111828]">
+                                <span className="text-[#C84B31] font-bold">×{item.quantity}</span> {item.dish_name}
+                              </p>
+                              {item.notes && (
+                                <p className="text-xs text-[#99A1AF] italic mt-0.5">📝 {item.notes}</p>
+                              )}
+                            </div>
+                            <span className="text-xs text-[#99A1AF] flex-shrink-0 mt-0.5">
+                              {formatPrice(item.unit_price * item.quantity)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <span className="text-sm text-[#111828] font-semibold flex-shrink-0">
-                      {formatPrice(item.unit_price * item.quantity)}
-                    </span>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
 
@@ -102,24 +141,23 @@ export default function OrderPanel({ table, order, onClose }: Props) {
                 <span className="text-sm font-semibold text-[#111828]">Total</span>
                 <span className="text-lg font-black text-[#111828]">{formatPrice(order.total_amount)}</span>
               </div>
-              {order.payment_method && (
+              {/* Mode de paiement UNIQUEMENT quand le client a choisi et demandé à payer */}
+              {showPayment && (
                 <p className="text-xs text-[#99A1AF] mt-1">
-                  Paiement : {order.payment_method === 'cash' ? '💵 Cash' : '💳 Carte'}
+                  Paiement choisi : {order.payment_method === 'cash' ? '💵 Cash' : '💳 Carte'}
                 </p>
               )}
             </div>
 
-            {/* Actions */}
-            <div className="flex flex-col gap-2">
-              {order.payment_method === 'cash' ? (
-                <button className="w-full bg-[#C84B31] text-white py-3 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 transition-colors">
-                  ✓ Confirmer encaissement cash
-                </button>
-              ) : null}
-              <button className="w-full bg-[#F7F8FA] text-[#111828] py-3 rounded-xl text-sm font-medium hover:bg-[#99A1AF]/10 transition-colors">
-                Voir le détail complet
+            {/* Action encaissement cash */}
+            {isCashToCollect && (
+              <button className="w-full bg-[#C84B31] text-white py-3 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 transition-colors mb-2">
+                ✓ Confirmer encaissement cash
               </button>
-            </div>
+            )}
+            <button className="w-full bg-[#F7F8FA] text-[#111828] py-3 rounded-xl text-sm font-medium hover:bg-[#99A1AF]/10 transition-colors">
+              Voir le détail complet
+            </button>
           </>
         )}
       </div>

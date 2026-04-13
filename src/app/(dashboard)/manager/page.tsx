@@ -25,71 +25,92 @@ const MOCK_TABLES: Table[] = [
 
 const MOCK_ORDERS: Order[] = [
   {
+    // T1 — En préparation, 2 personnes, paiement pas encore choisi
     id: 'o1', table_id: 't1', table_name: 'T1', status: 'preparing',
-    payment_method: 'card', total_amount: 340,
+    payment_method: null, total_amount: 321,
     created_at: new Date(Date.now() - 12 * 60000).toISOString(),
     items: [
-      { id: 'i1', dish_name: 'Tajine agneau pruneaux', quantity: 2, unit_price: 120, notes: 'Sans coriandre' },
-      { id: 'i2', dish_name: 'Salade marocaine', quantity: 1, unit_price: 45, notes: null },
-      { id: 'i3', dish_name: 'Eau minérale 1L', quantity: 2, unit_price: 18, notes: null },
+      { id: 'i1', dish_name: 'Tajine agneau pruneaux', quantity: 1, unit_price: 120, notes: 'Sans coriandre', customer_name: 'Karim' },
+      { id: 'i2', dish_name: 'Salade marocaine', quantity: 1, unit_price: 45, notes: null, customer_name: 'Karim' },
+      { id: 'i3', dish_name: 'Couscous royal', quantity: 1, unit_price: 140, notes: null, customer_name: 'Nadia' },
+      { id: 'i4', dish_name: 'Eau minérale 1L', quantity: 1, unit_price: 16, notes: null, customer_name: 'Nadia' },
     ],
   },
   {
+    // T3 — Prête à servir, 3 personnes, paiement pas encore choisi
     id: 'o2', table_id: 't3', table_name: 'T3', status: 'ready',
-    payment_method: 'card', total_amount: 580,
+    payment_method: null, total_amount: 540,
     created_at: new Date(Date.now() - 38 * 60000).toISOString(),
     items: [
-      { id: 'i4', dish_name: 'Couscous royal', quantity: 3, unit_price: 140, notes: null },
-      { id: 'i5', dish_name: 'Harira', quantity: 3, unit_price: 35, notes: 'Bien chaude' },
-      { id: 'i6', dish_name: 'Menthe à la menthe', quantity: 3, unit_price: 25, notes: null },
+      { id: 'i5', dish_name: 'Couscous royal', quantity: 1, unit_price: 140, notes: null, customer_name: 'Yassine' },
+      { id: 'i6', dish_name: 'Harira', quantity: 1, unit_price: 35, notes: 'Bien chaude', customer_name: 'Yassine' },
+      { id: 'i7', dish_name: 'Pastilla au poulet', quantity: 1, unit_price: 130, notes: null, customer_name: 'Salma' },
+      { id: 'i8', dish_name: 'Harira', quantity: 1, unit_price: 35, notes: null, customer_name: 'Salma' },
+      { id: 'i9', dish_name: 'Tajine kefta', quantity: 1, unit_price: 110, notes: null, customer_name: 'Omar' },
+      { id: 'i10', dish_name: 'Thé à la menthe', quantity: 3, unit_price: 30, notes: null, customer_name: 'Omar' },
     ],
   },
   {
+    // T4 — Cash à encaisser, paiement cash confirmé par le client
     id: 'o3', table_id: 't4', table_name: 'T4', status: 'served',
     payment_method: 'cash', total_amount: 195,
     created_at: new Date(Date.now() - 55 * 60000).toISOString(),
     items: [
-      { id: 'i7', dish_name: 'Pastilla au poulet', quantity: 1, unit_price: 130, notes: null },
-      { id: 'i8', dish_name: 'Jus d\'orange frais', quantity: 2, unit_price: 32, notes: null },
+      { id: 'i11', dish_name: 'Pastilla au poulet', quantity: 1, unit_price: 130, notes: null, customer_name: 'Mehdi' },
+      { id: 'i12', dish_name: 'Jus d\'orange frais', quantity: 1, unit_price: 32, notes: null, customer_name: 'Mehdi' },
+      { id: 'i13', dish_name: 'Harira', quantity: 1, unit_price: 33, notes: null, customer_name: 'Aicha' },
     ],
   },
   {
+    // T5 — Nouvelle commande reçue, paiement pas encore choisi
     id: 'o4', table_id: 't5', table_name: 'T5', status: 'pending',
     payment_method: null, total_amount: 210,
     created_at: new Date(Date.now() - 2 * 60000).toISOString(),
     items: [
-      { id: 'i9', dish_name: 'Brochettes de kefta', quantity: 2, unit_price: 85, notes: null },
-      { id: 'i10', dish_name: 'Coca-Cola', quantity: 2, unit_price: 20, notes: null },
+      { id: 'i14', dish_name: 'Brochettes de kefta', quantity: 1, unit_price: 85, notes: null, customer_name: 'Hamid' },
+      { id: 'i15', dish_name: 'Coca-Cola', quantity: 1, unit_price: 20, notes: null, customer_name: 'Hamid' },
+      { id: 'i16', dish_name: 'Spaghetti bolognaise', quantity: 1, unit_price: 95, notes: 'Peu de sauce', customer_name: 'Fatima' },
+      { id: 'i17', dish_name: 'Jus d\'orange frais', quantity: 1, unit_price: 32, notes: null, customer_name: 'Fatima' },
     ],
   },
   {
+    // T8 — Confirmée, en cours de préparation, paiement pas choisi
     id: 'o5', table_id: 't8', table_name: 'T8', status: 'confirmed',
     payment_method: null, total_amount: 460,
     created_at: new Date(Date.now() - 8 * 60000).toISOString(),
     items: [
-      { id: 'i11', dish_name: 'Mechoui d\'agneau', quantity: 2, unit_price: 180, notes: 'Cuisson bien cuite' },
-      { id: 'i12', dish_name: 'Mint tea', quantity: 2, unit_price: 30, notes: null },
-      { id: 'i13', dish_name: 'Bastilla sucrée', quantity: 2, unit_price: 70, notes: null },
+      { id: 'i18', dish_name: 'Mechoui d\'agneau', quantity: 1, unit_price: 180, notes: 'Bien cuit', customer_name: 'Rachid' },
+      { id: 'i19', dish_name: 'Bastilla sucrée', quantity: 1, unit_price: 70, notes: null, customer_name: 'Rachid' },
+      { id: 'i20', dish_name: 'Mechoui d\'agneau', quantity: 1, unit_price: 180, notes: null, customer_name: 'Zineb' },
+      { id: 'i21', dish_name: 'Thé à la menthe', quantity: 1, unit_price: 30, notes: null, customer_name: 'Zineb' },
     ],
   },
   {
+    // T12 — En préparation, paiement pas choisi
     id: 'o6', table_id: 't12', table_name: 'T12', status: 'preparing',
-    payment_method: 'card', total_amount: 285,
+    payment_method: null, total_amount: 235,
     created_at: new Date(Date.now() - 15 * 60000).toISOString(),
     items: [
-      { id: 'i14', dish_name: 'Tajine de légumes', quantity: 1, unit_price: 95, notes: 'Végétarien' },
-      { id: 'i15', dish_name: 'Soupe de lentilles', quantity: 2, unit_price: 45, notes: null },
-      { id: 'i16', dish_name: 'Pain marocain', quantity: 3, unit_price: 15, notes: null },
+      { id: 'i22', dish_name: 'Tajine de légumes', quantity: 1, unit_price: 95, notes: 'Végétarien', customer_name: 'Leila' },
+      { id: 'i23', dish_name: 'Soupe de lentilles', quantity: 1, unit_price: 45, notes: null, customer_name: 'Leila' },
+      { id: 'i24', dish_name: 'Soupe de lentilles', quantity: 1, unit_price: 45, notes: null, customer_name: 'Amine' },
+      { id: 'i25', dish_name: 'Pain marocain', quantity: 2, unit_price: 25, notes: null, customer_name: 'Amine' },
     ],
   },
   {
+    // T10 — Prête, paiement pas encore choisi
     id: 'o7', table_id: 't10', table_name: 'T10', status: 'ready',
-    payment_method: 'card', total_amount: 720,
+    payment_method: null, total_amount: 650,
     created_at: new Date(Date.now() - 45 * 60000).toISOString(),
     items: [
-      { id: 'i17', dish_name: 'Couscous aux 7 légumes', quantity: 4, unit_price: 130, notes: null },
-      { id: 'i18', dish_name: 'Chorba', quantity: 4, unit_price: 35, notes: null },
-      { id: 'i19', dish_name: 'Eau pétillante', quantity: 2, unit_price: 20, notes: null },
+      { id: 'i26', dish_name: 'Couscous aux 7 légumes', quantity: 1, unit_price: 130, notes: null, customer_name: 'Samir' },
+      { id: 'i27', dish_name: 'Chorba', quantity: 1, unit_price: 35, notes: null, customer_name: 'Samir' },
+      { id: 'i28', dish_name: 'Couscous aux 7 légumes', quantity: 1, unit_price: 130, notes: null, customer_name: 'Houda' },
+      { id: 'i29', dish_name: 'Eau pétillante', quantity: 1, unit_price: 20, notes: null, customer_name: 'Houda' },
+      { id: 'i30', dish_name: 'Couscous royal', quantity: 1, unit_price: 140, notes: null, customer_name: 'Tariq' },
+      { id: 'i31', dish_name: 'Chorba', quantity: 1, unit_price: 35, notes: null, customer_name: 'Tariq' },
+      { id: 'i32', dish_name: 'Tajine merguez', quantity: 1, unit_price: 105, notes: null, customer_name: 'Rim' },
+      { id: 'i33', dish_name: 'Eau minérale 1L', quantity: 1, unit_price: 16, notes: null, customer_name: 'Rim' },
     ],
   },
 ]

@@ -15,7 +15,7 @@ export type Order = {
   id: string
   table_id: string
   table_name: string
-  status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'served' | 'paid'
+  status: 'pending' | 'preparing' | 'ready' | 'served' | 'paid'
   payment_method: 'card' | 'cash' | null
   total_amount: number
   created_at: string

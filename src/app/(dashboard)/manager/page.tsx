@@ -75,7 +75,7 @@ const MOCK_ORDERS: Order[] = [
   },
   {
     // T8 — Confirmée, en cours de préparation, paiement pas choisi
-    id: 'o5', table_id: 't8', table_name: 'T8', status: 'confirmed',
+    id: 'o5', table_id: 't8', table_name: 'T8', status: 'preparing',
     payment_method: null, total_amount: 460,
     created_at: new Date(Date.now() - 8 * 60000).toISOString(),
     items: [

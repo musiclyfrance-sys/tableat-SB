@@ -25,10 +25,9 @@ export const TABLE_STATUS = {
 } as const
 
 export const ORDER_STATUS = {
-  pending: { label: 'Reçue', color: 'text-blue-400', bg: 'bg-blue-400/10' },
-  confirmed: { label: 'Confirmée', color: 'text-purple-400', bg: 'bg-purple-400/10' },
-  preparing: { label: 'En préparation', color: 'text-orange-400', bg: 'bg-orange-400/10' },
-  ready: { label: 'Prête', color: 'text-green-400', bg: 'bg-green-400/10' },
-  served: { label: 'Servie', color: 'text-[#99A1AF]', bg: 'bg-white/5' },
-  paid: { label: 'Payée', color: 'text-[#99A1AF]', bg: 'bg-white/5' },
+  pending: { label: 'Nouvelle', color: 'text-blue-500', bg: 'bg-blue-50 border border-blue-100' },
+  preparing: { label: 'En préparation', color: 'text-orange-500', bg: 'bg-orange-50 border border-orange-100' },
+  ready: { label: 'Prête', color: 'text-green-600', bg: 'bg-green-50 border border-green-100' },
+  served: { label: 'Servie', color: 'text-[#99A1AF]', bg: 'bg-[#F7F8FA]' },
+  paid: { label: 'Payée', color: 'text-[#99A1AF]', bg: 'bg-[#F7F8FA]' },
 } as const

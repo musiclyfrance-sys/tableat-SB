@@ -9,7 +9,7 @@ type Props = {
   onClose: () => void
 }
 
-const statusFlow: Order['status'][] = ['pending', 'confirmed', 'preparing', 'ready', 'served', 'paid']
+const statusFlow: Order['status'][] = ['pending', 'preparing', 'ready', 'served', 'paid']
 
 // Groupe les plats par client (customer_name)
 function groupByCustomer(items: OrderItem[]): { name: string; items: OrderItem[] }[] {
@@ -71,7 +71,7 @@ export default function OrderPanel({ table, order, onClose }: Props) {
                 <span className="text-xs text-[#99A1AF]">{formatTimeAgo(order.created_at)}</span>
               </div>
               <div className="flex items-center gap-1">
-                {statusFlow.slice(0, 5).map((s, i) => {
+                {statusFlow.slice(0, 4).map((s, i) => {
                   const currentIdx = statusFlow.indexOf(order.status)
                   const isDone = i <= currentIdx
                   return (

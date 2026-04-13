@@ -88,15 +88,15 @@ export default function Pricing() {
               {/* Badge "Le plus populaire" — flottant au-dessus, hors flux */}
               <div className="h-0 flex justify-center">
                 {plan.highlight ? (
-                  <span className="animate-badge-pulse -translate-y-1/2 inline-flex items-center gap-1.5 bg-[#C84B31] text-white text-xs font-bold uppercase tracking-wider px-4 py-1.5 rounded-full shadow-lg shadow-[#C84B31]/30 whitespace-nowrap">
-                    <span className="w-1.5 h-1.5 bg-white rounded-full" />
+                  <span className="animate-badge-pulse -translate-y-1/2 inline-flex items-center gap-2 bg-[#C84B31] text-white text-sm font-bold uppercase tracking-wide px-6 py-2.5 rounded-full shadow-xl shadow-[#C84B31]/40 whitespace-nowrap">
+                    <span className="w-2 h-2 bg-white rounded-full" />
                     Le plus populaire
                   </span>
                 ) : null}
               </div>
 
               {/* Contenu — même padding pour les 3 cartes */}
-              <div className="flex flex-col flex-1 p-8 pt-10">
+              <div className="flex flex-col flex-1 p-8 pt-12">
                 {/* Nom + description — hauteur fixe pour alignement */}
                 <div className="mb-6">
                   <h3 className={`text-xl font-bold mb-1.5 ${plan.highlight ? 'text-white' : 'text-[#111828]'}`}>

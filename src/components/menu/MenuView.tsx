@@ -185,7 +185,10 @@ function DishCard({
         </div>
 
         {/* Infos — droite */}
-        <div className="flex-1 pr-3 py-3 flex flex-col justify-between h-[100px] min-w-0">
+        <div className={cn(
+          'flex-1 pr-3 py-3 flex flex-col justify-between h-[100px] min-w-0 transition-opacity duration-200',
+          !dish.available && 'opacity-50'
+        )}>
           <div>
             {/* Badges */}
             <div className={cn('flex items-center gap-1 flex-wrap mb-1', lang === 'ar' && 'flex-row-reverse')}>
@@ -227,25 +230,25 @@ function DishCard({
               qty === 0 ? (
                 <button
                   onClick={handleAdd}
-                  className="flex items-center gap-0.5 bg-[#C84B31] rounded-full px-3 py-1.5 text-white shadow-md shadow-[#C84B31]/25 active:scale-90 transition-all duration-100 hover:bg-[#a83a23]"
+                  className="w-9 h-9 flex items-center justify-center bg-[#C84B31] rounded-full text-white shadow-md shadow-[#C84B31]/25 active:scale-90 transition-all duration-100 hover:bg-[#a83a23] flex-shrink-0"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
                   </svg>
                 </button>
               ) : (
-                <div className="flex items-center gap-1.5 bg-[#111828] rounded-full px-1.5 py-1">
-                  <button onClick={handleDecrease} className="w-6 h-6 flex items-center justify-center text-white active:scale-90 transition-transform rounded-full">
+                <div className="flex items-center gap-1 bg-[#111828] rounded-full px-1 py-1">
+                  <button onClick={handleDecrease} className="w-7 h-7 flex items-center justify-center text-white active:scale-90 transition-transform rounded-full">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M20 12H4" />
                     </svg>
                   </button>
                   <span className={cn(
-                    'text-white text-sm font-black w-4 text-center transition-all duration-150',
+                    'text-white text-sm font-black w-5 text-center transition-all duration-150',
                     bounce === 'up' && 'scale-125',
                     bounce === 'down' && 'scale-75'
                   )}>{qty}</span>
-                  <button onClick={handleIncrease} className="w-6 h-6 flex items-center justify-center text-white active:scale-90 transition-transform rounded-full">
+                  <button onClick={handleIncrease} className="w-7 h-7 flex items-center justify-center text-white active:scale-90 transition-transform rounded-full">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
                     </svg>

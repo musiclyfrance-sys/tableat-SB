@@ -103,7 +103,9 @@ export default function CuisinePage() {
     }))
   }
 
-  const byStatus = (s: TicketStatus) => tickets.filter((t) => t.status === s)
+  // Tri : plus ancien en premier dans chaque colonne
+  const byStatus = (s: TicketStatus) =>
+    tickets.filter((t) => t.status === s).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
 
   return (
     <div className="flex flex-col min-h-full bg-[#0F1520]">
@@ -135,16 +137,28 @@ export default function CuisinePage() {
               {STATUS_CONFIG[col].label} ({byStatus(col).length})
             </p>
             <div className="flex flex-col gap-3">
-              {byStatus(col).map((ticket) => (
+              {byStatus(col).map((ticket, rankIdx) => {
+                const ageMin = Math.floor((Date.now() - ticket.createdAt.getTime()) / 60000)
+                const isUrgent = ticket.status === 'preparing' && ageMin >= 20
+                const isFirst = rankIdx === 0 && ticket.status !== 'ready'
+                return (
                 <div
                   key={ticket.id}
                   className={cn(
                     'rounded-2xl border p-4 transition-all duration-300',
-                    STATUS_CONFIG[ticket.status].bg
+                    STATUS_CONFIG[ticket.status].bg,
+                    isUrgent && 'ring-2 ring-red-500/50'
                   )}
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-white text-xl font-black">{ticket.table}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-white text-xl font-black">{ticket.table}</span>
+                      {isFirst && (
+                        <span className="text-[9px] font-bold bg-white/10 text-white px-1.5 py-0.5 rounded-full uppercase tracking-wide">
+                          Priorité
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2">
                       <span className={cn(
                         'text-[10px] font-bold px-2 py-0.5 rounded-full',
@@ -152,7 +166,12 @@ export default function CuisinePage() {
                       )}>
                         {STATUS_CONFIG[ticket.status].label}
                       </span>
-                      <span className="text-[#99A1AF] text-xs">{formatTimeAgo(ticket.createdAt.toISOString())}</span>
+                      <span className={cn(
+                        'text-xs font-medium',
+                        isUrgent ? 'text-red-400 animate-pulse' : 'text-[#99A1AF]'
+                      )}>
+                        {isUrgent && '⚠️ '}{formatTimeAgo(ticket.createdAt.toISOString())}
+                      </span>
                     </div>
                   </div>
 
@@ -190,7 +209,8 @@ export default function CuisinePage() {
                     </div>
                   )}
                 </div>
-              ))}
+                )
+              })}
               {byStatus(col).length === 0 && (
                 <div className="rounded-2xl border border-white/5 border-dashed p-6 text-center">
                   <p className="text-[#99A1AF]/40 text-sm">Aucune commande</p>

@@ -7,16 +7,13 @@ import type { CartItem } from './MenuView'
 
 export default function CartSheet({
   cart, lang,
-  onClose, onSendOrder,
-  onIncrease, onDecrease, onNoteChange,
+  onClose, onConfirmOrder, onCartChange,
 }: {
   cart: CartItem[]
   lang: Lang
   onClose: () => void
-  onSendOrder: () => void   // envoie à la cuisine (pas le paiement)
-  onIncrease: (dishId: string) => void
-  onDecrease: (dishId: string) => void
-  onNoteChange: (dishId: string, note: string) => void
+  onConfirmOrder: () => void
+  onCartChange: (cart: CartItem[]) => void
 }) {
   const tr = translations[lang]
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
@@ -26,10 +23,22 @@ export default function CartSheet({
   const subtotal = cart.reduce((s, i) => s + i.qty * i.dish.price, 0)
   const totalItems = cart.reduce((s, i) => s + i.qty, 0)
 
+  // Helpers pour modifier le panier
+  const onIncrease = (dishId: string) => {
+    onCartChange(cart.map((i) => i.dish.id === dishId ? { ...i, qty: i.qty + 1 } : i))
+  }
+  const onDecrease = (dishId: string) => {
+    const next = cart.map((i) => i.dish.id === dishId ? { ...i, qty: i.qty - 1 } : i).filter((i) => i.qty > 0)
+    onCartChange(next)
+  }
+  const onNoteChange = (dishId: string, note: string) => {
+    onCartChange(cart.map((i) => i.dish.id === dishId ? { ...i, note } : i))
+  }
+
   const handleSend = async () => {
     setSending(true)
     await new Promise((r) => setTimeout(r, 600))
-    onSendOrder()
+    onConfirmOrder()
   }
 
   if (cart.length === 0) {

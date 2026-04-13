@@ -1,28 +1,20 @@
 'use client'
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import type { Lang } from '@/lib/menuTranslations'
-import type { MenuCategory, CartItem } from '@/components/menu/MenuView'
 import WelcomeScreen from '@/components/menu/WelcomeScreen'
 import IdentifyForm from '@/components/menu/IdentifyForm'
 import MenuView from '@/components/menu/MenuView'
+import type { CartItem } from '@/components/menu/MenuView'
 import CartSheet from '@/components/menu/CartSheet'
 import PaymentView from '@/components/menu/PaymentView'
 import ConfirmationView from '@/components/menu/ConfirmationView'
+import { createClient } from '@/lib/supabase/client'
+import {
+  createSession, createOrder, getTableOrders, createServerCall,
+  type OrderWithItems, type Restaurant as RestaurantType,
+} from '@/lib/supabase/queries'
 
 type Step = 'welcome' | 'identify' | 'menu' | 'payment' | 'confirmation'
-type OrderStatus = 'pending' | 'preparing' | 'ready'
-
-// Clé localStorage pour la session (par table)
-const sessionKey = (tableId: string) => `tableat_session_${tableId}`
-
-type Session = {
-  customerName: string
-  customerEmail: string
-  lang: Lang
-  confirmedCart: CartItem[]
-  orderStatus: OrderStatus | null
-  hasUnpaidOrder: boolean
-}
 
 // ── Overlay animé "Commande envoyée" ─────────────────────────────────────────
 function OrderSentOverlay({ lang, onDone }: { lang: Lang; onDone: () => void }) {
@@ -58,195 +50,205 @@ function OrderSentOverlay({ lang, onDone }: { lang: Lang; onDone: () => void }) 
   )
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────────
-export default function MenuClient({
-  tableId, restaurantName, categories,
-}: {
+// ── Props ─────────────────────────────────────────────────────────────────────
+interface Props {
+  restaurantId: string
   tableId: string
-  restaurantName: string
-  categories: MenuCategory[]
-}) {
+  qrToken: string
+  restaurant: RestaurantType
+  initialMenu: any[]
+}
+
+export default function MenuClient({ restaurantId, tableId, qrToken, restaurant, initialMenu }: Props) {
+  // ── State principal ────────────────────────────────────────────────────────
   const [step, setStep] = useState<Step>('welcome')
   const [lang, setLang] = useState<Lang>('fr')
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
+  const [sessionId, setSessionId] = useState<string | null>(null)
   const [cart, setCart] = useState<CartItem[]>([])
   const [cartOpen, setCartOpen] = useState(false)
   const [showOrderSent, setShowOrderSent] = useState(false)
-  const [orderStatus, setOrderStatus] = useState<OrderStatus | null>(null)
-  const [confirmedCart, setConfirmedCart] = useState<CartItem[]>([])
-  const [paidMethod, setPaidMethod] = useState<'cash' | 'card'>('cash')
-  const [paidTip, setPaidTip] = useState(0)
+  const [confirmedOrders, setConfirmedOrders] = useState<OrderWithItems[]>([])
 
-  // ── Paramètres restaurant (localStorage) ─────────────────────────────────
-  const [restaurantNameLocal, setRestaurantNameLocal] = useState<string | null>(null)
-  const [restaurantLogo, setRestaurantLogo] = useState<string | null>(null)
-  const [restaurantDescription, setRestaurantDescription] = useState<string>('')
-  const [gmbUrl, setGmbUrl] = useState<string | null>(null)
-  const [bgConfig, setBgConfig] = useState<{ type: 'color' | 'image'; value: string } | null>(null)
-  const [social, setSocial] = useState<{ instagram?: string; facebook?: string; linkedin?: string }>({})
+  // ── Paramètres restaurant (depuis la BDD, plus localStorage) ───────────────
+  const restaurantName = restaurant.name
+  const restaurantLogo = restaurant.logo_url
+  const restaurantDesc = restaurant.description_fr ?? ''
+  const gmbUrl         = restaurant.google_my_business_url ?? ''
+  const bgConfig       = restaurant.bg_type && restaurant.bg_value
+    ? { type: restaurant.bg_type as 'color' | 'image', value: restaurant.bg_value }
+    : { type: 'color' as const, value: '#111828' }
+  const social = {
+    instagram: restaurant.social_instagram ?? undefined,
+    facebook:  restaurant.social_facebook  ?? undefined,
+    linkedin:  restaurant.social_linkedin  ?? undefined,
+  }
 
-  // ── Chargement settings + session ────────────────────────────────────────
+  // ── Session localStorage (pour reprendre après fermeture) ──────────────────
+  const sessionLocalKey = `tableat_session_${qrToken}`
+
   useEffect(() => {
-    // Settings restaurant
-    const name = localStorage.getItem('tableat_restaurant_name')
-    if (name) setRestaurantNameLocal(name)
-
-    const logo = localStorage.getItem('tableat_restaurant_logo')
-    if (logo) setRestaurantLogo(logo)
-
-    const desc = localStorage.getItem('tableat_restaurant_description')
-    if (desc) setRestaurantDescription(desc)
-
-    const gmb = localStorage.getItem('tableat_gmb_url')
-    if (gmb) setGmbUrl(gmb)
-
-    const bgType = localStorage.getItem('tableat_bg_type') as 'color' | 'image' | null
-    const bgValue = localStorage.getItem('tableat_bg_value')
-    if (bgType && bgValue) setBgConfig({ type: bgType, value: bgValue })
-
-    setSocial({
-      instagram: localStorage.getItem('tableat_social_instagram') || undefined,
-      facebook: localStorage.getItem('tableat_social_facebook') || undefined,
-      linkedin: localStorage.getItem('tableat_social_linkedin') || undefined,
-    })
-
-    // Session client persistante
-    try {
-      const raw = localStorage.getItem(sessionKey(tableId))
-      if (raw) {
-        const session: Session = JSON.parse(raw)
-        if (session.hasUnpaidOrder) {
-          setCustomerName(session.customerName)
-          setCustomerEmail(session.customerEmail)
-          setLang(session.lang)
-          setConfirmedCart(session.confirmedCart)
-          setOrderStatus(session.orderStatus)
-          // On reste à 'welcome' — le bouton "Payer l'addition" sera actif
+    const stored = localStorage.getItem(sessionLocalKey)
+    if (stored) {
+      try {
+        const s = JSON.parse(stored)
+        if (s.sessionId && s.customerName) {
+          setCustomerName(s.customerName)
+          setCustomerEmail(s.customerEmail)
+          setSessionId(s.sessionId)
+          setLang(s.lang || 'fr')
+          // Vérifier si la session a des commandes non payées
+          getTableOrders(tableId).then((orders) => {
+            if (orders.length > 0) setStep('welcome') // session active
+          })
         }
-      }
-    } catch { /* session corrompue, on ignore */ }
-  }, [tableId])
+      } catch { /* ignore */ }
+    }
+  }, []) // eslint-disable-line
 
-  // ── Sauvegarde session ────────────────────────────────────────────────────
-  const saveSession = useCallback((updates: Partial<Session>) => {
-    try {
-      const raw = localStorage.getItem(sessionKey(tableId))
-      const current: Partial<Session> = raw ? JSON.parse(raw) : {}
-      localStorage.setItem(sessionKey(tableId), JSON.stringify({ ...current, ...updates }))
-    } catch { /* ignore */ }
-  }, [tableId])
+  const saveLocal = useCallback((updates: object) => {
+    const current = (() => { try { return JSON.parse(localStorage.getItem(sessionLocalKey) || '{}') } catch { return {} } })()
+    localStorage.setItem(sessionLocalKey, JSON.stringify({ ...current, ...updates }))
+  }, [sessionLocalKey])
 
-  const clearSession = useCallback(() => {
-    localStorage.removeItem(sessionKey(tableId))
-  }, [tableId])
+  const clearLocal = useCallback(() => {
+    localStorage.removeItem(sessionLocalKey)
+  }, [sessionLocalKey])
 
-  const hasUnpaidSession = (() => {
-    try {
-      const raw = localStorage.getItem(sessionKey(tableId))
-      if (!raw) return false
-      return (JSON.parse(raw) as Session).hasUnpaidOrder === true
-    } catch { return false }
-  })()
+  // ── Vérifier si table a des commandes non payées (pour "Payer l'addition") ─
+  const [hasUnpaidOrders, setHasUnpaidOrders] = useState(false)
 
-  // ── Simulation progression cuisine (mock) ────────────────────────────────
   useEffect(() => {
-    if (!orderStatus) return
-    if (orderStatus === 'pending') {
-      const t = setTimeout(() => setOrderStatus('preparing'), 8000)
-      return () => clearTimeout(t)
-    }
-    if (orderStatus === 'preparing') {
-      const t = setTimeout(() => setOrderStatus('ready'), 20000)
-      return () => clearTimeout(t)
-    }
-  }, [orderStatus])
+    getTableOrders(tableId).then((orders) => {
+      setHasUnpaidOrders(orders.length > 0)
+    }).catch(() => {})
+  }, [tableId])
 
-  // ── Cart helpers ──────────────────────────────────────────────────────────
-  const increaseItem = useCallback((dishId: string) =>
-    setCart((prev) => prev.map((c) => c.dish.id === dishId ? { ...c, qty: c.qty + 1 } : c)), [])
+  // ── Realtime : écouter les commandes de la table ───────────────────────────
+  const realtimeRef = useRef<any>(null)
 
-  const decreaseItem = useCallback((dishId: string) =>
-    setCart((prev) => {
-      const item = prev.find((c) => c.dish.id === dishId)
-      if (!item) return prev
-      return item.qty === 1 ? prev.filter((c) => c.dish.id !== dishId)
-        : prev.map((c) => c.dish.id === dishId ? { ...c, qty: c.qty - 1 } : c)
-    }), [])
-
-  const changeNote = useCallback((dishId: string, note: string) =>
-    setCart((prev) => prev.map((c) => c.dish.id === dishId ? { ...c, note } : c)), [])
-
-  // ── Handlers ─────────────────────────────────────────────────────────────
-  const handleIdentify = async (name: string, email: string) => {
-    setCustomerName(name)
-    setCustomerEmail(email)
-    saveSession({ customerName: name, customerEmail: email, lang, confirmedCart: [], orderStatus: null, hasUnpaidOrder: false })
-    setStep('menu')
-  }
-
-  const handleSendOrder = () => {
-    setConfirmedCart((prev) => {
-      const merged = [...prev]
-      cart.forEach((item) => {
-        const existing = merged.find((c) => c.dish.id === item.dish.id)
-        if (existing) existing.qty += item.qty
-        else merged.push({ ...item })
+  useEffect(() => {
+    const sb = createClient()
+    const channel = sb
+      .channel(`table-orders-${tableId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'orders',
+        filter: `table_id=eq.${tableId}`,
+      }, () => {
+        getTableOrders(tableId).then((orders) => {
+          setHasUnpaidOrders(orders.length > 0)
+          setConfirmedOrders(orders)
+        })
       })
-      const next = merged
-      saveSession({ confirmedCart: next, orderStatus: 'pending', hasUnpaidOrder: true })
-      return next
-    })
-    setCart([])
-    setCartOpen(false)
-    setShowOrderSent(true)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'order_items',
+      }, () => {
+        getTableOrders(tableId).then((orders) => {
+          setConfirmedOrders(orders)
+          setHasUnpaidOrders(orders.some((o) => o.order_items.some((i: any) => !i.is_paid)))
+        })
+      })
+      .subscribe()
+
+    realtimeRef.current = channel
+    return () => { sb.removeChannel(channel) }
+  }, [tableId])
+
+  // ── Identification ─────────────────────────────────────────────────────────
+  const handleIdentify = async (name: string, email: string) => {
+    try {
+      const session = await createSession({
+        restaurantId,
+        tableId,
+        guestName: name,
+        guestEmail: email,
+        language: lang,
+      })
+      setCustomerName(name)
+      setCustomerEmail(email)
+      setSessionId(session.id)
+      saveLocal({ sessionId: session.id, customerName: name, customerEmail: email, lang })
+      setStep('menu')
+    } catch (err) {
+      console.error('Erreur création session:', err)
+    }
   }
 
-  const handleOrderSentDone = () => {
-    setShowOrderSent(false)
-    setOrderStatus('pending')
-  }
+  // ── Envoi commande ─────────────────────────────────────────────────────────
+  const handleConfirmOrder = useCallback(async () => {
+    if (!sessionId || cart.length === 0) return
+    try {
+      await createOrder({
+        restaurantId,
+        sessionId,
+        tableId,
+        items: cart.map((i) => ({
+          dishId: i.dish.id,
+          dishName: i.dish.name,
+          dishPrice: i.dish.price,
+          quantity: i.qty,
+          note: i.note,
+        })),
+      })
+      setCart([])
+      setShowOrderSent(true)
+      setHasUnpaidOrders(true)
+      // Recharger les commandes
+      const orders = await getTableOrders(tableId)
+      setConfirmedOrders(orders)
+    } catch (err) {
+      console.error('Erreur envoi commande:', err)
+    }
+  }, [sessionId, cart, restaurantId, tableId])
 
-  const handleCallServer = () => { /* TODO: Supabase insert alert */ }
-
-  const handlePay = () => setStep('payment')
-
-  const handleConfirm = (method: 'cash' | 'card', tip: number) => {
-    setPaidMethod(method)
-    setPaidTip(tip)
-    clearSession()
+  // ── Paiement confirmé ──────────────────────────────────────────────────────
+  const handlePaymentConfirmed = useCallback(() => {
+    clearLocal()
     setStep('confirmation')
-  }
+  }, [clearLocal])
 
-  const handleReorder = () => {
-    setCart([])
-    setConfirmedCart([])
-    setOrderStatus(null)
-    saveSession({ confirmedCart: [], orderStatus: null, hasUnpaidOrder: false })
-    setStep('menu')
-  }
+  // ── Appel serveur ──────────────────────────────────────────────────────────
+  const handleCallServer = useCallback(async (reason: 'call' | 'payment_cash' = 'call') => {
+    if (!sessionId) return
+    try {
+      await createServerCall({ restaurantId, sessionId, tableId, reason, guestName: customerName })
+    } catch (err) {
+      console.error('Erreur appel serveur:', err)
+    }
+  }, [sessionId, restaurantId, tableId, customerName])
 
-  const handleGoToPay = () => {
-    // Reprendre la session existante → aller directement au paiement
-    setStep('payment')
-  }
+  // ── Retour vers paiement depuis welcome (session existante) ───────────────
+  const handleGoToPay = useCallback(async () => {
+    const orders = await getTableOrders(tableId)
+    setConfirmedOrders(orders)
+    if (sessionId) {
+      setStep('payment')
+    } else {
+      setStep('identify')
+    }
+  }, [tableId, sessionId])
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // ── Rendu ─────────────────────────────────────────────────────────────────
 
   if (step === 'welcome') {
     return (
       <div className="w-full min-h-[100dvh]">
         <WelcomeScreen
-          restaurantName={restaurantNameLocal || restaurantName}
+          restaurantName={restaurantName}
           restaurantLogo={restaurantLogo}
-          restaurantDescription={restaurantDescription}
+          restaurantDescription={restaurantDesc}
           background={bgConfig}
           social={social}
-          hasUnpaidSession={hasUnpaidSession}
+          hasUnpaidSession={hasUnpaidOrders}
           lang={lang}
           onLangChange={setLang}
           onStartOrder={() => {
-            if (customerName) {
+            if (customerName && sessionId) {
               setStep('menu')
             } else {
               setStep('identify')
@@ -260,7 +262,7 @@ export default function MenuClient({
 
   if (step === 'identify') {
     return (
-      <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh]">
+      <div className="w-full min-h-[100dvh]">
         <IdentifyForm
           lang={lang}
           restaurantName={restaurantName}
@@ -270,60 +272,101 @@ export default function MenuClient({
     )
   }
 
+  if (step === 'payment') {
+    return (
+      <PaymentView
+        cart={cart}
+        tableOrders={confirmedOrders}
+        lang={lang}
+        customerName={customerName}
+        customerEmail={customerEmail}
+        sessionId={sessionId!}
+        tableId={tableId}
+        restaurantId={restaurantId}
+        onBack={() => setStep('menu')}
+        onConfirm={handlePaymentConfirmed}
+      />
+    )
+  }
+
+  if (step === 'confirmation') {
+    return (
+      <ConfirmationView
+        lang={lang}
+        customerName={customerName}
+        customerEmail={customerEmail}
+        gmbUrl={gmbUrl}
+        onDone={() => {
+          setCart([])
+          setStep('welcome')
+        }}
+      />
+    )
+  }
+
+  // ── Menu ──────────────────────────────────────────────────────────────────
+  const menuCategories = initialMenu.map((cat: any) => ({
+    id: cat.id,
+    name: cat.name_fr,
+    name_ar: cat.name_ar,
+    name_en: cat.name_en,
+    emoji: cat.emoji,
+    dishes: cat.dishes.map((d: any) => ({
+      id: d.id,
+      name: d.name_fr,
+      name_ar: d.name_ar,
+      name_en: d.name_en,
+      description: d.description_fr,
+      description_ar: d.description_ar,
+      description_en: d.description_en,
+      price: d.price,
+      photoUrl: d.image_url,
+      tags: [
+        ...(d.is_vegetarian ? ['vege'] : []),
+        ...(d.is_spicy ? ['spicy'] : []),
+      ],
+      isNew: d.is_new,
+      available: d.is_available,
+    })),
+  }))
+
   return (
-    <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] relative bg-[#F7F8FA] overflow-x-hidden">
+    <div className="w-full min-h-[100dvh]">
+      <MenuView
+        categories={menuCategories}
+        cart={cart}
+        lang={lang}
+        restaurantName={restaurantName}
+        restaurantLogo={restaurantLogo ?? undefined}
+        customerName={customerName}
+        confirmedOrders={confirmedOrders}
+        onCartChange={setCart}
+        onOpenCart={() => setCartOpen(true)}
+        onCallServer={() => handleCallServer('call')}
+        onGoToPayment={async () => {
+          const orders = await getTableOrders(tableId)
+          setConfirmedOrders(orders)
+          setStep('payment')
+        }}
+      />
 
-      {step === 'menu' && (
-        <>
-          <MenuView
-            categories={categories}
-            cart={cart}
-            lang={lang}
-            customerName={customerName}
-            restaurantName={restaurantName}
-            hasOrder={!!orderStatus}
-            orderStatus={orderStatus}
-            onCartChange={setCart}
-            onOpenCart={() => setCartOpen(true)}
-            onPay={handlePay}
-            onCallServer={handleCallServer}
-          />
-          {cartOpen && (
-            <CartSheet
-              cart={cart}
-              lang={lang}
-              onClose={() => setCartOpen(false)}
-              onSendOrder={handleSendOrder}
-              onIncrease={increaseItem}
-              onDecrease={decreaseItem}
-              onNoteChange={changeNote}
-            />
-          )}
-          {showOrderSent && (
-            <OrderSentOverlay lang={lang} onDone={handleOrderSentDone} />
-          )}
-        </>
-      )}
-
-      {step === 'payment' && (
-        <PaymentView
-          cart={confirmedCart.length > 0 ? confirmedCart : cart}
+      {cartOpen && (
+        <CartSheet
+          cart={cart}
           lang={lang}
-          customerName={customerName}
-          onBack={() => setStep(customerName ? 'menu' : 'welcome')}
-          onConfirm={handleConfirm}
+          onClose={() => setCartOpen(false)}
+          onCartChange={setCart}
+          onConfirmOrder={() => {
+            setCartOpen(false)
+            handleConfirmOrder()
+          }}
         />
       )}
 
-      {step === 'confirmation' && (
-        <ConfirmationView
-          cart={confirmedCart.length > 0 ? confirmedCart : cart}
+      {showOrderSent && (
+        <OrderSentOverlay
           lang={lang}
-          customerEmail={customerEmail}
-          tipAmount={paidTip}
-          method={paidMethod}
-          gmbUrl={gmbUrl}
-          onReorder={handleReorder}
+          onDone={() => setShowOrderSent(false)}
         />
       )}
     </div>

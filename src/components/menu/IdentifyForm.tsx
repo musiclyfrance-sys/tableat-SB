@@ -42,7 +42,7 @@ export default function IdentifyForm({
   )
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F8FA]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#F7F8FA]">
       {/* Header */}
       <div className="bg-[#111828] px-6 pt-14 pb-10">
         <p className="text-[#C84B31] text-sm font-semibold mb-2">{restaurantName}</p>
@@ -67,7 +67,7 @@ export default function IdentifyForm({
               type="text"
               inputMode="text"
               autoComplete="given-name"
-              autoFocus
+              autoFocus={false}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={tr.firstNamePlaceholder}

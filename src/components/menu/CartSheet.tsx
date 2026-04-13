@@ -64,6 +64,17 @@ export default function CartSheet({
         <div className="px-5 pt-3 pb-4 border-b border-[#F7F8FA] flex-shrink-0">
           <div className="w-10 h-1 bg-[#E5E7EB] rounded-full mx-auto mb-4" />
           <div className={cn('flex items-center justify-between', lang === 'ar' && 'flex-row-reverse')}>
+            <button
+              onClick={onClose}
+              className={cn('flex items-center gap-1.5 text-[#99A1AF] hover:text-[#111828] transition-colors', lang === 'ar' && 'flex-row-reverse')}
+            >
+              <svg className={cn('w-4 h-4', lang === 'ar' && 'rotate-180')} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+              </svg>
+              <span className="text-sm font-medium">
+                {lang === 'fr' ? 'Retour' : lang === 'ar' ? 'رجوع' : 'Back'}
+              </span>
+            </button>
             <h2 className="text-[#111828] text-lg font-bold">{tr.cartTitle}</h2>
             <span className="text-sm text-[#99A1AF] font-medium">
               {totalItems} {totalItems > 1 ? tr.itemsInCartPlural : tr.itemsInCart}
@@ -72,7 +83,7 @@ export default function CartSheet({
         </div>
 
         {/* Items — scrollable */}
-        <div className="flex-1 overflow-y-auto px-5 py-3 flex flex-col gap-3">
+        <div className="flex-1 overflow-y-auto px-5 py-3 flex flex-col gap-3" style={{ overscrollBehavior: 'contain' }}>
           {cart.map((item) => {
             const isNoteOpen = noteOpen === item.dish.id
             return (

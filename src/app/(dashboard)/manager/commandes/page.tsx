@@ -366,27 +366,34 @@ function OrderList({
               </div>
 
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                  <p className="text-sm font-semibold text-[#111828]">
+                <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                  <p className="text-sm font-semibold text-[#111828] truncate max-w-[140px] sm:max-w-none">
                     {order.customers.map(c => c.name).join(', ')}
                   </p>
-                  {isCash && <span className="text-[10px] font-bold bg-[#C84B31]/10 text-[#C84B31] px-2 py-0.5 rounded-full">💵 Cash à encaisser</span>}
+                  {isCash && <span className="text-[10px] font-bold bg-[#C84B31]/10 text-[#C84B31] px-1.5 py-0.5 rounded-full">💵 Cash</span>}
                   {notes.length > 0 && (
-                    <span className="text-[10px] font-semibold bg-amber-50 text-amber-600 border border-amber-200 px-2 py-0.5 rounded-full">
-                      📝 {notes.length} note{notes.length > 1 ? 's' : ''}
+                    <span className="text-[10px] font-semibold bg-amber-50 text-amber-600 border border-amber-200 px-1.5 py-0.5 rounded-full hidden sm:inline">
+                      📝 {notes.length}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#99A1AF]">
-                  {order.items.length} plat{order.items.length > 1 ? 's' : ''}
-                  {isHistory
-                    ? ` · ${order.createdAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${order.paymentMethod === 'card' ? '💳 Carte' : '💵 Cash'}`
-                    : ` · ${formatTimeAgo(order.createdAt.toISOString())}`
-                  }
-                </p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-xs text-[#99A1AF]">
+                    {order.items.length} plat{order.items.length > 1 ? 's' : ''}
+                    {isHistory
+                      ? ` · ${order.createdAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                      : ` · ${formatTimeAgo(order.createdAt.toISOString())}`
+                    }
+                  </p>
+                  {/* Statut visible sur mobile inline sous le nom */}
+                  <span className={cn('text-[10px] font-semibold px-2 py-0.5 rounded-full sm:hidden', s?.bg, s?.color)}>
+                    {s?.label}
+                  </span>
+                </div>
               </div>
 
-              <span className={cn('text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0', s?.bg, s?.color)}>
+              {/* Statut — masqué sur mobile (affiché inline ci-dessus) */}
+              <span className={cn('text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0 hidden sm:inline-flex', s?.bg, s?.color)}>
                 {s?.label}
               </span>
               <span className="text-sm font-black text-[#111828] flex-shrink-0">{formatPrice(order.total)}</span>

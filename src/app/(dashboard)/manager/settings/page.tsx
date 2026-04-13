@@ -94,6 +94,7 @@ function SettingsContent() {
   const handleSave = () => {
     localStorage.setItem('tableat_restaurant_name', restaurantName)
     localStorage.setItem('tableat_restaurant_logo', logoUrl || '')
+    localStorage.setItem('tableat_restaurant_description', description)
     localStorage.setItem('tableat_gmb_url', gmbUrl)
     // Réseaux sociaux
     localStorage.setItem('tableat_social_instagram', instagram)

@@ -80,6 +80,7 @@ export default function MenuClient({
 
   // ── Paramètres restaurant (localStorage) ─────────────────────────────────
   const [restaurantLogo, setRestaurantLogo] = useState<string | null>(null)
+  const [restaurantDescription, setRestaurantDescription] = useState<string>('')
   const [gmbUrl, setGmbUrl] = useState<string | null>(null)
   const [bgConfig, setBgConfig] = useState<{ type: 'color' | 'image'; value: string } | null>(null)
   const [social, setSocial] = useState<{ instagram?: string; facebook?: string; linkedin?: string }>({})
@@ -89,6 +90,9 @@ export default function MenuClient({
     // Settings restaurant
     const logo = localStorage.getItem('tableat_restaurant_logo')
     if (logo) setRestaurantLogo(logo)
+
+    const desc = localStorage.getItem('tableat_restaurant_description')
+    if (desc) setRestaurantDescription(desc)
 
     const gmb = localStorage.getItem('tableat_gmb_url')
     if (gmb) setGmbUrl(gmb)
@@ -231,6 +235,7 @@ export default function MenuClient({
         <WelcomeScreen
           restaurantName={restaurantName}
           restaurantLogo={restaurantLogo}
+          restaurantDescription={restaurantDescription}
           background={bgConfig}
           social={social}
           hasUnpaidSession={hasUnpaidSession}

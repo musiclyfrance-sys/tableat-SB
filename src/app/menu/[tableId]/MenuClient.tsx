@@ -153,23 +153,33 @@ export default function MenuClient({
   }
 
   // ── Render ────────────────────────────────────────────────────────────
-  return (
-    <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="max-w-md mx-auto min-h-[100dvh] relative bg-[#F7F8FA] overflow-x-hidden">
 
-      {step === 'language' && (
+  // Language + Identify: full-screen, aucun max-w-md
+  if (step === 'language') {
+    return (
+      <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh]">
         <LanguagePicker
           restaurantName={restaurantName}
           onSelect={(l) => { setLang(l); setStep('identify') }}
         />
-      )}
+      </div>
+    )
+  }
 
-      {step === 'identify' && (
+  if (step === 'identify') {
+    return (
+      <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh]">
         <IdentifyForm
           lang={lang}
           restaurantName={restaurantName}
           onSubmit={handleIdentify}
         />
-      )}
+      </div>
+    )
+  }
+
+  return (
+    <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] relative bg-[#F7F8FA] overflow-x-hidden">
 
       {step === 'menu' && (
         <>

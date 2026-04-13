@@ -186,7 +186,7 @@ function DishCard({
 
         {/* Infos — droite */}
         <div className={cn(
-          'flex-1 pr-3 py-3 flex flex-col justify-between h-[100px] min-w-0 transition-opacity duration-200',
+          'flex-1 pr-4 py-3 flex flex-col justify-between h-[100px] min-w-0 transition-opacity duration-200',
           !dish.available && 'opacity-50'
         )}>
           <div>
@@ -332,20 +332,23 @@ export default function MenuView({
     <div className="min-h-screen bg-[#F7F8FA] flex flex-col">
 
       {/* ── Header sticky ── */}
-      <div className="bg-[#111828] px-4 pt-12 pb-4 sticky top-0 z-20 shadow-lg">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <p className="text-[#99A1AF] text-xs">
+      <div
+        className="bg-[#111828] px-4 pb-4 sticky top-0 z-20 shadow-lg w-full"
+        style={{ paddingTop: 'max(3rem, env(safe-area-inset-top))' }}
+      >
+        <div className="flex items-center justify-between mb-4 gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-[#99A1AF] text-xs truncate">
               {lang === 'fr' ? `Bonjour, ${customerName} 👋` : lang === 'ar' ? `مرحباً ${customerName} 👋` : `Hi, ${customerName} 👋`}
             </p>
-            <h1 className="text-white text-base font-bold">{restaurantName}</h1>
+            <h1 className="text-white text-base font-bold truncate">{restaurantName}</h1>
           </div>
 
           {/* Call server */}
           <button
             onClick={handleCallServer}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all duration-500 active:scale-95 text-xs font-semibold',
+              'flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all duration-500 active:scale-95 text-xs font-semibold',
               serverCalled
                 ? 'bg-green-500 border border-green-400 text-white shadow-lg shadow-green-500/30'
                 : 'bg-white/10 hover:bg-white/15 border border-white/10 text-white'

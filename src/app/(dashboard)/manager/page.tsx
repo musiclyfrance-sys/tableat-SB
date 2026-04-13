@@ -144,8 +144,8 @@ export default function ManagerPage() {
   return (
     <div className="flex flex-col h-full">
       <Header
-        title="Plan de salle"
-        subtitle="Vue en temps réel · Cliquez sur une table pour voir sa commande"
+        title="Vue Manager"
+        subtitle="Plan de salle · Vue en temps réel"
         pendingAlerts={pendingCount}
       />
 

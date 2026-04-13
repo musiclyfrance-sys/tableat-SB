@@ -22,9 +22,8 @@ export default function LanguagePicker({
         {/* Logo / Restaurant */}
         <div className="mb-12 text-center">
           <div className="w-20 h-20 bg-[#C84B31] rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-[#C84B31]/30">
-            <svg viewBox="0 0 24 24" fill="none" className="w-10 h-10 text-white" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-            </svg>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-white.svg" alt="Tableat" className="h-8 w-auto" />
           </div>
           <h1 className="text-white text-2xl font-bold">{restaurantName}</h1>
           <p className="text-[#99A1AF] text-sm mt-1">Bienvenue · مرحباً · Welcome</p>

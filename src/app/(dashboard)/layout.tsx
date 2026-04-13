@@ -71,14 +71,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </button>
 
         {/* Logo centré */}
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 bg-[#C84B31] rounded-md flex items-center justify-center">
-            <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5 text-white" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-            </svg>
-          </div>
-          <span className="text-white font-bold text-sm">Tableat</span>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-white.svg" alt="Tableat" className="h-5 w-auto" />
 
         {/* Notifications */}
         <button className="w-9 h-9 flex items-center justify-center text-white hover:bg-white/10 rounded-lg transition-colors relative">

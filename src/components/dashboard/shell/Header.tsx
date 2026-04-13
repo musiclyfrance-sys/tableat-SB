@@ -32,8 +32,8 @@ export default function Header({ title, subtitle, pendingAlerts = 0 }: {
         {/* Date — desktop only */}
         <span className="text-sm text-[#99A1AF] capitalize hidden lg:block">{dateStr}</span>
 
-        {/* Notifications */}
-        <div className="relative" ref={notifsRef}>
+        {/* Notifications — masqué sur mobile (topbar du layout a déjà une cloche) */}
+        <div className="relative hidden lg:block" ref={notifsRef}>
           <button
             onClick={() => setNotifsOpen(!notifsOpen)}
             className="relative w-9 h-9 rounded-xl bg-[#F7F8FA] flex items-center justify-center hover:bg-[#99A1AF]/10 transition-colors"

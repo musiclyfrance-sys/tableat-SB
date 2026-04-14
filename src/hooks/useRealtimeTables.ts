@@ -4,10 +4,10 @@ import { createBrowserClient } from '@supabase/ssr'
 
 export type Table = {
   id: string
-  name: string
-  capacity: number
+  name: string       // = internal_name en DB
+  qr_token: string
   status: 'libre' | 'commande_en_cours' | 'servi_attente_paiement' | 'cash_a_encaisser'
-  qr_code_url: string | null
+  is_active: boolean
 }
 
 export function useRealtimeTables(restaurantId: string) {
@@ -22,24 +22,35 @@ export function useRealtimeTables(restaurantId: string) {
   const fetchTables = useCallback(async () => {
     const { data } = await supabase
       .from('tables')
-      .select('id, name, capacity, status, qr_code_url')
+      .select('id, internal_name, qr_token, status, is_active')
       .eq('restaurant_id', restaurantId)
-      .order('name')
+      .eq('is_active', true)
+      .order('internal_name')
 
-    if (data) setTables(data as Table[])
+    if (data) {
+      setTables(data.map((t: any) => ({
+        id: t.id,
+        name: t.internal_name,
+        qr_token: t.qr_token,
+        status: t.status,
+        is_active: t.is_active,
+      })))
+    }
     setLoading(false)
   }, [restaurantId])
 
   useEffect(() => {
+    if (!restaurantId) return
     fetchTables()
 
     const channel = supabase
       .channel(`tables-${restaurantId}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tables' }, (payload) => {
-        setTables((prev) =>
-          prev.map((t) => t.id === payload.new.id ? { ...t, ...payload.new as Table } : t)
-        )
-      })
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'tables',
+        filter: `restaurant_id=eq.${restaurantId}`,
+      }, () => fetchTables())
       .subscribe()
 
     return () => { supabase.removeChannel(channel) }

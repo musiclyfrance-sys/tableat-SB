@@ -47,7 +47,6 @@ export function useRealtimeOrders(restaurantId: string) {
         sessions(guest_name, guest_email)
       `)
       .eq('tables.restaurant_id', restaurantId)
-      .eq('payment_status', 'pending')
       .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
       .order('created_at', { ascending: true })
 

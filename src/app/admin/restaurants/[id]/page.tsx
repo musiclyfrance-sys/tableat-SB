@@ -29,7 +29,7 @@ export default async function RestaurantDetailPage({
   // Récupère le manager
   const { data: manager } = await admin
     .from('users')
-    .select('email, name')
+    .select('email, name, password_plain')
     .eq('restaurant_id', id)
     .eq('role', 'manager')
     .single()

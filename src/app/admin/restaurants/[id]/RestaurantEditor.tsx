@@ -23,6 +23,121 @@ type Manager = {
   password_plain: string | null
 } | null
 
+// ── Composant ligne credential (lecture seule → crayon → édition) ─────────────
+function CredentialRow({
+  label, value, editing, type = 'text', placeholder,
+  onEdit, onCancel, onChange, onSave, saving, saved,
+}: {
+  label: string
+  value: string
+  editing: boolean
+  type?: 'email' | 'password' | 'text'
+  placeholder?: string
+  onEdit: () => void
+  onCancel: () => void
+  onChange: (v: string) => void
+  onSave: () => void
+  saving: boolean
+  saved: boolean
+}) {
+  const [reveal, setReveal] = useState(false)
+  const isPassword = type === 'password'
+
+  return (
+    <div>
+      <label className="block text-xs font-semibold text-white/50 mb-1.5">{label}</label>
+
+      {!editing ? (
+        /* ── Mode lecture ── */
+        <div className="flex items-center gap-2">
+          <div className="flex-1 flex items-center px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/8 min-h-[42px]">
+            {isPassword ? (
+              <div className="flex items-center gap-2 flex-1">
+                <span className="text-white/70 text-sm font-mono tracking-widest select-none">
+                  {value ? (reveal ? value : '•'.repeat(Math.min(value.length, 16))) : (
+                    <span className="text-white/20 text-xs font-sans tracking-normal">Non enregistré</span>
+                  )}
+                </span>
+                {value && (
+                  <button
+                    type="button"
+                    onClick={() => setReveal(!reveal)}
+                    className="ml-auto text-white/25 hover:text-white/60 transition-colors"
+                  >
+                    {reveal ? (
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                      </svg>
+                    ) : (
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    )}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <span className="text-white/70 text-sm">{value || <span className="text-white/20">—</span>}</span>
+            )}
+          </div>
+          {/* Crayon */}
+          <button
+            type="button"
+            onClick={onEdit}
+            title="Modifier"
+            className="w-9 h-9 flex items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/30 hover:text-white/70 hover:border-white/20 transition-all flex-shrink-0"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          </button>
+        </div>
+      ) : (
+        /* ── Mode édition ── */
+        <div className="flex items-center gap-2">
+          <input
+            autoFocus
+            type={isPassword && !reveal ? 'password' : 'text'}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            className="flex-1 px-3.5 py-2.5 rounded-xl text-sm text-white bg-white/5 border border-[#C84B31]/50 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/40 placeholder-white/20"
+          />
+          {isPassword && (
+            <button type="button" onClick={() => setReveal(!reveal)}
+              className="w-9 h-9 flex items-center justify-center rounded-xl border border-white/10 text-white/30 hover:text-white/60 flex-shrink-0">
+              {reveal
+                ? <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
+                : <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+              }
+            </button>
+          )}
+          {/* Sauvegarder */}
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={saving}
+            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#C84B31] text-white disabled:opacity-50 flex-shrink-0"
+          >
+            {saving ? '...' : saved ? '✓' : 'OK'}
+          </button>
+          {/* Annuler */}
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-9 h-9 flex items-center justify-center rounded-xl border border-white/10 text-white/30 hover:text-white/60 flex-shrink-0"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 const PACKS = [
   { v: 1, label: 'Essentiel', price: '299 MAD/mois' },
   { v: 2, label: 'Business',  price: '699 MAD/mois' },
@@ -56,7 +171,8 @@ export default function RestaurantEditor({
   // ── Credentials manager
   const [email,    setEmail]    = useState(manager?.email ?? '')
   const [password, setPassword] = useState(manager?.password_plain ?? '')
-  const [showPwd,  setShowPwd]  = useState(false)
+  const [editingEmail, setEditingEmail] = useState(false)
+  const [editingPwd,   setEditingPwd]   = useState(false)
   const [savingCreds, setSavingCreds] = useState(false)
   const [savedCreds,  setSavedCreds]  = useState(false)
   const [credsError,  setCredsError]  = useState('')
@@ -77,24 +193,6 @@ export default function RestaurantEditor({
     if (result.error) { setInfoError(result.error); return }
     setSavedInfo(true)
     setTimeout(() => setSavedInfo(false), 2500)
-  }
-
-  // ── Sauvegarder email + mot de passe ────────────────────────────────────────
-  async function handleSaveCreds(e: React.FormEvent) {
-    e.preventDefault()
-    if (password && password.length < 8) {
-      setCredsError('Le mot de passe doit faire au moins 8 caractères.')
-      return
-    }
-    setSavingCreds(true)
-    setCredsError('')
-    setSavedCreds(false)
-
-    const result = await updateManagerCredentialsAction(restaurant.id, email, password)
-    setSavingCreds(false)
-    if (result.error) { setCredsError(result.error); return }
-    setSavedCreds(true)
-    setTimeout(() => setSavedCreds(false), 2500)
   }
 
   // ── Supprimer restaurant ────────────────────────────────────────────────────
@@ -216,77 +314,58 @@ export default function RestaurantEditor({
       </form>
 
       {/* ── BLOC 2 : Accès manager (email + mot de passe) ── */}
-      <form onSubmit={handleSaveCreds} className="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col gap-4">
+      <div className="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col gap-5">
         <div>
           <h2 className="text-white font-bold text-base">Accès manager</h2>
-          <p className="text-white/30 text-xs mt-1">Email et mot de passe pour se connecter sur tableat.ma/login</p>
+          <p className="text-white/30 text-xs mt-1">
+            Identifiants pour se connecter sur tableat.ma/login — seul toi peux les voir et les modifier.
+          </p>
         </div>
 
         {/* Email */}
-        <div>
-          <label className="block text-xs font-semibold text-white/50 mb-1.5">Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="w-full px-3.5 py-2.5 rounded-xl text-sm text-white bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/50"
-          />
-        </div>
+        <CredentialRow
+          label="Email"
+          value={email}
+          editing={editingEmail}
+          onEdit={() => { setEditingEmail(true); setEditingPwd(false) }}
+          onCancel={() => { setEditingEmail(false); setEmail(manager?.email ?? '') }}
+          onChange={setEmail}
+          type="email"
+          onSave={async () => {
+            setSavingCreds(true); setCredsError('')
+            const r = await updateManagerCredentialsAction(restaurant.id, email, '')
+            setSavingCreds(false)
+            if (r.error) { setCredsError(r.error); return }
+            setEditingEmail(false); setSavedCreds(true); setTimeout(() => setSavedCreds(false), 2500)
+          }}
+          saving={savingCreds}
+          saved={savedCreds}
+        />
 
         {/* Mot de passe */}
-        <div>
-          <label className="block text-xs font-semibold text-white/50 mb-1.5">Mot de passe</label>
-          <div className="relative">
-            <input
-              type={showPwd ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={manager?.password_plain ? '' : 'Aucun mot de passe enregistré — entrez-en un nouveau'}
-              className="w-full px-3.5 py-2.5 pr-10 rounded-xl text-sm text-white bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/50 placeholder-white/20"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPwd(!showPwd)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors"
-            >
-              {showPwd ? (
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                </svg>
-              ) : (
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-              )}
-            </button>
-          </div>
-          {!manager?.password_plain && (
-            <p className="text-amber-400/70 text-xs mt-1.5">
-              ⚠ Mot de passe créé avant cette mise à jour — entre un nouveau pour l'enregistrer.
-            </p>
-          )}
-        </div>
+        <CredentialRow
+          label="Mot de passe"
+          value={password}
+          editing={editingPwd}
+          onEdit={() => { setEditingPwd(true); setEditingEmail(false) }}
+          onCancel={() => { setEditingPwd(false); setPassword(manager?.password_plain ?? '') }}
+          onChange={setPassword}
+          type="password"
+          placeholder={!manager?.password_plain ? '(non enregistré — définis-en un nouveau)' : undefined}
+          onSave={async () => {
+            if (password.length < 8) { setCredsError('Minimum 8 caractères.'); return }
+            setSavingCreds(true); setCredsError('')
+            const r = await updateManagerCredentialsAction(restaurant.id, email, password)
+            setSavingCreds(false)
+            if (r.error) { setCredsError(r.error); return }
+            setEditingPwd(false); setSavedCreds(true); setTimeout(() => setSavedCreds(false), 2500)
+          }}
+          saving={savingCreds}
+          saved={savedCreds}
+        />
 
-        {credsError && <p className="text-red-400 text-xs">{credsError}</p>}
-        {savedCreds && <p className="text-emerald-400 text-xs">✓ Identifiants mis à jour.</p>}
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={savingCreds}
-            className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#C84B31] text-white disabled:opacity-50 flex items-center gap-2"
-          >
-            {savingCreds ? (
-              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-              </svg>
-            ) : savedCreds ? '✓ Sauvegardé' : 'Sauvegarder les accès'}
-          </button>
-        </div>
-      </form>
+        {credsError && <p className="text-red-400 text-xs -mt-2">{credsError}</p>}
+      </div>
 
       {/* ── BLOC 3 : Zone danger ── */}
       <div className="bg-red-500/5 border border-red-500/20 rounded-3xl p-6">

@@ -242,12 +242,16 @@ export async function getTableOrders(tableId: string): Promise<OrderWithItems[]>
  * Pas de filtre sur session.status — on suit par table_id uniquement.
  */
 export async function getTableOrdersForTracking(tableId: string): Promise<OrderWithItems[]> {
+  // Pas de filtre sur payment_status : fonctionne pour cash (pending) ET carte (paid).
+  // 'delivered' inclus pour détecter l'état final (every === delivered → Bon appétit).
+  // Filtre sur les 2 dernières heures pour exclure les vieilles sessions payées.
+  const since = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
   const { data, error } = await db()
     .from('orders')
     .select(`*, order_items (*)`)
     .eq('table_id', tableId)
-    .eq('payment_status', 'pending')
     .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
+    .gte('created_at', since)
     .order('created_at')
   if (error) throw error
   return (data ?? []) as unknown as OrderWithItems[]

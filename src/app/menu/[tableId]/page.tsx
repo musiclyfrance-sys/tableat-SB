@@ -43,8 +43,9 @@ async function getData(qrToken: string) {
   return { restaurant, table, menu }
 }
 
-export default async function MenuPage({ params }: { params: { tableId: string } }) {
-  const data = await getData(params.tableId)
+export default async function MenuPage({ params }: { params: Promise<{ tableId: string }> }) {
+  const { tableId } = await params
+  const data = await getData(tableId)
   if (!data) notFound()
   const { restaurant, table, menu } = data!
 
@@ -52,7 +53,7 @@ export default async function MenuPage({ params }: { params: { tableId: string }
     <MenuClient
       restaurantId={restaurant.id}
       tableId={table.id}
-      qrToken={params.tableId}
+      qrToken={tableId}
       restaurant={restaurant}
       initialMenu={menu}
     />

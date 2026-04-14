@@ -8,6 +8,7 @@ import {
   toggleDishAvailabilityAction,
   createCategoryAction,
   createDishAction,
+  updateDishAction,
   deleteDishAction,
   deleteCategoryAction,
 } from './actions'

@@ -23,10 +23,13 @@ async function findAuthUserByRestaurant(admin: any, restaurantId: string) {
 
 // ── Ban/unban selon statut ────────────────────────────────────────────────────
 async function syncAuthBan(admin: any, restaurantId: string, status: string) {
-  const authUser = await findAuthUserByRestaurant(admin, restaurantId)
-  if (!authUser) return
-  const banDuration = status === 'inactive' ? '876000h' : 'none'
-  await admin.auth.admin.updateUserById(authUser.id, { ban_duration: banDuration })
+  try {
+    const { data: userRow } = await admin
+      .from('users').select('id').eq('restaurant_id', restaurantId).maybeSingle()
+    if (!userRow?.id) return
+    const banDuration = status === 'inactive' ? '876000h' : 'none'
+    await admin.auth.admin.updateUserById(userRow.id, { ban_duration: banDuration })
+  } catch {}
 }
 
 // ── 1. Mettre à jour infos restaurant (nom, slug, pack, statut) ──────────────
@@ -60,55 +63,70 @@ export async function updateManagerCredentialsAction(
 ) {
   const admin = createAdminClient() as any
 
-  // Trouve l'auth user par restaurant_id (plus fiable que par email)
-  let authUser = await findAuthUserByRestaurant(admin, restaurantId)
-
-  // Fallback : cherche par email dans la table users
-  if (!authUser && newEmail) {
+  try {
+    // Méthode 1 : récupère l'ID auth depuis la table users (direct, rapide)
     const { data: userRow } = await admin
       .from('users')
-      .select('email')
+      .select('id, email')
       .eq('restaurant_id', restaurantId)
       .maybeSingle()
-    if (userRow?.email) authUser = await findAuthUser(admin, userRow.email)
+
+    let authUserId: string | null = userRow?.id ?? null
+    let currentEmail: string      = userRow?.email ?? newEmail
+
+    // Méthode 2 : si pas d'ID en DB, cherche dans Auth par email
+    if (!authUserId && currentEmail) {
+      const { data: authByEmail } = await admin.auth.admin.listUsers({ perPage: 50 })
+      const match = (authByEmail?.users ?? []).find((u: any) => u.email === currentEmail)
+      authUserId = match?.id ?? null
+    }
+
+    if (!authUserId) return { error: 'Compte manager introuvable. Vérifiez que le restaurant a bien été créé.' }
+
+    // Récupère les données fraîches pour garder les metadata existantes
+    const { data: freshData } = await admin.auth.admin.getUserById(authUserId)
+    const freshUser = freshData?.user
+    if (!freshUser) return { error: 'Impossible de récupérer le compte Auth.' }
+
+    const pwd = newPassword && newPassword.length >= 6 ? newPassword : null
+
+    // Met à jour dans Supabase Auth
+    const authUpdates: Record<string, any> = {
+      app_metadata: {
+        restaurant_id:  restaurantId,
+        password_plain: pwd ?? (freshUser.app_metadata?.password_plain ?? freshUser.raw_app_meta_data?.password_plain ?? ''),
+      },
+      user_metadata: {
+        restaurant_id:  restaurantId,
+        password_plain: pwd ?? (freshUser.user_metadata?.password_plain ?? freshUser.raw_user_meta_data?.password_plain ?? ''),
+      },
+    }
+    if (newEmail && newEmail !== freshUser.email) authUpdates.email    = newEmail
+    if (pwd)                                       authUpdates.password = pwd
+
+    const { error: authErr } = await admin.auth.admin.updateUserById(authUserId, authUpdates)
+    if (authErr) return { error: authErr.message }
+
+    // Met à jour la table users
+    const finalEmail = newEmail || currentEmail
+    const upsertRow: Record<string, any> = {
+      id: authUserId, email: finalEmail, role: 'manager', restaurant_id: restaurantId,
+    }
+    if (pwd) upsertRow.password_plain = pwd
+
+    const { error: e1 } = await admin.from('users').upsert(upsertRow, { onConflict: 'email' })
+    if (e1) {
+      // Sans id (contrainte FK éventuelle)
+      const { id: _id, ...rowWithoutId } = upsertRow
+      await admin.from('users').upsert(rowWithoutId, { onConflict: 'email' })
+    }
+
+    revalidatePath(`/admin/restaurants/${restaurantId}`)
+    return { success: true }
+
+  } catch (err: any) {
+    return { error: err?.message ?? 'Erreur inconnue.' }
   }
-
-  if (!authUser) return { error: 'Compte manager introuvable.' }
-
-  // Met à jour dans Supabase Auth
-  const authUpdates: Record<string, any> = {}
-  if (newEmail && newEmail !== authUser.email) authUpdates.email = newEmail
-  if (newPassword && newPassword.length >= 6)  authUpdates.password = newPassword
-
-  // Stocke aussi dans app_metadata (trace permanente visible par l'admin)
-  authUpdates.app_metadata = {
-    restaurant_id:  restaurantId,
-    password_plain: newPassword && newPassword.length >= 6 ? newPassword : (authUser.app_metadata?.password_plain ?? ''),
-  }
-  authUpdates.user_metadata = {
-    restaurant_id:  restaurantId,
-    password_plain: newPassword && newPassword.length >= 6 ? newPassword : (authUser.user_metadata?.password_plain ?? ''),
-  }
-
-  const { error: authErr } = await admin.auth.admin.updateUserById(authUser.id, authUpdates)
-  if (authErr) return { error: authErr.message }
-
-  // Met aussi à jour la table users (plusieurs tentatives)
-  const email = newEmail || authUser.email
-  const pwd   = newPassword && newPassword.length >= 6 ? newPassword : null
-
-  await admin.from('users').upsert(
-    { id: authUser.id, email, role: 'manager', restaurant_id: restaurantId, ...(pwd ? { password_plain: pwd } : {}) },
-    { onConflict: 'email' }
-  ).catch(() =>
-    admin.from('users').upsert(
-      { email, role: 'manager', restaurant_id: restaurantId, ...(pwd ? { password_plain: pwd } : {}) },
-      { onConflict: 'email' }
-    )
-  )
-
-  revalidatePath(`/admin/restaurants/${restaurantId}`)
-  return { success: true }
 }
 
 // ── 3. Supprimer restaurant ───────────────────────────────────────────────────

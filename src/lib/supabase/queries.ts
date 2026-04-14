@@ -158,7 +158,11 @@ export async function createSession(params: {
     .select()
     .single()
   if (error) throw error
-  await updateTableStatus(params.tableId, 'commande_en_cours')
+  try {
+    await updateTableStatus(params.tableId, 'commande_en_cours')
+  } catch (e) {
+    console.warn('updateTableStatus failed after createSession (non-fatal):', e)
+  }
   return data as Session
 }
 

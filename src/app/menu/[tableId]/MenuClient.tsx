@@ -91,21 +91,44 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
 
   useEffect(() => {
     const stored = localStorage.getItem(sessionLocalKey)
-    if (stored) {
-      try {
-        const s = JSON.parse(stored)
-        if (s.sessionId && s.customerName) {
-          setCustomerName(s.customerName)
-          setCustomerEmail(s.customerEmail)
-          setSessionId(s.sessionId)
-          setLang(s.lang || 'fr')
-          // Vérifier si la session a des commandes non payées
-          getTableOrders(tableId).then((orders) => {
-            if (orders.length > 0) setStep('welcome') // session active
-          })
-        }
-      } catch { /* ignore */ }
+    if (!stored) return
+    let parsed: any
+    try {
+      parsed = JSON.parse(stored)
+    } catch { return }
+    if (!parsed?.sessionId || !parsed?.customerName) return
+
+    const s = parsed
+    const restoreState = () => {
+      setCustomerName(s.customerName)
+      setCustomerEmail(s.customerEmail)
+      setSessionId(s.sessionId)
+      setLang(s.lang || 'fr')
     }
+
+    // Valider que la session existe encore en DB
+    const sb = createClient()
+    Promise.resolve(
+      sb.from('sessions')
+        .select('id, status')
+        .eq('id', s.sessionId)
+        .eq('status', 'active')
+        .maybeSingle()
+    ).then(({ data: sessionData }) => {
+      if (!sessionData) {
+        // Session périmée ou supprimée → clear localStorage et repartir de zéro
+        localStorage.removeItem(sessionLocalKey)
+        return
+      }
+      // Session valide → restaurer l'état
+      restoreState()
+      getTableOrders(tableId).then((orders) => {
+        if (orders.length > 0) setStep('welcome')
+      })
+    }).catch(() => {
+      // En cas d'erreur réseau, restaurer quand même (optimiste)
+      restoreState()
+    })
   }, []) // eslint-disable-line
 
   const saveLocal = useCallback((updates: object) => {

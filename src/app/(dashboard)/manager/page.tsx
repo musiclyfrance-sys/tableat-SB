@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
-import { cn } from '@/lib/utils'
-import Header from '@/components/dashboard/shell/Header'
+import { cn, formatPrice } from '@/lib/utils'
+import Header, { type NotifItem } from '@/components/dashboard/shell/Header'
 import TableCard from '@/components/dashboard/manager/TableCard'
 import OrderPanel from '@/components/dashboard/manager/OrderPanel'
 import { useRestaurant } from '@/hooks/useRestaurant'
@@ -28,6 +28,22 @@ export default function ManagerPage() {
   const pendingCount   = orders.filter((o) => o.status === 'pending').length
   // Total alertes = commandes pending + appels serveur en attente
   const totalAlerts = pendingCount + serverCalls.length
+
+  // Notifications pour le dropdown Header
+  const notifications: NotifItem[] = [
+    ...serverCalls.map((sc) => ({
+      id:       `call-${sc.id}`,
+      emoji:    sc.reason === 'call' ? '🔔' : '💵',
+      title:    sc.reason === 'call' ? 'Serveur appelé' : 'Cash à encaisser',
+      subtitle: `${sc.table_name}${sc.guest_name ? ` · ${sc.guest_name}` : ''}`,
+    })),
+    ...orders.filter((o) => o.status === 'pending').map((o) => ({
+      id:       `order-${o.id}`,
+      emoji:    '🛎️',
+      title:    'Nouvelle commande',
+      subtitle: `${o.table_name} — ${o.items.length} plat${o.items.length !== 1 ? 's' : ''} · ${formatPrice(o.total_amount)}`,
+    })),
+  ]
 
   // Comptages basés sur les statuts dérivés des commandes (pas seulement table.status)
   const tablesWithStatus = tables.map((t) => {
@@ -66,6 +82,7 @@ export default function ManagerPage() {
         title="Plan de salle"
         subtitle="Vue en temps réel"
         pendingAlerts={totalAlerts}
+        notifications={notifications}
       />
 
       <div className="flex flex-1 overflow-hidden">
@@ -113,28 +130,6 @@ export default function ManagerPage() {
                     </svg>
                     Créer mes tables
                   </Link>
-                </div>
-              )}
-
-              {/* Appels serveur en attente */}
-              {serverCalls.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-6">
-                  {serverCalls.map((sc) => (
-                    <div
-                      key={sc.id}
-                      className="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 shadow-sm"
-                    >
-                      <span className="text-lg">🔔</span>
-                      <div>
-                        <p className="text-sm font-bold text-amber-900 leading-tight">
-                          Serveur appelé — {sc.table_name}
-                        </p>
-                        {sc.guest_name && (
-                          <p className="text-xs text-amber-600">{sc.guest_name}</p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
                 </div>
               )}
 

@@ -1,10 +1,23 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 
-export default function Header({ title, subtitle, pendingAlerts = 0 }: {
-  title: string
-  subtitle?: string
+export type NotifItem = {
+  id:       string
+  emoji:    string
+  title:    string
+  subtitle: string
+}
+
+export default function Header({
+  title,
+  subtitle,
+  pendingAlerts = 0,
+  notifications = [],
+}: {
+  title:          string
+  subtitle?:      string
   pendingAlerts?: number
+  notifications?: NotifItem[]
 }) {
   const now = new Date()
   const dateStr = now.toLocaleDateString('fr-MA', {
@@ -32,7 +45,7 @@ export default function Header({ title, subtitle, pendingAlerts = 0 }: {
         {/* Date — desktop only */}
         <span className="text-sm text-[#99A1AF] capitalize hidden lg:block">{dateStr}</span>
 
-        {/* Notifications — masqué sur mobile (topbar du layout a déjà une cloche) */}
+        {/* Notifications */}
         <div className="relative hidden lg:block" ref={notifsRef}>
           <button
             onClick={() => setNotifsOpen(!notifsOpen)}
@@ -49,19 +62,21 @@ export default function Header({ title, subtitle, pendingAlerts = 0 }: {
           </button>
 
           {notifsOpen && (
-            <div className="absolute right-0 top-11 w-72 bg-white rounded-2xl shadow-2xl border border-[#F0F1F3] z-50 overflow-hidden">
+            <div className="absolute right-0 top-11 w-80 bg-white rounded-2xl shadow-2xl border border-[#F0F1F3] z-50 overflow-hidden">
               <div className="px-4 py-3 border-b border-[#F7F8FA]">
                 <p className="text-sm font-bold text-[#111828]">Notifications</p>
               </div>
-              <div className="divide-y divide-[#F7F8FA]">
-                {pendingAlerts > 0 ? (
-                  <div className="px-4 py-3 flex items-start gap-3">
-                    <span className="w-2 h-2 bg-[#C84B31] rounded-full mt-1.5 flex-shrink-0 animate-pulse" />
-                    <div>
-                      <p className="text-sm font-semibold text-[#111828]">Nouvelle commande</p>
-                      <p className="text-xs text-[#99A1AF] mt-0.5">Table T5 — 4 plats · 210 MAD</p>
+              <div className="divide-y divide-[#F7F8FA] max-h-72 overflow-y-auto">
+                {notifications.length > 0 ? (
+                  notifications.map((n) => (
+                    <div key={n.id} className="px-4 py-3 flex items-start gap-3">
+                      <span className="text-base flex-shrink-0 mt-0.5">{n.emoji}</span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#111828] truncate">{n.title}</p>
+                        <p className="text-xs text-[#99A1AF] mt-0.5 truncate">{n.subtitle}</p>
+                      </div>
                     </div>
-                  </div>
+                  ))
                 ) : (
                   <div className="px-4 py-6 text-center">
                     <p className="text-sm text-[#99A1AF]">Aucune notification</p>

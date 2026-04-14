@@ -5,23 +5,9 @@ import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
 import { useRealtimeTables } from '@/hooks/useRealtimeTables'
 import { useRealtimeServerCalls } from '@/hooks/useRealtimeServerCalls'
-import { updateOrderStatusAction, confirmCashPaymentAction } from '@/app/(dashboard)/order-actions'
-import { markServerCallHandledAction } from '@/app/(dashboard)/serveur/actions'
+import { useServeurCountdown, type ServerAlert } from '@/contexts/ServeurCountdownContext'
 
-type AlertType = 'call' | 'ready' | 'cash'
-
-type ServerAlert = {
-  key: string
-  type: AlertType
-  table: string
-  orderId: string
-  serverCallId?: string
-  message: string
-  createdAt: string
-  dishes?: string[]
-}
-
-const TYPE_CONFIG: Record<AlertType, {
+const TYPE_CONFIG: Record<ServerAlert['type'], {
   emoji: string; label: string
   bg: string; btn: string; btnLabel: string
 }> = {
@@ -45,11 +31,6 @@ const TYPE_CONFIG: Record<AlertType, {
   },
 }
 
-// Map key → { alert: snapshot, takenAt: timestamp }
-// L'action serveur s'exécute APRÈS 8s — pas avant.
-// "Annuler" supprime juste l'entrée → l'alerte réapparaît instantanément.
-type PendingEntry = { alert: ServerAlert; takenAt: number }
-
 export default function ServeurPage() {
   const { restaurant, loading: loadingRest } = useRestaurant()
   const restaurantId = restaurant?.id ?? ''
@@ -58,78 +39,14 @@ export default function ServeurPage() {
   const { tables, loading: loadingTables }     = useRealtimeTables(restaurantId)
   const { serverCalls, loading: loadingCalls } = useRealtimeServerCalls(restaurantId)
 
-  // Map key → entrée en attente (countdown actif, action pas encore exécutée)
-  const [pending, setPending]   = useState<Map<string, PendingEntry>>(new Map())
-  // Keys définitivement masquées (action exécutée)
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set())
-  // Tick pour forcer re-render toutes les 500ms (countdown)
+  // Countdown géré par le contexte partagé (survit à la navigation)
+  const { pending, dismissed, handleAction, handleUndo } = useServeurCountdown()
+
+  // Tick local pour rafraîchir l'affichage du countdown toutes les 500ms
   const [, setTick] = useState(0)
-
-  // ── Restauration depuis localStorage au montage ──────────────────────────
-  // Si l'utilisateur quitte la page pendant un countdown, on reprend ici.
-  // Les entrées déjà expirées (> 8s) exécutent l'action immédiatement.
   useEffect(() => {
-    const STORAGE_KEY = 'tableat_serveur_pending'
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (!saved) return
-    try {
-      const entries: Array<[string, PendingEntry]> = JSON.parse(saved)
-      const now  = Date.now()
-      const valid: Array<[string, PendingEntry]> = []
-
-      for (const [key, { alert, takenAt }] of entries) {
-        if (now - takenAt >= 8000) {
-          // Expiré pendant l'absence → exécuter l'action maintenant
-          if (alert.serverCallId) markServerCallHandledAction(alert.serverCallId).catch(console.error)
-          if (alert.type === 'ready' && alert.orderId) updateOrderStatusAction(alert.orderId, 'delivered').catch(console.error)
-          else if (alert.type === 'cash' && alert.orderId) confirmCashPaymentAction(alert.orderId).catch(console.error)
-          setDismissed((d) => new Set([...d, key]))
-        } else {
-          valid.push([key, { alert, takenAt }])
-        }
-      }
-
-      if (valid.length > 0) setPending(new Map(valid))
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(valid))
-    } catch {}
-  }, []) // mount uniquement
-
-  // ── Persistance dans localStorage à chaque changement de pending ─────────
-  useEffect(() => {
-    const STORAGE_KEY = 'tableat_serveur_pending'
-    const entries = [...pending.entries()]
-    if (entries.length === 0) localStorage.removeItem(STORAGE_KEY)
-    else localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
-  }, [pending])
-
-  // Countdown : après 8s → exécuter l'action + masquer la carte
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const now = Date.now()
-      setPending((prev) => {
-        let changed = false
-        const next = new Map(prev)
-        for (const [key, { alert, takenAt }] of next) {
-          if (now - takenAt > 8000) {
-            // ── Exécuter l'action serveur maintenant ──
-            if (alert.serverCallId) {
-              markServerCallHandledAction(alert.serverCallId).catch(console.error)
-            }
-            if (alert.type === 'ready' && alert.orderId) {
-              updateOrderStatusAction(alert.orderId, 'delivered').catch(console.error)
-            } else if (alert.type === 'cash' && alert.orderId) {
-              confirmCashPaymentAction(alert.orderId).catch(console.error)
-            }
-            next.delete(key)
-            setDismissed((d) => new Set([...d, key]))
-            changed = true
-          }
-        }
-        return changed ? next : prev
-      })
-      setTick((t) => t + 1)
-    }, 500)
-    return () => clearInterval(interval)
+    const id = setInterval(() => setTick((t) => t + 1), 500)
+    return () => clearInterval(id)
   }, [])
 
   const isLoading = loadingRest || loadingOrders || loadingTables || loadingCalls
@@ -212,7 +129,6 @@ export default function ServeurPage() {
   alerts.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
 
   // Fusionner les alertes live avec les snapshots en countdown
-  // (garantit que la carte reste visible même si le realtime supprime la donnée avant 8s)
   const pendingSnapshots = [...pending.values()].map(({ alert }) => alert)
   const allAlerts = [
     ...alerts,
@@ -222,16 +138,6 @@ export default function ServeurPage() {
 
   // Alertes sans countdown actif (vraiment en attente d'action)
   const waitingCount = activeAlerts.filter((a) => !pending.has(a.key)).length
-
-  // ── Clic action — démarre le countdown, N'exécute PAS l'action tout de suite ──
-  const handleAction = (alert: ServerAlert) => {
-    setPending((prev) => new Map(prev).set(alert.key, { alert, takenAt: Date.now() }))
-  }
-
-  // ── Annuler — supprime le countdown, remet le bouton, aucune action exécutée ──
-  const handleUndo = (key: string) => {
-    setPending((prev) => { const n = new Map(prev); n.delete(key); return n })
-  }
 
   return (
     <div className="flex flex-col min-h-full bg-[#F7F8FA]">

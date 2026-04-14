@@ -4,6 +4,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { Toaster } from 'sonner'
 import { cn } from '@/lib/utils'
 import Sidebar from '@/components/dashboard/shell/Sidebar'
+import { ServeurCountdownProvider } from '@/contexts/ServeurCountdownContext'
 
 type Role = 'manager' | 'serveur' | 'cuisine'
 
@@ -83,9 +84,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </button>
       </div>
 
-      {/* Contenu principal */}
+      {/* Contenu principal — enveloppé dans le contexte countdown serveur */}
       <main className="flex-1 overflow-y-auto pt-14 lg:pt-0 min-w-0">
-        {children}
+        <ServeurCountdownProvider>
+          {children}
+        </ServeurCountdownProvider>
       </main>
     </div>
   )

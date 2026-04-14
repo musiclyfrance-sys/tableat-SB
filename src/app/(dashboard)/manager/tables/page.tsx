@@ -207,6 +207,7 @@ export default function TablesPage() {
 
   const [newName, setNewName]     = useState('')
   const [creating, setCreating]   = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
   const [qrTable,  setQrTable]    = useState<Table | null>(null)
   const [deleteId, setDeleteId]   = useState<string | null>(null)
 
@@ -214,10 +215,15 @@ export default function TablesPage() {
     e.preventDefault()
     if (!newName.trim()) return
     setCreating(true)
-    await createTableAction(newName.trim())
-    setNewName('')
+    setCreateError(null)
+    const result = await createTableAction(newName.trim())
+    if (result.error) {
+      setCreateError(result.error)
+    } else {
+      setNewName('')
+      refetch()
+    }
     setCreating(false)
-    refetch()
   }
 
   const handleRename = async (id: string, name: string) => {
@@ -252,7 +258,7 @@ export default function TablesPage() {
               <input
                 type="text"
                 value={newName}
-                onChange={(e) => setNewName(e.target.value)}
+                onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
                 placeholder="Ex: Table 1, Bar, Terrasse..."
                 className="flex-1 px-4 py-3 rounded-xl border border-[#F0F1F3] text-sm text-[#111828] focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30 placeholder-[#99A1AF]"
               />
@@ -274,6 +280,11 @@ export default function TablesPage() {
                 Ajouter
               </button>
             </form>
+            {createError && (
+              <p className="mt-3 text-sm text-red-500 bg-red-50 rounded-xl px-4 py-2.5">
+                ⚠️ {createError}
+              </p>
+            )}
           </div>
 
           {/* État de chargement */}

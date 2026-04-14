@@ -287,7 +287,7 @@ export async function createServerCall(params: {
   sessionId: string
   tableId: string
   reason: 'call' | 'payment_cash'
-  guestName?: string
+  guestName?: string  // conservé pour compatibilité API mais non stocké (pas de colonne en DB)
 }): Promise<ServerCall> {
   const { data, error } = await db()
     .from('server_calls')
@@ -296,8 +296,8 @@ export async function createServerCall(params: {
       session_id: params.sessionId,
       table_id: params.tableId,
       reason: params.reason,
-      guest_name: params.guestName ?? null,
       status: 'pending',
+      // guest_name n'existe pas dans le schéma DB
     })
     .select()
     .single()

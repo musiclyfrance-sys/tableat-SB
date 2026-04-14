@@ -7,7 +7,6 @@ export type ServerCall = {
   table_id: string
   table_name: string
   reason: 'call' | 'payment_cash'
-  guest_name: string | null
   status: 'pending' | 'handled'
   created_at: string
 }
@@ -23,9 +22,10 @@ export function useRealtimeServerCalls(restaurantId: string) {
 
   const fetchServerCalls = useCallback(async () => {
     if (!restaurantId) { setLoading(false); return }
+
     const { data } = await supabase
       .from('server_calls')
-      .select('id, table_id, reason, guest_name, status, created_at, tables(internal_name)')
+      .select('id, table_id, reason, status, created_at, tables(internal_name)')
       .eq('restaurant_id', restaurantId)
       .eq('status', 'pending')
       .order('created_at', { ascending: true })
@@ -36,7 +36,6 @@ export function useRealtimeServerCalls(restaurantId: string) {
         table_id: sc.table_id,
         table_name: sc.tables?.internal_name ?? '—',
         reason: sc.reason,
-        guest_name: sc.guest_name ?? null,
         status: sc.status,
         created_at: sc.created_at,
       })))

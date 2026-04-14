@@ -68,7 +68,7 @@ export default function ServeurPage() {
         table: sc.table_name,
         orderId: '',
         serverCallId: sc.id,
-        message: sc.guest_name ? `Demandé par ${sc.guest_name}` : 'Le client vous appelle',
+        message: 'Le client vous appelle',
         createdAt: sc.created_at,
       })
     }

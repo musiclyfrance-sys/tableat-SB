@@ -88,7 +88,8 @@ export default function CommandesPage() {
       .from('orders')
       .select(`id, status, payment_method, total_amount, created_at,
         tables!inner(internal_name, restaurant_id),
-        order_items(id, quantity, unit_price, notes, customer_name, dishes(name_fr))`)
+        order_items(id, quantity, dish_price, dish_name, note),
+        sessions(guest_name, guest_email)`)
       .eq('tables.restaurant_id', restaurantId)
       .eq('payment_status', 'paid')
       .gte('created_at', from)
@@ -97,15 +98,17 @@ export default function CommandesPage() {
 
     if (data) {
       setHistoryOrders((data as any[]).map((o) => {
+        const guestName  = o.sessions?.guest_name  ?? null
+        const guestEmail = o.sessions?.guest_email ?? ''
         const items = (o.order_items ?? []).map((i: any) => ({
-          name: i.dishes?.name_fr ?? '—', qty: i.quantity, customer: i.customer_name ?? '',
+          name: i.dish_name ?? '—', qty: i.quantity, customer: guestName ?? '',
         }))
-        const names = [...new Set((o.order_items ?? []).map((i: any) => i.customer_name).filter(Boolean))]
         return {
           id: o.id, table: o.tables?.internal_name ?? '—', status: 'paid' as OrderStatus,
           paymentMethod: o.payment_method, total: o.total_amount ?? 0,
           createdAt: new Date(o.created_at),
-          customers: names.map((n: any) => ({ name: n, email: '' })), items,
+          customers: guestName ? [{ name: guestName, email: guestEmail }] : [],
+          items,
         }
       }))
     }

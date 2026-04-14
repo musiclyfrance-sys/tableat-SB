@@ -322,24 +322,23 @@ export default function MenuView({
 
   const activeDishes = categories.find((c) => c.id === activeCat)?.dishes ?? []
 
-  // Order status banner — on affiche le statut le plus avancé parmi les commandes en cours
+  // Order status banner — affiche uniquement pour pending / preparing / ready
+  // (pas pour 'delivered' : le plat est à table, le bouton "Payer" prend le relais)
   const STATUS_INFO: Record<string, { emoji: string; fr: string; ar: string; en: string; color: string }> = {
-    pending:   { emoji: '✅', fr: 'Commande reçue !', ar: 'تم استلام الطلب !', en: 'Order received!', color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
-    confirmed: { emoji: '✅', fr: 'Commande confirmée', ar: 'تم تأكيد الطلب', en: 'Order confirmed', color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
-    preparing: { emoji: '👨‍🍳', fr: 'En préparation…', ar: 'جاري التحضير…', en: 'Preparing…', color: 'bg-amber-500/10 border-amber-400/30 text-amber-700' },
-    ready:     { emoji: '🍽️', fr: 'Prêt à servir !', ar: 'جاهز للتقديم !', en: 'Ready to serve!', color: 'bg-green-500/10 border-green-400/30 text-green-700' },
-    delivered: { emoji: '🎉', fr: 'Commande servie !', ar: 'تم تقديم الطلب !', en: 'Order served!', color: 'bg-emerald-500/10 border-emerald-400/30 text-emerald-700' },
+    pending:   { emoji: '✅', fr: 'Commande reçue !',   ar: 'تم استلام الطلب !', en: 'Order received!', color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
+    confirmed: { emoji: '✅', fr: 'Commande confirmée', ar: 'تم تأكيد الطلب',   en: 'Order confirmed', color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
+    preparing: { emoji: '👨‍🍳', fr: 'En préparation…',  ar: 'جاري التحضير…',   en: 'Preparing…',      color: 'bg-amber-500/10 border-amber-400/30 text-amber-700' },
+    ready:     { emoji: '🍽️', fr: 'Prêt à servir !',   ar: 'جاهز للتقديم !',  en: 'Ready to serve!', color: 'bg-green-500/10 border-green-400/30 text-green-700' },
+    // 'delivered' est intentionnellement absent : on ne montre pas le banner
   }
 
-  // Priorité des statuts (du moins avancé au plus avancé)
-  const STATUS_PRIORITY = ['pending', 'confirmed', 'preparing', 'ready', 'delivered']
-  const latestStatus = confirmedOrders && confirmedOrders.length > 0
-    ? STATUS_PRIORITY.reduce((best: string | null, s) => {
-        const hasStatus = confirmedOrders.some((o: any) => o.status === s || o.order_status === s)
-        return hasStatus ? s : best
-      }, null)
-    : null
-  const bannerInfo = latestStatus ? STATUS_INFO[latestStatus] : null
+  // On cherche le statut actif le plus "visible" (pending → ready, pas delivered)
+  const STATUS_PRIORITY = ['pending', 'confirmed', 'preparing', 'ready']
+  const activeStatuses = confirmedOrders
+    ? (confirmedOrders as any[]).map((o) => o.status ?? o.order_status)
+    : []
+  const latestStatus = STATUS_PRIORITY.slice().reverse().find((s) => activeStatuses.includes(s)) ?? null
+  const bannerInfo = latestStatus ? (STATUS_INFO[latestStatus] ?? null) : null
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] flex flex-col">

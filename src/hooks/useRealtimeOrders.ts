@@ -7,7 +7,7 @@ export type OrderItem = {
   dish_name: string
   quantity: number
   unit_price: number   // maps from dish_price in DB
-  notes: string | null // maps from note (singular) in DB
+  notes: string | null
   is_paid: boolean
 }
 
@@ -16,8 +16,8 @@ export type Order = {
   table_id: string
   table_name: string
   session_id: string | null
-  guest_name: string | null   // from sessions join
-  guest_email: string | null  // from sessions join
+  guest_name: string | null
+  guest_email: string | null
   status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered'
   payment_method: 'card' | 'cash' | null
   payment_status: 'pending' | 'paid'
@@ -36,10 +36,8 @@ export function useRealtimeOrders(restaurantId: string) {
   )
 
   const fetchOrders = useCallback(async () => {
-    if (!restaurantId) {
-      setLoading(false)
-      return
-    }
+    if (!restaurantId) { setLoading(false); return }
+
     const { data, error } = await supabase
       .from('orders')
       .select(`
@@ -49,33 +47,32 @@ export function useRealtimeOrders(restaurantId: string) {
         sessions(guest_name, guest_email)
       `)
       .eq('tables.restaurant_id', restaurantId)
+      .eq('payment_status', 'pending')
       .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: true })
 
-    if (error) {
-      console.error('useRealtimeOrders fetch error:', error)
-    }
+    if (error) console.error('useRealtimeOrders:', error)
 
     if (data) {
       const mapped: Order[] = (data as any[]).map((o) => ({
-        id: o.id,
-        table_id: o.table_id,
-        table_name: o.tables?.internal_name ?? '—',
-        session_id: o.session_id ?? null,
-        guest_name: o.sessions?.guest_name ?? null,
-        guest_email: o.sessions?.guest_email ?? null,
-        status: o.status,
+        id:             o.id,
+        table_id:       o.table_id,
+        table_name:     o.tables?.internal_name ?? '—',
+        session_id:     o.session_id ?? null,
+        guest_name:     o.sessions?.guest_name ?? null,
+        guest_email:    o.sessions?.guest_email ?? null,
+        status:         o.status,
         payment_method: o.payment_method,
         payment_status: o.payment_status ?? 'pending',
-        total_amount: o.total_amount,
-        created_at: o.created_at,
+        total_amount:   o.total_amount,
+        created_at:     o.created_at,
         items: (o.order_items ?? []).map((i: any) => ({
-          id: i.id,
-          dish_name: i.dish_name ?? '—',
-          quantity: i.quantity,
-          unit_price: i.dish_price,
-          notes: i.note ?? null,
-          is_paid: i.is_paid ?? false,
+          id:         i.id,
+          dish_name:  i.dish_name ?? '—',
+          quantity:   i.quantity,
+          unit_price: i.dish_price ?? 0,
+          notes:      i.note ?? null,
+          is_paid:    i.is_paid ?? false,
         })),
       }))
       setOrders(mapped)
@@ -85,17 +82,12 @@ export function useRealtimeOrders(restaurantId: string) {
 
   useEffect(() => {
     fetchOrders()
-
     if (!restaurantId) return
 
     const channel = supabase
       .channel(`orders-${restaurantId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
-        fetchOrders()
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => {
-        fetchOrders()
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, fetchOrders)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, fetchOrders)
       .subscribe()
 
     return () => { supabase.removeChannel(channel) }

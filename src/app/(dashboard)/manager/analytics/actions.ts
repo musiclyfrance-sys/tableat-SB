@@ -35,10 +35,10 @@ export async function getAnalyticsDataAction(
     .select(`
       id, total_amount, payment_method, created_at,
       tables!inner(restaurant_id),
-      order_items(quantity, unit_price, dishes(name_fr))
+      order_items(quantity, dish_price, dish_name)
     `)
     .eq('tables.restaurant_id', restaurantId)
-    .eq('status', 'paid')
+    .eq('payment_status', 'paid')   // FIX: 'paid' n'est pas un orders.status valide
     .gte('created_at', fromDate + 'T00:00:00')
     .lte('created_at', toDate + 'T23:59:59')
     .order('created_at')
@@ -66,9 +66,9 @@ export async function getAnalyticsDataAction(
     else cashTotal += amount
 
     for (const item of (order.order_items ?? []) as any[]) {
-      const name    = item.dishes?.name_fr ?? '—'
-      const qty     = (item.quantity as number) ?? 1
-      const price   = (item.unit_price as number) ?? 0
+      const name    = (item.dish_name as string) ?? '—'   // FIX: dish_name stocké directement
+      const qty     = (item.quantity  as number) ?? 1
+      const price   = (item.dish_price as number) ?? 0    // FIX: dish_price (pas unit_price)
       const dish    = dishMap.get(name) ?? { orders: 0, revenue: 0 }
       dish.orders  += qty
       dish.revenue += qty * price

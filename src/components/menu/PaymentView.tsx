@@ -100,47 +100,37 @@ export default function PaymentView({
     })
   }
 
+  // ── Listener : quand la session est fermée par le manager (cash confirmé) ───
+  useEffect(() => {
+    if (!cashWaiting || !sessionId) return
+    const sb = createClient()
+    const channel = sb
+      .channel(`session-close-${sessionId}`)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'sessions',
+        filter: `id=eq.${sessionId}`,
+      }, (payload: any) => {
+        if (payload.new?.status === 'closed') {
+          onConfirm() // → ConfirmationView ("Paiement confirmé !")
+        }
+      })
+      .subscribe()
+    return () => { sb.removeChannel(channel) }
+  }, [cashWaiting, sessionId, onConfirm])
+
   // ── Paiement ──────────────────────────────────────────────────────────────
   const handlePay = async () => {
     if (!canPay || loading) return
     setLoading(true)
     try {
-      if (splitMode === 'all') {
-        // Payer tous les items non payés → grouper par order
-        for (const order of orders) {
-          const unpaidInOrder = (order.order_items as any[]).filter((i) => !i.is_paid)
-          if (unpaidInOrder.length === 0) continue
-          await markItemsPaid({
-            itemIds: unpaidInOrder.map((i) => i.id),
-            paidBy: customerEmail || customerName,
-            orderId: order.id,
-            tipAmount: activeTip,
-            paymentMethod: method!,
-          })
-        }
-      } else {
-        // Payer seulement les items sélectionnés
-        const grouped: Record<string, string[]> = {}
-        allUnpaidItems
-          .filter((i) => selectedItemIds.has(i.id))
-          .forEach((i) => {
-            if (!grouped[i.order_id]) grouped[i.order_id] = []
-            grouped[i.order_id].push(i.id)
-          })
-        for (const [orderId, itemIds] of Object.entries(grouped)) {
-          await markItemsPaid({
-            itemIds,
-            paidBy: customerEmail || customerName,
-            orderId,
-            tipAmount: selectedItemIds.size > 0 ? activeTip : 0,
-            paymentMethod: method!,
-          })
-        }
-      }
-
       if (method === 'cash') {
-        // Paiement cash : appeler le serveur et afficher l'écran d'attente
-        // NE PAS fermer la session ici — le manager le fait en confirmant l'encaissement
+        // ─── CASH ─────────────────────────────────────────────────────────
+        // NE PAS marquer les items comme payés maintenant.
+        // Le manager confirme l'encaissement → confirmCashPaymentAction
+        // marque tout comme payé et ferme la session.
+        // On se contente de notifier le serveur + afficher l'écran d'attente.
         await createServerCall({
           restaurantId,
           sessionId,
@@ -148,9 +138,40 @@ export default function PaymentView({
           reason: 'payment_cash',
           guestName: customerName,
         })
-        setCashWaiting(true) // Affiche "Le serveur arrive" — pas de onConfirm
+        setCashWaiting(true) // → écran "Le serveur arrive"
       } else {
-        // Paiement carte : fermer la session + libérer la table
+        // ─── CARTE ────────────────────────────────────────────────────────
+        if (splitMode === 'all') {
+          for (const order of orders) {
+            const unpaidInOrder = (order.order_items as any[]).filter((i) => !i.is_paid)
+            if (unpaidInOrder.length === 0) continue
+            await markItemsPaid({
+              itemIds:       unpaidInOrder.map((i) => i.id),
+              paidBy:        customerEmail || customerName,
+              orderId:       order.id,
+              tipAmount:     activeTip,
+              paymentMethod: 'card',
+            })
+          }
+        } else {
+          const grouped: Record<string, string[]> = {}
+          allUnpaidItems
+            .filter((i) => selectedItemIds.has(i.id))
+            .forEach((i) => {
+              if (!grouped[i.order_id]) grouped[i.order_id] = []
+              grouped[i.order_id].push(i.id)
+            })
+          for (const [orderId, itemIds] of Object.entries(grouped)) {
+            await markItemsPaid({
+              itemIds,
+              paidBy:        customerEmail || customerName,
+              orderId,
+              tipAmount:     selectedItemIds.size > 0 ? activeTip : 0,
+              paymentMethod: 'card',
+            })
+          }
+        }
+        // Fermer la session + libérer la table (action admin côté serveur)
         await closeSessionAction(sessionId, tableId)
         onConfirm()
       }

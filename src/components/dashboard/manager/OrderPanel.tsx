@@ -120,18 +120,27 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                         {statusFlow.slice(0, 4).map((s, i) => (
                           <div key={s} className={cn(
                             'flex-1 h-1 rounded-full transition-all duration-500',
-                            i <= currentIdx ? 'bg-[#C84B31]' : 'bg-[#E5E7EB]'
+                            i <= currentIdx ? (isCashPending ? 'bg-[#C84B31]' : 'bg-[#C84B31]') : 'bg-[#E5E7EB]'
                           )} />
                         ))}
                       </div>
-                      <div className={cn(
-                        'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full',
-                        ORDER_STATUS[order.status]?.bg,
-                        ORDER_STATUS[order.status]?.color,
-                      )}>
-                        {ORDER_STATUS[order.status]?.label}
-                        {isCashPending && <span className="ml-1">· 💵 Cash à encaisser</span>}
-                      </div>
+                      {/* Badge statut : pour cash en attente, afficher "Cash à encaisser" */}
+                      {isCashPending ? (
+                        <div className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#C84B31]/15 text-[#C84B31]">
+                          💵 Cash à encaisser
+                        </div>
+                      ) : (
+                        <div className={cn(
+                          'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full',
+                          ORDER_STATUS[order.status]?.bg,
+                          ORDER_STATUS[order.status]?.color,
+                        )}>
+                          {ORDER_STATUS[order.status]?.label}
+                          {order.payment_method === 'card' && order.status === 'delivered' && (
+                            <span className="ml-1">💳 En attente paiement</span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Plats */}

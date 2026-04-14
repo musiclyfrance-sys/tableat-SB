@@ -235,6 +235,24 @@ export async function getTableOrders(tableId: string): Promise<OrderWithItems[]>
   return (data ?? []) as unknown as OrderWithItems[]
 }
 
+/**
+ * Commandes à suivre après paiement cash anticipé.
+ * La session est déjà fermée mais les commandes sont encore en préparation
+ * (payment_status='pending', session.status='closed').
+ * Pas de filtre sur session.status — on suit par table_id uniquement.
+ */
+export async function getTableOrdersForTracking(tableId: string): Promise<OrderWithItems[]> {
+  const { data, error } = await db()
+    .from('orders')
+    .select(`*, order_items (*)`)
+    .eq('table_id', tableId)
+    .eq('payment_status', 'pending')
+    .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
+    .order('created_at')
+  if (error) throw error
+  return (data ?? []) as unknown as OrderWithItems[]
+}
+
 /** Toutes les commandes actives d'un restaurant (pour le dashboard) */
 export async function getRestaurantActiveOrders(restaurantId: string): Promise<OrderWithItems[]> {
   const { data, error } = await db()

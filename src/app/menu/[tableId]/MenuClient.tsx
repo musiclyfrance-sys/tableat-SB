@@ -8,13 +8,14 @@ import type { CartItem } from '@/components/menu/MenuView'
 import CartSheet from '@/components/menu/CartSheet'
 import PaymentView from '@/components/menu/PaymentView'
 import ConfirmationView from '@/components/menu/ConfirmationView'
+import TrackingView from '@/components/menu/TrackingView'
 import { createClient } from '@/lib/supabase/client'
 import {
-  createSession, createOrder, createServerCall, getTableOrders,
+  createSession, createOrder, createServerCall, getTableOrders, getTableOrdersForTracking,
   type OrderWithItems, type Restaurant as RestaurantType,
 } from '@/lib/supabase/queries'
 
-type Step = 'welcome' | 'identify' | 'menu' | 'payment' | 'confirmation'
+type Step = 'welcome' | 'identify' | 'menu' | 'payment' | 'confirmation' | 'tracking'
 
 // ── Overlay animé "Commande envoyée" ─────────────────────────────────────────
 function OrderSentOverlay({ lang, onDone }: { lang: Lang; onDone: () => void }) {
@@ -70,6 +71,8 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   const [cartOpen, setCartOpen] = useState(false)
   const [showOrderSent, setShowOrderSent] = useState(false)
   const [confirmedOrders, setConfirmedOrders] = useState<OrderWithItems[]>([])
+  // Commandes à suivre après paiement cash anticipé (session fermée, cuisine en cours)
+  const [trackingOrders, setTrackingOrders] = useState<OrderWithItems[]>([])
 
   // ── Paramètres restaurant (depuis la BDD, plus localStorage) ───────────────
   const restaurantName = restaurant.name
@@ -150,6 +153,8 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
 
   // ── Realtime : écouter les commandes de la table ───────────────────────────
   const realtimeRef = useRef<any>(null)
+  const stepRef     = useRef<Step>('welcome')
+  stepRef.current   = step  // toujours à jour sans recréer le channel
 
   useEffect(() => {
     const sb = createClient()
@@ -161,26 +166,39 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         table: 'orders',
         filter: `table_id=eq.${tableId}`,
       }, () => {
-        getTableOrders(tableId).then((orders) => {
-          setHasUnpaidOrders(orders.length > 0)
-          setConfirmedOrders(orders)
-        })
+        if (stepRef.current === 'tracking') {
+          // Tracking post-paiement : session fermée, on interroge sans filtre session
+          getTableOrdersForTracking(tableId).then((orders) => {
+            setTrackingOrders(orders)
+            // Tous livrés → passer à la confirmation
+            if (orders.length > 0 && orders.every((o: any) => o.status === 'delivered')) {
+              setStep('confirmation')
+            }
+          })
+        } else {
+          getTableOrders(tableId).then((orders) => {
+            setHasUnpaidOrders(orders.length > 0)
+            setConfirmedOrders(orders)
+          })
+        }
       })
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
         table: 'order_items',
       }, () => {
-        getTableOrders(tableId).then((orders) => {
-          setConfirmedOrders(orders)
-          setHasUnpaidOrders(orders.some((o) => o.order_items.some((i: any) => !i.is_paid)))
-        })
+        if (stepRef.current !== 'tracking') {
+          getTableOrders(tableId).then((orders) => {
+            setConfirmedOrders(orders)
+            setHasUnpaidOrders(orders.some((o) => o.order_items.some((i: any) => !i.is_paid)))
+          })
+        }
       })
       .subscribe()
 
     realtimeRef.current = channel
     return () => { sb.removeChannel(channel) }
-  }, [tableId])
+  }, [tableId]) // eslint-disable-line
 
   // ── Identification ─────────────────────────────────────────────────────────
   const handleIdentify = async (name: string, email: string) => {
@@ -231,11 +249,27 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   }, [sessionId, cart, restaurantId, tableId])
 
   // ── Paiement confirmé ──────────────────────────────────────────────────────
-  const handlePaymentConfirmed = useCallback(() => {
+  const handlePaymentConfirmed = useCallback(async () => {
     clearLocal()
     setSessionId(null)
+
+    // Vérifier si la cuisine prépare encore (paiement cash anticipé)
+    // getTableOrdersForTracking ignore le filtre session.status='active'
+    try {
+      const orders = await getTableOrdersForTracking(tableId)
+      const stillPreparing = orders.some(
+        (o: any) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status)
+      )
+      if (stillPreparing) {
+        setTrackingOrders(orders)
+        setStep('tracking')
+        return
+      }
+    } catch {}
+
+    // Cuisine a déjà terminé → confirmation classique
     setStep('confirmation')
-  }, [clearLocal])
+  }, [clearLocal, tableId])
 
   // ── Appel serveur ──────────────────────────────────────────────────────────
   const handleCallServer = useCallback(async (reason: 'call' | 'payment_cash' = 'call') => {
@@ -312,6 +346,20 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         restaurantId={restaurantId}
         onBack={() => setStep('menu')}
         onConfirm={handlePaymentConfirmed}
+      />
+    )
+  }
+
+  if (step === 'tracking') {
+    return (
+      <TrackingView
+        lang={lang}
+        customerName={customerName}
+        orders={trackingOrders}
+        onDone={() => {
+          setCart([])
+          setStep('welcome')
+        }}
       />
     )
   }

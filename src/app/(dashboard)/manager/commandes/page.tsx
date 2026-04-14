@@ -1,8 +1,11 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { cn, formatPrice, formatTimeAgo, ORDER_STATUS } from '@/lib/utils'
 import { getNotesForOrder, subscribe, type ServerNote } from '@/lib/serverNotesStore'
 import Header from '@/components/dashboard/shell/Header'
+import { useRestaurant } from '@/hooks/useRestaurant'
+import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
+import { createBrowserClient } from '@supabase/ssr'
 
 type OrderStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'paid'
 
@@ -33,127 +36,21 @@ function toInputDate(d: Date) {
   return d.toISOString().split('T')[0]
 }
 
-// ── Commandes actives ──────────────────────────────────────────────────────
-const ACTIVE_ORDERS: OrderRow[] = [
-  {
-    id: 'o4', table: 'T5', status: 'pending', paymentMethod: null, total: 232,
-    createdAt: new Date(Date.now() - 2 * 60000),
-    customers: [
-      { name: 'Hamid', email: 'hamid.benali@gmail.com' },
-      { name: 'Fatima', email: 'fatima.zohra@outlook.com' },
-    ],
-    items: [
-      { name: 'Brochettes de kefta', qty: 1, customer: 'Hamid' },
-      { name: 'Coca-Cola', qty: 1, customer: 'Hamid' },
-      { name: 'Spaghetti bolognaise', qty: 1, customer: 'Fatima' },
-      { name: 'Jus d\'orange frais', qty: 1, customer: 'Fatima' },
-    ],
-  },
-  {
-    id: 'o1', table: 'T1', status: 'preparing', paymentMethod: null, total: 321,
-    createdAt: new Date(Date.now() - 12 * 60000),
-    customers: [
-      { name: 'Karim', email: 'karim.alaoui@gmail.com' },
-      { name: 'Nadia', email: 'nadia.tazi@gmail.com' },
-    ],
-    items: [
-      { name: 'Tajine agneau pruneaux', qty: 1, customer: 'Karim' },
-      { name: 'Salade marocaine', qty: 1, customer: 'Karim' },
-      { name: 'Couscous royal', qty: 1, customer: 'Nadia' },
-      { name: 'Eau minérale 1L', qty: 1, customer: 'Nadia' },
-    ],
-  },
-  {
-    id: 'o6', table: 'T12', status: 'preparing', paymentMethod: null, total: 235,
-    createdAt: new Date(Date.now() - 15 * 60000),
-    customers: [
-      { name: 'Leila', email: 'leila.senhaji@gmail.com' },
-      { name: 'Amine', email: 'amine.chraibi@gmail.com' },
-    ],
-    items: [
-      { name: 'Tajine de légumes', qty: 1, customer: 'Leila' },
-      { name: 'Soupe de lentilles', qty: 1, customer: 'Leila' },
-      { name: 'Soupe de lentilles', qty: 1, customer: 'Amine' },
-      { name: 'Pain marocain', qty: 2, customer: 'Amine' },
-    ],
-  },
-  {
-    id: 'o2', table: 'T3', status: 'ready', paymentMethod: null, total: 540,
-    createdAt: new Date(Date.now() - 38 * 60000),
-    customers: [
-      { name: 'Yassine', email: 'yassine.berrada@hotmail.com' },
-      { name: 'Salma', email: 'salma.mansouri@gmail.com' },
-      { name: 'Omar', email: 'omar.filali@gmail.com' },
-    ],
-    items: [
-      { name: 'Couscous royal', qty: 1, customer: 'Yassine' },
-      { name: 'Harira', qty: 1, customer: 'Yassine' },
-      { name: 'Pastilla au poulet', qty: 1, customer: 'Salma' },
-      { name: 'Harira', qty: 1, customer: 'Salma' },
-      { name: 'Tajine kefta', qty: 1, customer: 'Omar' },
-      { name: 'Thé à la menthe', qty: 3, customer: 'Omar' },
-    ],
-  },
-  {
-    id: 'o3', table: 'T4', status: 'served', paymentMethod: 'cash', total: 195,
-    createdAt: new Date(Date.now() - 55 * 60000),
-    customers: [
-      { name: 'Mehdi', email: 'mehdi.lahrizi@gmail.com' },
-      { name: 'Aicha', email: 'aicha.bensaid@gmail.com' },
-    ],
-    items: [
-      { name: 'Pastilla au poulet', qty: 1, customer: 'Mehdi' },
-      { name: 'Jus d\'orange frais', qty: 1, customer: 'Mehdi' },
-      { name: 'Harira', qty: 1, customer: 'Aicha' },
-    ],
-  },
-]
-
-// ── Historique — multi-jours pour tester le filtre ─────────────────────────
-function daysAgo(d: number, h: number, m = 0) {
-  const dt = new Date()
-  dt.setDate(dt.getDate() - d)
-  dt.setHours(h, m, 0, 0)
-  return dt
+// ── Helper : convertit Order (hook) → OrderRow (UI) ─────────────────────────
+function mapOrder(o: import('@/hooks/useRealtimeOrders').Order): OrderRow {
+  const uniqueNames = [...new Set(o.items.map((i) => i.customer_name).filter(Boolean))]
+  return {
+    id:            o.id,
+    table:         o.table_name,
+    status:        o.status as OrderStatus,
+    paymentMethod: o.payment_method,
+    total:         o.total_amount ?? 0,
+    createdAt:     new Date(o.created_at),
+    customers:     uniqueNames.map((n) => ({ name: n!, email: '' })),
+    items:         o.items.map((i) => ({ name: i.dish_name, qty: i.quantity, customer: i.customer_name ?? '' })),
+  }
 }
 
-const HISTORY_ORDERS: OrderRow[] = [
-  // Aujourd'hui
-  { id: 'h1', table: 'T2', status: 'paid', paymentMethod: 'card', total: 410, createdAt: daysAgo(0, 12, 15),
-    customers: [{ name: 'Kamal', email: 'kamal.douiri@gmail.com' }, { name: 'Siham', email: 'siham.benkirane@gmail.com' }],
-    items: [{ name: 'Couscous royal', qty: 1, customer: 'Kamal' }, { name: 'Pastilla au poulet', qty: 1, customer: 'Siham' }, { name: 'Thé à la menthe', qty: 2, customer: 'Kamal' }],
-  },
-  { id: 'h2', table: 'T6', status: 'paid', paymentMethod: 'cash', total: 270, createdAt: daysAgo(0, 13, 40),
-    customers: [{ name: 'Brahim', email: 'brahim.belkadi@yahoo.fr' }],
-    items: [{ name: 'Mechoui d\'agneau', qty: 1, customer: 'Brahim' }, { name: 'Harira', qty: 1, customer: 'Brahim' }, { name: 'Eau minérale 1L', qty: 2, customer: 'Brahim' }],
-  },
-  { id: 'h3', table: 'T9', status: 'paid', paymentMethod: 'card', total: 315, createdAt: daysAgo(0, 14, 5),
-    customers: [{ name: 'Nora', email: 'nora.elhaik@gmail.com' }, { name: 'Khalid', email: 'khalid.ouhabi@gmail.com' }],
-    items: [{ name: 'Tajine agneau pruneaux', qty: 1, customer: 'Nora' }, { name: 'Brochettes de kefta', qty: 1, customer: 'Khalid' }, { name: 'Jus d\'orange frais', qty: 2, customer: 'Nora' }],
-  },
-  { id: 'h4', table: 'T11', status: 'paid', paymentMethod: 'card', total: 560, createdAt: daysAgo(0, 19, 30),
-    customers: [{ name: 'Souad', email: 'souad.laabidi@gmail.com' }, { name: 'Adil', email: 'adil.fennich@gmail.com' }, { name: 'Meriem', email: 'meriem.bousfiha@gmail.com' }],
-    items: [{ name: 'Couscous aux 7 légumes', qty: 1, customer: 'Souad' }, { name: 'Pastilla au poulet', qty: 1, customer: 'Adil' }, { name: 'Tajine de légumes', qty: 1, customer: 'Meriem' }, { name: 'Thé à la menthe', qty: 3, customer: 'Souad' }],
-  },
-  { id: 'h5', table: 'T7', status: 'paid', paymentMethod: 'cash', total: 185, createdAt: daysAgo(0, 20, 10),
-    customers: [{ name: 'Youssef', email: 'youssef.jabri@gmail.com' }],
-    items: [{ name: 'Tajine kefta', qty: 1, customer: 'Youssef' }, { name: 'Harira', qty: 1, customer: 'Youssef' }, { name: 'Coca-Cola', qty: 2, customer: 'Youssef' }],
-  },
-  // Hier
-  { id: 'h6', table: 'T3', status: 'paid', paymentMethod: 'card', total: 620, createdAt: daysAgo(1, 13, 20),
-    customers: [{ name: 'Rachida', email: 'rachida.kettani@gmail.com' }, { name: 'Saad', email: 'saad.mokhtar@gmail.com' }],
-    items: [{ name: 'Mechoui d\'agneau', qty: 2, customer: 'Rachida' }, { name: 'Salade marocaine', qty: 2, customer: 'Saad' }],
-  },
-  { id: 'h7', table: 'T8', status: 'paid', paymentMethod: 'cash', total: 340, createdAt: daysAgo(1, 20, 45),
-    customers: [{ name: 'Imane', email: 'imane.azzouzi@hotmail.com' }, { name: 'Tarik', email: 'tarik.belghiti@gmail.com' }],
-    items: [{ name: 'Couscous royal', qty: 1, customer: 'Imane' }, { name: 'Tajine agneau pruneaux', qty: 1, customer: 'Tarik' }],
-  },
-  // Il y a 2 jours
-  { id: 'h8', table: 'T5', status: 'paid', paymentMethod: 'card', total: 490, createdAt: daysAgo(2, 12, 30),
-    customers: [{ name: 'Hassan', email: 'hassan.berraho@gmail.com' }],
-    items: [{ name: 'Mechoui d\'agneau', qty: 1, customer: 'Hassan' }, { name: 'Harira', qty: 2, customer: 'Hassan' }, { name: 'Thé à la menthe', qty: 2, customer: 'Hassan' }],
-  },
-]
 
 const ACTIVE_FILTERS: (OrderStatus | 'all')[] = ['all', 'pending', 'preparing', 'ready', 'served']
 const FILTER_LABELS: Record<string, string> = {
@@ -161,10 +58,57 @@ const FILTER_LABELS: Record<string, string> = {
 }
 
 export default function CommandesPage() {
+  const { restaurant } = useRestaurant()
+  const restaurantId   = restaurant?.id ?? ''
+
+  // Commandes actives (temps réel)
+  const { orders: liveOrders, loading } = useRealtimeOrders(restaurantId)
+  const activeOrders: OrderRow[] = liveOrders.map(mapOrder)
+
+  // Historique (commandes payées)
+  const [historyOrders, setHistoryOrders] = useState<OrderRow[]>([])
+  const [historyDate, setHistoryDate]     = useState<string>(toInputDate(new Date()))
+
+  const fetchHistory = useCallback(async () => {
+    if (!restaurantId) return
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
+    const from = historyDate + 'T00:00:00'
+    const to   = historyDate + 'T23:59:59'
+    const { data } = await (supabase as any)
+      .from('orders')
+      .select(`id, status, payment_method, total_amount, created_at,
+        tables!inner(internal_name, restaurant_id),
+        order_items(id, quantity, unit_price, notes, customer_name, dishes(name_fr))`)
+      .eq('tables.restaurant_id', restaurantId)
+      .eq('status', 'paid')
+      .gte('created_at', from)
+      .lte('created_at', to)
+      .order('created_at')
+
+    if (data) {
+      setHistoryOrders((data as any[]).map((o) => {
+        const items = (o.order_items ?? []).map((i: any) => ({
+          name: i.dishes?.name_fr ?? '—', qty: i.quantity, customer: i.customer_name ?? '',
+        }))
+        const names = [...new Set((o.order_items ?? []).map((i: any) => i.customer_name).filter(Boolean))]
+        return {
+          id: o.id, table: o.tables?.internal_name ?? '—', status: 'paid' as OrderStatus,
+          paymentMethod: o.payment_method, total: o.total_amount ?? 0,
+          createdAt: new Date(o.created_at),
+          customers: names.map((n: any) => ({ name: n, email: '' })), items,
+        }
+      }))
+    }
+  }, [restaurantId, historyDate])
+
+  useEffect(() => { fetchHistory() }, [fetchHistory])
+
   const [tab, setTab] = useState<'active' | 'history'>('active')
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all')
   const [expanded, setExpanded] = useState<string | null>(null)
-  const [historyDate, setHistoryDate] = useState<string>(toInputDate(new Date()))
   const [, forceUpdate] = useState(0)
 
   useEffect(() => {
@@ -173,21 +117,17 @@ export default function CommandesPage() {
   }, [])
 
   const activeFiltered = filter === 'all'
-    ? ACTIVE_ORDERS
-    : ACTIVE_ORDERS.filter((o) => o.status === filter)
+    ? activeOrders
+    : activeOrders.filter((o) => o.status === filter)
 
-  // Filtre historique par date choisie, trié du plus ancien au plus récent
-  const historyFiltered = HISTORY_ORDERS
-    .filter((o) => toInputDate(o.createdAt) === historyDate)
-    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-
-  const historyTotal = historyFiltered.reduce((s, o) => s + o.total, 0)
+  const historyFiltered = historyOrders
+  const historyTotal    = historyFiltered.reduce((s, o) => s + o.total, 0)
 
   return (
     <div className="flex flex-col min-h-full">
       <Header
         title="Commandes"
-        subtitle={`${ACTIVE_ORDERS.filter(o => o.status !== 'served').length} en cours · ${HISTORY_ORDERS.length} dans l'historique`}
+        subtitle={loading ? 'Chargement…' : `${activeOrders.filter(o => o.status !== 'served').length} en cours · ${historyOrders.length} dans l'historique`}
       />
 
       <div className="p-6 md:p-8">
@@ -195,8 +135,8 @@ export default function CommandesPage() {
         {/* Onglets */}
         <div className="flex items-center gap-1 bg-[#F7F8FA] rounded-xl p-1 w-fit mb-6">
           {([
-            { id: 'active', label: 'En cours', count: ACTIVE_ORDERS.length },
-            { id: 'history', label: 'Historique', count: HISTORY_ORDERS.length },
+            { id: 'active', label: 'En cours', count: activeOrders.length },
+            { id: 'history', label: 'Historique', count: historyOrders.length },
           ] as const).map((t) => (
             <button
               key={t.id}
@@ -220,7 +160,7 @@ export default function CommandesPage() {
           <>
             <div className="flex items-center gap-2 mb-5 flex-wrap">
               {ACTIVE_FILTERS.map((f) => {
-                const count = f === 'all' ? ACTIVE_ORDERS.length : ACTIVE_ORDERS.filter((o) => o.status === f).length
+                const count = f === 'all' ? activeOrders.length : activeOrders.filter((o) => o.status === f).length
                 return (
                   <button
                     key={f}

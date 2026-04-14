@@ -59,9 +59,9 @@ function mapOrder(o: import('@/hooks/useRealtimeOrders').Order): OrderRow {
 }
 
 
-const ACTIVE_FILTERS: (OrderStatus | 'all')[] = ['all', 'pending', 'confirmed', 'preparing', 'ready']
+const ACTIVE_FILTERS: (OrderStatus | 'all' | 'cash')[] = ['all', 'pending', 'preparing', 'ready', 'delivered', 'cash']
 const FILTER_LABELS: Record<string, string> = {
-  all: 'Toutes', pending: 'Nouvelles', confirmed: 'Confirmées', preparing: 'En préparation', ready: 'Prêtes',
+  all: 'Toutes', pending: 'Nouvelle', preparing: 'En préparation', ready: 'À servir', delivered: 'En cours', cash: 'Cash',
 }
 
 export default function CommandesPage() {
@@ -117,7 +117,7 @@ export default function CommandesPage() {
   useEffect(() => { fetchHistory() }, [fetchHistory])
 
   const [tab, setTab] = useState<'active' | 'history'>('active')
-  const [filter, setFilter] = useState<OrderStatus | 'all'>('all')
+  const [filter, setFilter] = useState<OrderStatus | 'all' | 'cash'>('all')
   const [expanded, setExpanded] = useState<string | null>(null)
   const [, forceUpdate] = useState(0)
 
@@ -128,7 +128,9 @@ export default function CommandesPage() {
 
   const activeFiltered = filter === 'all'
     ? activeOrders
-    : activeOrders.filter((o) => o.status === filter)
+    : filter === 'cash'
+      ? activeOrders.filter((o) => o.paymentMethod === 'cash' && (o.status === 'delivered' || o.status === 'ready'))
+      : activeOrders.filter((o) => o.status === filter)
 
   const historyFiltered = historyOrders
   const historyTotal    = historyFiltered.reduce((s, o) => s + o.total, 0)
@@ -170,7 +172,11 @@ export default function CommandesPage() {
           <>
             <div className="flex items-center gap-2 mb-5 flex-wrap">
               {ACTIVE_FILTERS.map((f) => {
-                const count = f === 'all' ? activeOrders.length : activeOrders.filter((o) => o.status === f).length
+                const count = f === 'all'
+                  ? activeOrders.length
+                  : f === 'cash'
+                    ? activeOrders.filter((o) => o.paymentMethod === 'cash' && (o.status === 'delivered' || o.status === 'ready')).length
+                    : activeOrders.filter((o) => o.status === f).length
                 return (
                   <button
                     key={f}

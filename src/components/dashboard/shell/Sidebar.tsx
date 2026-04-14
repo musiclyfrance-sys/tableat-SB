@@ -63,15 +63,22 @@ export default function Sidebar({
 
   // Logo personnalisé depuis localStorage (optionnel — défini dans Paramètres)
   const [profileLogo, setProfileLogo] = useState<string | null>(null)
+  // Nom local — override immédiat après sauvegarde avant que useRestaurant() se rafraîchisse
+  const [localName, setLocalName] = useState<string | null>(null)
+
   useEffect(() => {
-    const load = () => setProfileLogo(localStorage.getItem('tableat_restaurant_logo') || null)
+    const load = () => {
+      setProfileLogo(localStorage.getItem('tableat_restaurant_logo') || null)
+      const savedName = localStorage.getItem('tableat_restaurant_name')
+      if (savedName) setLocalName(savedName)
+    }
     load()
     window.addEventListener('tableat:profile-update', load)
     return () => window.removeEventListener('tableat:profile-update', load)
   }, [])
 
-  // Nom affiché = nom réel du restaurant depuis la DB
-  const profileName = restaurant?.name || 'Mon Restaurant'
+  // Nom affiché = override local (après sauvegarde immédiate) OU nom DB
+  const profileName = localName || restaurant?.name || 'Mon Restaurant'
 
   const initials = profileName
     .split(' ')

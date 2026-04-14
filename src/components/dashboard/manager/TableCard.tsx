@@ -25,22 +25,22 @@ function deriveCardStatus(table: Table, tableOrders: Order[]): {
 
   // Priorité 1 : cash à encaisser
   if (table.status === 'cash_a_encaisser' || tableOrders.some(o => o.payment_method === 'cash' && o.status === 'delivered')) {
-    return { label: '💵 Cash', color: 'bg-[#C84B31]/20 text-[#C84B31]', dot: 'bg-[#C84B31]', border: 'border-[#C84B31]/30', pulsing: true }
+    return { label: 'Cash', color: 'bg-[#C84B31]/20 text-[#C84B31]', dot: 'bg-[#C84B31]', border: 'border-[#C84B31]/30', pulsing: true }
   }
 
-  // Priorité 2 : une commande est prête (à servir)
-  if (tableOrders.some(o => o.status === 'ready') || table.status === 'servi') {
-    return { label: '🍽️ À servir', color: 'bg-orange-400/20 text-orange-500', dot: 'bg-orange-400', border: 'border-orange-400/30', pulsing: true }
+  // Priorité 2 : une commande est prête (à servir) — seulement si status='ready', pas 'delivered'
+  if (tableOrders.some(o => o.status === 'ready')) {
+    return { label: 'À servir', color: 'bg-orange-400/20 text-orange-500', dot: 'bg-orange-400', border: 'border-orange-400/30', pulsing: true }
   }
 
   // Priorité 3 : en préparation
   if (tableOrders.some(o => o.status === 'preparing')) {
-    return { label: '👨‍🍳 Prépa.', color: 'bg-amber-400/20 text-amber-600', dot: 'bg-amber-400', border: 'border-amber-400/30', pulsing: false }
+    return { label: 'Prépa.', color: 'bg-amber-400/20 text-amber-600', dot: 'bg-amber-400', border: 'border-amber-400/30', pulsing: false }
   }
 
   // Priorité 4 : nouvelle commande en attente
   if (tableOrders.some(o => o.status === 'pending')) {
-    return { label: '⚡ Nouvelle', color: 'bg-blue-400/20 text-blue-500', dot: 'bg-blue-400', border: 'border-blue-400/30', pulsing: true }
+    return { label: 'Nouvelle', color: 'bg-blue-400/20 text-blue-500', dot: 'bg-blue-400', border: 'border-blue-400/30', pulsing: true }
   }
 
   // Fallback : en cours générique

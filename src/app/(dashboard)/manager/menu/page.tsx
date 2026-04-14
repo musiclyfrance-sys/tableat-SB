@@ -207,11 +207,11 @@ function AddDishModal({ categories, onAdd, onClose }: {
 
           {/* Photo */}
           <div>
-            <label className="block text-sm font-semibold text-[#111828] mb-2">Photo</label>
+            <label className="block text-sm font-semibold text-[#111828] mb-2">Photo du plat</label>
             <div
               onClick={() => fileRef.current?.click()}
               className={cn(
-                'w-full aspect-video rounded-2xl border-2 border-dashed cursor-pointer overflow-hidden flex items-center justify-center transition-all',
+                'w-full aspect-square rounded-2xl border-2 border-dashed cursor-pointer overflow-hidden flex items-center justify-center transition-all',
                 photoUrl ? 'border-transparent' : 'border-[#99A1AF]/30 bg-[#F7F8FA] hover:border-[#C84B31]/50'
               )}
             >
@@ -223,7 +223,8 @@ function AddDishModal({ categories, onAdd, onClose }: {
                   <svg className="w-8 h-8 text-[#99A1AF] mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
-                  <p className="text-xs text-[#99A1AF]">Cliquez pour ajouter une photo</p>
+                  <p className="text-xs font-semibold text-[#111828]">Cliquez pour ajouter une photo</p>
+                  <p className="text-[10px] text-[#99A1AF] mt-0.5">2000×2000 px recommandé · max 5 Mo</p>
                 </div>
               )}
             </div>
@@ -405,7 +406,7 @@ function DishDrawer({ dish, catId, onSave, onClose }: {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-[#111828]">Cliquez ou glissez une photo</p>
-                    <p className="text-xs text-[#99A1AF] mt-1">JPG ou PNG · max {MAX_MB} Mo</p>
+                    <p className="text-xs text-[#99A1AF] mt-1">2000×2000 px recommandé · JPG ou PNG · max {MAX_MB} Mo</p>
                   </div>
                 </div>
               )}
@@ -666,16 +667,32 @@ export default function MenuPage() {
                 <span className="hidden sm:inline">Nouvelle section</span>
                 <span className="sm:hidden">Section</span>
               </button>
-              <button
-                onClick={() => setShowAddDish(true)}
-                className="flex items-center gap-2 bg-[#C84B31] text-white px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-                </svg>
-                <span className="hidden sm:inline">Ajouter un plat</span>
-                <span className="sm:hidden">Plat</span>
-              </button>
+              <div className="relative group">
+                <button
+                  onClick={() => categories.length > 0 && setShowAddDish(true)}
+                  disabled={categories.length === 0}
+                  className={cn(
+                    'flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors',
+                    categories.length > 0
+                      ? 'bg-[#C84B31] text-white hover:bg-[#C84B31]/90'
+                      : 'bg-[#99A1AF]/20 text-[#99A1AF] cursor-not-allowed'
+                  )}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span className="hidden sm:inline">Ajouter un plat</span>
+                  <span className="sm:hidden">Plat</span>
+                </button>
+                {categories.length === 0 && (
+                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-10">
+                    <div className="bg-[#111828] text-white text-xs font-medium px-3 py-2 rounded-xl whitespace-nowrap shadow-lg">
+                      Créez d'abord une section
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#111828]" />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -684,13 +701,13 @@ export default function MenuPage() {
             {categories.map((cat) => {
               const isOpen = openCats.includes(cat.id)
               return (
-                <div key={cat.id} className={cn('bg-white rounded-2xl border border-[#F7F8FA] overflow-hidden transition-all', !cat.isActive && 'opacity-60')}>
-                  <div className="flex items-center px-4 md:px-6 py-4 hover:bg-[#F7F8FA]/50 transition-colors">
+                <div key={cat.id} className={cn('bg-white rounded-2xl border-2 overflow-hidden transition-all shadow-sm', !cat.isActive && 'opacity-60', cat.isActive ? 'border-[#111828]/10' : 'border-[#99A1AF]/20')}>
+                  <div className={cn('flex items-center px-4 md:px-6 py-4 transition-colors', cat.isActive ? 'bg-[#111828]/3 hover:bg-[#111828]/5' : 'bg-[#F7F8FA]/60')}>
                     <button
                       onClick={() => toggleCategory(cat.id)}
                       className="flex items-center gap-3 flex-1 min-w-0 text-left"
                     >
-                      <span className="text-xl flex-shrink-0">{cat.emoji}</span>
+                      <span className="text-2xl flex-shrink-0">{cat.emoji}</span>
                       <div className="min-w-0">
                         {renamingCatId === cat.id ? (
                           <input
@@ -712,7 +729,7 @@ export default function MenuPage() {
                             className="text-sm font-bold text-[#111828] border-b-2 border-[#C84B31] outline-none bg-transparent w-full"
                           />
                         ) : (
-                          <p className="text-sm font-bold text-[#111828]">{cat.name}</p>
+                          <p className="text-base font-bold text-[#111828]">{cat.name}</p>
                         )}
                         <p className="text-xs text-[#99A1AF]">{cat.dishes.filter((d) => d.available).length} / {cat.dishes.length} plats actifs</p>
                       </div>

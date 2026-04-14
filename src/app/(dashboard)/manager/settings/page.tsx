@@ -3,7 +3,7 @@ import { useState, useRef, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import Header from '@/components/dashboard/shell/Header'
-import { updateManagerPasswordAction, updateManagerEmailAction, updateRestaurantProfileAction } from './actions'
+import { updateManagerPasswordAction, updateManagerEmailAction, updateRestaurantProfileAction, uploadLogoAction } from './actions'
 import { useRestaurant } from '@/hooks/useRestaurant'
 
 type Tab = 'profile' | 'appearance' | 'tables' | 'billing' | 'account'
@@ -123,20 +123,34 @@ function SettingsContent() {
   }, [restaurant])
 
   const handleSave = async () => {
-    // Sauvegarde dans Supabase
+    // Upload logo vers Supabase Storage si c'est un fichier local (base64 / blob)
+    let finalLogoUrl = logoUrl
+    if (logoUrl && logoUrl.startsWith('blob:') || (logoUrl && logoUrl.startsWith('data:'))) {
+      // Convertir blob/data URL en File pour upload
+      try {
+        const blob = await fetch(logoUrl).then((r) => r.blob())
+        const fd = new FormData()
+        fd.append('file', blob, 'logo.jpg')
+        const uploaded = await uploadLogoAction(fd)
+        if (uploaded) finalLogoUrl = uploaded
+      } catch { /* keep base64 as fallback */ }
+    }
+
+    // Sauvegarde dans Supabase (nom, description, réseaux sociaux, logo_url)
     await updateRestaurantProfileAction({
       name: restaurantName,
       description,
       instagram,
       facebook,
+      linkedin,
+      logoUrl: finalLogoUrl ?? undefined,
       gmbUrl,
     })
-    // Garde aussi localStorage pour rétrocompatibilité
+    // Garde aussi localStorage pour refresh immédiat de la sidebar
     localStorage.setItem('tableat_restaurant_name', restaurantName)
-    localStorage.setItem('tableat_restaurant_logo', logoUrl || '')
+    localStorage.setItem('tableat_restaurant_logo', finalLogoUrl || '')
     localStorage.setItem('tableat_restaurant_description', description)
     localStorage.setItem('tableat_gmb_url', gmbUrl)
-    // Réseaux sociaux
     localStorage.setItem('tableat_social_instagram', instagram)
     localStorage.setItem('tableat_social_facebook', facebook)
     localStorage.setItem('tableat_social_linkedin', linkedin)

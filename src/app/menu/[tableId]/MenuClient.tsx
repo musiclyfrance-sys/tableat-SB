@@ -233,6 +233,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   // ── Paiement confirmé ──────────────────────────────────────────────────────
   const handlePaymentConfirmed = useCallback(() => {
     clearLocal()
+    setSessionId(null)
     setStep('confirmation')
   }, [clearLocal])
 
@@ -291,6 +292,8 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
           lang={lang}
           restaurantName={restaurantName}
           onSubmit={handleIdentify}
+          defaultName={customerName}
+          defaultEmail={customerEmail}
         />
       </div>
     )
@@ -322,6 +325,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         gmbUrl={gmbUrl}
         onDone={() => {
           setCart([])
+          setSessionId(null)
           setStep('welcome')
         }}
       />

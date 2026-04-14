@@ -8,14 +8,18 @@ export default function IdentifyForm({
   lang,
   restaurantName,
   onSubmit,
+  defaultName,
+  defaultEmail,
 }: {
   lang: Lang
   restaurantName: string
   onSubmit: (name: string, email: string) => Promise<void>
+  defaultName?: string
+  defaultEmail?: string
 }) {
   const tr = translations[lang]
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const [name, setName] = useState(defaultName ?? '')
+  const [email, setEmail] = useState(defaultEmail ?? '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 

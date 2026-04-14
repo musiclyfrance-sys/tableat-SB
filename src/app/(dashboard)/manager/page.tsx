@@ -29,11 +29,24 @@ export default function ManagerPage() {
   // Total alertes = commandes pending + appels serveur en attente
   const totalAlerts = pendingCount + serverCalls.length
 
+  // Comptages basés sur les statuts dérivés des commandes (pas seulement table.status)
+  const tablesWithStatus = tables.map((t) => {
+    const tOrders = orders.filter((o) => o.table_id === t.id)
+    if (t.status === 'libre' || tOrders.length === 0) return 'libre'
+    if (t.status === 'cash_a_encaisser') return 'cash'
+    if (tOrders.some((o) => o.status === 'ready')) return 'a_servir'
+    if (tOrders.some((o) => o.status === 'preparing')) return 'en_preparation'
+    if (tOrders.some((o) => o.status === 'pending')) return 'nouvelle'
+    return 'en_cours' // delivered — food at table, waiting for payment
+  })
+
   const statusCounts = {
-    en_cours: tables.filter((t) => t.status === 'commande_en_cours').length,
-    a_servir: tables.filter((t) => t.status === 'servi').length,           // FIX: 'servi' (valide en DB)
-    cash:     tables.filter((t) => t.status === 'cash_a_encaisser').length,
-    libre:    tables.filter((t) => t.status === 'libre').length,
+    libre:          tablesWithStatus.filter((s) => s === 'libre').length,
+    nouvelle:       tablesWithStatus.filter((s) => s === 'nouvelle').length,
+    en_preparation: tablesWithStatus.filter((s) => s === 'en_preparation').length,
+    a_servir:       tablesWithStatus.filter((s) => s === 'a_servir').length,
+    en_cours:       tablesWithStatus.filter((s) => s === 'en_cours').length,
+    cash:           tablesWithStatus.filter((s) => s === 'cash').length,
   }
 
   const totalRevenue = orders
@@ -42,7 +55,7 @@ export default function ManagerPage() {
 
   const kpis = [
     { label: 'CA Aujourd\'hui', value: `${totalRevenue.toLocaleString('fr-FR')} MAD`, sub: `${orders.length} commande${orders.length !== 1 ? 's' : ''}` },
-    { label: 'Tables actives', value: `${statusCounts.en_cours + statusCounts.a_servir + statusCounts.cash} / ${tables.length}`, sub: `${statusCounts.libre} libre${statusCounts.libre !== 1 ? 's' : ''}` },
+    { label: 'Tables actives', value: `${statusCounts.nouvelle + statusCounts.en_preparation + statusCounts.a_servir + statusCounts.en_cours + statusCounts.cash} / ${tables.length}`, sub: `${statusCounts.libre} libre${statusCounts.libre !== 1 ? 's' : ''}` },
     { label: 'En attente',     value: String(pendingCount), sub: `${pendingCount} nouvelle${pendingCount !== 1 ? 's' : ''} commande${pendingCount !== 1 ? 's' : ''}` },
     { label: 'Cash à encaisser', value: String(statusCounts.cash), sub: `table${statusCounts.cash !== 1 ? 's' : ''}` },
   ]
@@ -108,10 +121,12 @@ export default function ManagerPage() {
                 <>
                   <div className="flex items-center gap-5 mb-5 flex-wrap">
                     {[
-                      { label: `Libre (${statusCounts.libre})`,        dot: 'bg-[#99A1AF]/30' },
-                      { label: `En cours (${statusCounts.en_cours})`,  dot: 'bg-emerald-400' },
-                      { label: `À servir (${statusCounts.a_servir})`,  dot: 'bg-orange-400' },
-                      { label: `Cash (${statusCounts.cash})`,          dot: 'bg-[#C84B31]' },
+                      { label: `Libre (${statusCounts.libre})`,              dot: 'bg-[#99A1AF]/30' },
+                      { label: `Nouvelle (${statusCounts.nouvelle})`,        dot: 'bg-blue-400' },
+                      { label: `En prépa. (${statusCounts.en_preparation})`, dot: 'bg-amber-400' },
+                      { label: `À servir (${statusCounts.a_servir})`,        dot: 'bg-orange-400' },
+                      { label: `En cours (${statusCounts.en_cours})`,        dot: 'bg-emerald-400' },
+                      { label: `Cash (${statusCounts.cash})`,                dot: 'bg-[#C84B31]' },
                     ].map((l) => (
                       <div key={l.label} className="flex items-center gap-1.5">
                         <span className={cn('w-2.5 h-2.5 rounded-full', l.dot)} />

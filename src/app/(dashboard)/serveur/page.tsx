@@ -63,6 +63,8 @@ export default function ServeurPage() {
   const [takenCare, setTakenCare]   = useState<Map<string, DismissState>>(new Map())
   // Keys complètement masquées
   const [dismissed, setDismissed]   = useState<Set<string>>(new Set())
+  // Snapshots des alertes en cours de countdown (pour maintenir la carte visible même après suppression du live)
+  const [pendingDismissals, setPendingDismissals] = useState<Map<string, ServerAlert>>(new Map())
   // Tick pour forcer re-render pendant le countdown
   const [, setTick] = useState(0)
 
@@ -77,6 +79,7 @@ export default function ServeurPage() {
           if (!state.undone && now - state.takenAt > 8000) {
             next.delete(key)
             setDismissed((d) => new Set([...d, key]))
+            setPendingDismissals((pd) => { const n = new Map(pd); n.delete(key); return n })
             changed = true
           }
         }
@@ -167,14 +170,19 @@ export default function ServeurPage() {
   // Tri par date (plus ancien en premier)
   alerts.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
 
-  // Alertes visibles (non complètement masquées)
-  const activeAlerts = alerts.filter((a) => !dismissed.has(a.key))
+  // Merge live alerts with pending dismissal snapshots (so countdown cards stay visible)
+  const allAlerts = [
+    ...alerts,
+    ...[...pendingDismissals.values()].filter((pa) => !alerts.some((a) => a.key === pa.key)),
+  ]
+  const activeAlerts = allAlerts.filter((a) => !dismissed.has(a.key))
 
   // ── Action principale ────────────────────────────────────────────────────
 
   const handleAction = (alert: ServerAlert) => {
     // Marque immédiatement comme "pris en charge" (animation + countdown undo 8s)
     setTakenCare((prev) => new Map(prev).set(alert.key, { takenAt: Date.now(), undone: false }))
+    setPendingDismissals((prev) => new Map(prev).set(alert.key, alert))
 
     startTransition(async () => {
       if (alert.serverCallId) {
@@ -197,6 +205,7 @@ export default function ServeurPage() {
     })
     // Retire du dismissed si y'a été
     setDismissed((prev) => { const n = new Set(prev); n.delete(key); return n })
+    setPendingDismissals((prev) => { const n = new Map(prev); n.delete(key); return n })
     // Nettoie après 500ms
     setTimeout(() => {
       setTakenCare((prev) => { const n = new Map(prev); n.delete(key); return n })

@@ -62,6 +62,8 @@ export async function updateRestaurantProfileAction(data: {
   phone?: string
   instagram?: string
   facebook?: string
+  linkedin?: string
+  logoUrl?: string
   gmbUrl?: string
 }) {
   const supabase = await createClient()
@@ -79,22 +81,50 @@ export async function updateRestaurantProfileAction(data: {
   if (data.phone !== undefined) updates.phone = data.phone
   if (data.instagram !== undefined) updates.social_instagram = data.instagram
   if (data.facebook !== undefined) updates.social_facebook = data.facebook
+  if (data.linkedin !== undefined) updates.social_linkedin = data.linkedin
+  if (data.logoUrl !== undefined) updates.logo_url = data.logoUrl
   if (data.gmbUrl !== undefined) updates.google_my_business_url = data.gmbUrl
 
   if (Object.keys(updates).length > 0) {
-    const { error } = await admin
+    await admin
       .from('restaurants')
       .update(updates)
       .eq('id', restaurant.id)
-    if (error) {
-      // Si certaines colonnes n'existent pas, essaie avec juste le nom
-      if (updates.name) {
-        await admin.from('restaurants').update({ name: updates.name }).eq('id', restaurant.id)
-      }
-    }
   }
 
   revalidatePath('/manager/settings')
   revalidatePath('/manager')
   return { success: true }
+}
+
+// Upload du logo vers Supabase Storage — retourne l'URL publique
+export async function uploadLogoAction(formData: FormData): Promise<string | null> {
+  const file = formData.get('file') as File | null
+  if (!file) return null
+
+  const admin = createAdminClient() as any
+  const BUCKET = 'restaurant-logos'
+
+  const { data: buckets } = await admin.storage.listBuckets()
+  const exists = (buckets ?? []).some((b: any) => b.name === BUCKET)
+  if (!exists) {
+    await admin.storage.createBucket(BUCKET, { public: true })
+  }
+
+  const ext = file.name.split('.').pop() ?? 'jpg'
+  const path = `logos/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+
+  const arrayBuffer = await file.arrayBuffer()
+  const { error } = await admin.storage.from(BUCKET).upload(path, arrayBuffer, {
+    contentType: file.type,
+    upsert: false,
+  })
+
+  if (error) {
+    console.error('uploadLogoAction error:', error.message)
+    return null
+  }
+
+  const { data: urlData } = admin.storage.from(BUCKET).getPublicUrl(path)
+  return urlData?.publicUrl ?? null
 }

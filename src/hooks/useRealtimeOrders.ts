@@ -6,16 +6,16 @@ export type OrderItem = {
   id: string
   dish_name: string
   quantity: number
-  unit_price: number
-  notes: string | null
-  customer_name: string | null
+  unit_price: number   // maps from dish_price in DB
+  notes: string | null // maps from note (singular) in DB
+  is_paid: boolean
 }
 
 export type Order = {
   id: string
   table_id: string
   table_name: string
-  status: 'pending' | 'preparing' | 'ready' | 'served' | 'paid'
+  status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered'
   payment_method: 'card' | 'cash' | null
   total_amount: number
   created_at: string
@@ -41,10 +41,10 @@ export function useRealtimeOrders(restaurantId: string) {
       .select(`
         id, table_id, status, payment_method, total_amount, created_at,
         tables!inner(internal_name, restaurant_id),
-        order_items(id, quantity, unit_price, notes, customer_name, dishes(name_fr))
+        order_items(id, dish_name, dish_price, quantity, note, is_paid)
       `)
       .eq('tables.restaurant_id', restaurantId)
-      .not('status', 'in', '(paid,cancelled)')
+      .in('status', ['pending', 'confirmed', 'preparing', 'ready'])
       .order('created_at', { ascending: false })
 
     if (data) {
@@ -58,17 +58,17 @@ export function useRealtimeOrders(restaurantId: string) {
         created_at: o.created_at,
         items: (o.order_items ?? []).map((i: any) => ({
           id: i.id,
-          dish_name: i.dishes?.name_fr ?? '—',
+          dish_name: i.dish_name ?? '—',
           quantity: i.quantity,
-          unit_price: i.unit_price,
-          notes: i.notes,
-          customer_name: i.customer_name ?? null,
+          unit_price: i.dish_price,
+          notes: i.note ?? null,
+          is_paid: i.is_paid ?? false,
         })),
       }))
       setOrders(mapped)
     }
     setLoading(false)
-  }, [restaurantId])
+  }, [restaurantId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     fetchOrders()
@@ -83,7 +83,7 @@ export function useRealtimeOrders(restaurantId: string) {
       .subscribe()
 
     return () => { supabase.removeChannel(channel) }
-  }, [restaurantId, fetchOrders])
+  }, [restaurantId, fetchOrders]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return { orders, loading, refetch: fetchOrders }
 }

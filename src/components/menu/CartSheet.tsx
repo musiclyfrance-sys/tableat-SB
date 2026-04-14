@@ -12,12 +12,13 @@ export default function CartSheet({
   cart: CartItem[]
   lang: Lang
   onClose: () => void
-  onConfirmOrder: () => void
+  onConfirmOrder: () => Promise<void>
   onCartChange: (cart: CartItem[]) => void
 }) {
   const tr = translations[lang]
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
 
   const subtotal = cart.reduce((s, i) => s + i.qty * i.dish.price, 0)
@@ -37,8 +38,18 @@ export default function CartSheet({
 
   const handleSend = async () => {
     setSending(true)
-    await new Promise((r) => setTimeout(r, 600))
-    onConfirmOrder()
+    setSendError(null)
+    try {
+      await onConfirmOrder()
+    } catch {
+      setSendError(
+        lang === 'fr' ? 'Erreur lors de l\'envoi. Réessaie.'
+          : lang === 'ar' ? 'حدث خطأ. يرجى المحاولة مجدداً.'
+          : 'Error sending order. Please try again.'
+      )
+    } finally {
+      setSending(false)
+    }
   }
 
   if (cart.length === 0) {
@@ -190,6 +201,11 @@ export default function CartSheet({
             <span className="text-sm font-semibold text-[#99A1AF]">{tr.total}</span>
             <span className="text-xl font-black text-[#111828]">{formatPrice(subtotal)}</span>
           </div>
+          {sendError && (
+            <div className="mb-3 px-4 py-3 bg-red-50 border border-red-200 rounded-xl">
+              <p className="text-xs text-red-600 font-medium">{sendError}</p>
+            </div>
+          )}
           <button
             onClick={handleSend}
             disabled={sending}

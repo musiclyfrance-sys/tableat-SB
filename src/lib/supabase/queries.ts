@@ -208,7 +208,11 @@ export async function createOrder(params: {
   const { error: itemsErr } = await db().from('order_items').insert(lines)
   if (itemsErr) throw itemsErr
 
-  await updateTableStatus(params.tableId, 'commande_en_cours')
+  try {
+    await updateTableStatus(params.tableId, 'commande_en_cours')
+  } catch (e) {
+    console.warn('updateTableStatus failed after createOrder (non-fatal):', e)
+  }
 
   return order as Order
 }

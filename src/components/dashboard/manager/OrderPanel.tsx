@@ -9,12 +9,12 @@ type Props = {
   onClose: () => void
 }
 
-const statusFlow: Order['status'][] = ['pending', 'preparing', 'ready', 'served', 'paid']
+const statusFlow: Order['status'][] = ['pending', 'confirmed', 'preparing', 'ready', 'delivered']
 
 function groupByCustomer(items: OrderItem[]): { name: string; items: OrderItem[] }[] {
   const map = new Map<string, OrderItem[]>()
   for (const item of items) {
-    const key = item.customer_name ?? 'Commande'
+    const key = 'Commande'
     if (!map.has(key)) map.set(key, [])
     map.get(key)!.push(item)
   }
@@ -25,8 +25,8 @@ export default function OrderPanel({ table, order, onClose }: Props) {
   if (!table) return null
 
   const groups = order ? groupByCustomer(order.items) : []
-  const showPayment = order?.payment_method && (order.status === 'served' || order.status === 'paid')
-  const isCashToCollect = order?.payment_method === 'cash' && order.status === 'served'
+  const showPayment = order?.payment_method && order.status === 'delivered'
+  const isCashToCollect = order?.payment_method === 'cash' && order.status === 'delivered'
 
   return (
     <>

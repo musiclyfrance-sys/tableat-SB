@@ -11,7 +11,9 @@ import {
   updateDishAction,
   deleteDishAction,
   deleteCategoryAction,
+  updateCategoryAction,
 } from './actions'
+import { uploadDishPhotoAction } from './storage-actions'
 
 type Tag = 'vege' | 'spicy'
 
@@ -124,7 +126,7 @@ function AddSectionModal({ onAdd, onClose }: {
 // ── Modal Ajouter un plat ───────────────────────────────────────────────────
 function AddDishModal({ categories, onAdd, onClose }: {
   categories: Category[]
-  onAdd: (catId: string, dish: Dish) => Promise<{ success?: boolean; error?: string }>
+  onAdd: (catId: string, dish: Dish, photoFile: File | null) => Promise<{ success?: boolean; error?: string }>
   onClose: () => void
 }) {
   const [catId, setCatId]     = useState(categories[0]?.id ?? '')
@@ -133,6 +135,7 @@ function AddDishModal({ categories, onAdd, onClose }: {
   const [price, setPrice]     = useState('')
   const [tags, setTags]       = useState<Tag[]>([])
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState<string | null>(null)
@@ -142,6 +145,7 @@ function AddDishModal({ categories, onAdd, onClose }: {
     setPhotoError(null)
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setPhotoError('Format non supporté. JPG ou PNG.'); return }
     if (file.size > MAX_BYTES) { setPhotoError(`Trop lourd (max ${MAX_MB} Mo).`); return }
+    setPhotoFile(file)
     setPhotoUrl(URL.createObjectURL(file))
   }
 
@@ -163,7 +167,7 @@ function AddDishModal({ categories, onAdd, onClose }: {
       tags,
       photoUrl,
     }
-    const result = await onAdd(catId, newDish)
+    const result = await onAdd(catId, newDish, photoFile)
     setLoading(false)
     if (result.success) {
       onClose()
@@ -324,17 +328,19 @@ function AddDishModal({ categories, onAdd, onClose }: {
 
 // ── Drawer modification ─────────────────────────────────────────────────────
 function DishDrawer({ dish, catId, onSave, onClose }: {
-  dish: Dish; catId: string; onSave: (catId: string, updated: Dish) => void; onClose: () => void
+  dish: Dish; catId: string; onSave: (catId: string, updated: Dish, photoFile: File | null) => void; onClose: () => void
 }) {
   const [form, setForm] = useState<Dish>({ ...dish })
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleFile = useCallback((file: File) => {
     setPhotoError(null)
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setPhotoError('Format non supporté. Utilisez JPG ou PNG.'); return }
     if (file.size > MAX_BYTES) { setPhotoError(`Fichier trop lourd. Maximum ${MAX_MB} Mo.`); return }
+    setPhotoFile(file)
     setForm((f) => ({ ...f, photoUrl: URL.createObjectURL(file) }))
   }, [])
 
@@ -475,7 +481,7 @@ function DishDrawer({ dish, catId, onSave, onClose }: {
           <button onClick={onClose} className="flex-1 py-3 rounded-xl border border-[#99A1AF]/20 text-sm font-semibold text-[#99A1AF] hover:bg-[#F7F8FA]">
             Annuler
           </button>
-          <button onClick={() => { onSave(catId, form); onClose() }}
+          <button onClick={() => { onSave(catId, form, photoFile); onClose() }}
             disabled={!form.name.trim() || form.price <= 0}
             className="flex-1 py-3 rounded-xl bg-[#C84B31] text-white text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-40 disabled:cursor-not-allowed">
             Enregistrer
@@ -497,6 +503,8 @@ export default function MenuPage() {
   const [editing, setEditing] = useState<{ catId: string; dish: Dish } | null>(null)
   const [showAddDish, setShowAddDish] = useState(false)
   const [showAddSection, setShowAddSection] = useState(false)
+  const [renamingCatId, setRenamingCatId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
 
   const loadMenu = useCallback(async () => {
     if (!restaurantId) { setLoadingMenu(false); return }
@@ -526,10 +534,19 @@ export default function MenuPage() {
     await toggleDishAvailabilityAction(dishId, newAvail)
   }
 
-  const saveDish = async (catId: string, updated: Dish) => {
+  const saveDish = async (catId: string, updated: Dish, photoFile: File | null) => {
+    // Upload photo if a new file was selected
+    let finalPhotoUrl = updated.photoUrl
+    if (photoFile) {
+      const fd = new FormData()
+      fd.append('file', photoFile)
+      const uploaded = await uploadDishPhotoAction(fd)
+      if (uploaded) finalPhotoUrl = uploaded
+    }
+    const dishWithPhoto = { ...updated, photoUrl: finalPhotoUrl }
     // Mise à jour optimiste de l'UI
     setCategories((prev) => prev.map((c) =>
-      c.id !== catId ? c : { ...c, dishes: c.dishes.map((d) => d.id === updated.id ? updated : d) }
+      c.id !== catId ? c : { ...c, dishes: c.dishes.map((d) => d.id === updated.id ? dishWithPhoto : d) }
     ))
     // Persistance en base
     await updateDishAction(updated.id, {
@@ -538,19 +555,45 @@ export default function MenuPage() {
       price: updated.price,
       tags: updated.tags,
       isNew: updated.isNew,
+      photo_url: finalPhotoUrl,
     })
   }
 
-  const handleAddDish = async (catId: string, dish: Dish): Promise<{ success?: boolean; error?: string }> => {
+  const handleAddDish = async (catId: string, dish: Dish, photoFile: File | null): Promise<{ success?: boolean; error?: string }> => {
+    // Upload photo first if provided
+    let photoUrl: string | undefined
+    if (photoFile) {
+      const fd = new FormData()
+      fd.append('file', photoFile)
+      const uploaded = await uploadDishPhotoAction(fd)
+      if (uploaded) photoUrl = uploaded
+    }
     const result = await createDishAction(catId, {
       name: dish.name,
       description: dish.description,
       price: dish.price,
       tags: dish.tags,
       isNew: true,
+      photo_url: photoUrl,
     })
     if (result.success) await loadMenu()
     return result
+  }
+
+  const handleUpdateCategory = async (catId: string, updates: { name?: string; emoji?: string; isActive?: boolean }) => {
+    setCategories((prev) => prev.map((c) => {
+      if (c.id !== catId) return c
+      return {
+        ...c,
+        ...(updates.name !== undefined ? { name: updates.name } : {}),
+        ...(updates.emoji !== undefined ? { emoji: updates.emoji } : {}),
+      }
+    }))
+    await updateCategoryAction(catId, updates)
+    if (updates.isActive === false) {
+      // Remove from local state if deactivated
+      setCategories((prev) => prev.filter((c) => c.id !== catId))
+    }
   }
 
   const handleAddSection = async (name: string, emoji: string): Promise<{ success?: boolean; error?: string }> => {
@@ -644,22 +687,87 @@ export default function MenuPage() {
               const isOpen = openCats.includes(cat.id)
               return (
                 <div key={cat.id} className="bg-white rounded-2xl border border-[#F7F8FA] overflow-hidden">
-                  <button
-                    onClick={() => toggleCategory(cat.id)}
-                    className="w-full flex items-center justify-between px-4 md:px-6 py-4 hover:bg-[#F7F8FA]/50 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-xl">{cat.emoji}</span>
-                      <div className="text-left">
-                        <p className="text-sm font-bold text-[#111828]">{cat.name}</p>
+                  <div className="flex items-center px-4 md:px-6 py-4 hover:bg-[#F7F8FA]/50 transition-colors">
+                    <button
+                      onClick={() => toggleCategory(cat.id)}
+                      className="flex items-center gap-3 flex-1 min-w-0 text-left"
+                    >
+                      <span className="text-xl flex-shrink-0">{cat.emoji}</span>
+                      <div className="min-w-0">
+                        {renamingCatId === cat.id ? (
+                          <input
+                            autoFocus
+                            value={renameValue}
+                            onChange={(e) => setRenameValue(e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                if (renameValue.trim()) handleUpdateCategory(cat.id, { name: renameValue.trim() })
+                                setRenamingCatId(null)
+                              }
+                              if (e.key === 'Escape') setRenamingCatId(null)
+                            }}
+                            onBlur={() => {
+                              if (renameValue.trim()) handleUpdateCategory(cat.id, { name: renameValue.trim() })
+                              setRenamingCatId(null)
+                            }}
+                            className="text-sm font-bold text-[#111828] border-b-2 border-[#C84B31] outline-none bg-transparent w-full"
+                          />
+                        ) : (
+                          <p className="text-sm font-bold text-[#111828]">{cat.name}</p>
+                        )}
                         <p className="text-xs text-[#99A1AF]">{cat.dishes.filter((d) => d.available).length} / {cat.dishes.length} plats actifs</p>
                       </div>
+                    </button>
+                    {/* Category actions */}
+                    <div className="flex items-center gap-1 ml-2 flex-shrink-0">
+                      {/* Rename */}
+                      <button
+                        onClick={() => { setRenamingCatId(cat.id); setRenameValue(cat.name) }}
+                        className="w-7 h-7 rounded-lg hover:bg-[#F7F8FA] flex items-center justify-center text-[#99A1AF] hover:text-[#111828] transition-colors"
+                        title="Renommer la section"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                      </button>
+                      {/* Deactivate / Hide */}
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Désactiver la section "${cat.name}" ? Elle sera masquée du menu client.`)) {
+                            handleUpdateCategory(cat.id, { isActive: false })
+                          }
+                        }}
+                        className="w-7 h-7 rounded-lg hover:bg-amber-50 flex items-center justify-center text-[#99A1AF] hover:text-amber-600 transition-colors"
+                        title="Désactiver la section"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                        </svg>
+                      </button>
+                      {/* Delete */}
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Supprimer la section "${cat.name}" et tous ses plats ? Cette action est irréversible.`)) {
+                            handleDeleteCategory(cat.id)
+                          }
+                        }}
+                        className="w-7 h-7 rounded-lg hover:bg-red-50 flex items-center justify-center text-[#99A1AF] hover:text-red-500 transition-colors"
+                        title="Supprimer la section"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                      {/* Expand/collapse chevron */}
+                      <button onClick={() => toggleCategory(cat.id)} className="w-7 h-7 flex items-center justify-center">
+                        <svg className={cn('w-4 h-4 text-[#99A1AF] transition-transform duration-200', isOpen ? 'rotate-180' : '')}
+                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
                     </div>
-                    <svg className={cn('w-4 h-4 text-[#99A1AF] transition-transform duration-200', isOpen ? 'rotate-180' : '')}
-                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
+                  </div>
 
                   {isOpen && (
                     <div className="border-t border-[#F7F8FA]">
@@ -727,6 +835,21 @@ export default function MenuPage() {
                           >
                             <svg className="w-3.5 h-3.5 text-[#C84B31]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                          </button>
+
+                          {/* Bouton supprimer */}
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Supprimer "${dish.name}" ? Cette action est irréversible.`)) {
+                                handleDeleteDish(cat.id, dish.id)
+                              }
+                            }}
+                            className="flex-shrink-0 w-8 h-8 rounded-lg bg-[#F7F8FA] hover:bg-red-50 flex items-center justify-center transition-colors"
+                            title="Supprimer le plat"
+                          >
+                            <svg className="w-3.5 h-3.5 text-[#99A1AF] hover:text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                             </svg>
                           </button>
                         </div>

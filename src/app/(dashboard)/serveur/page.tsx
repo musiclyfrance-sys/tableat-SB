@@ -6,7 +6,7 @@ import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
 import { useRealtimeTables } from '@/hooks/useRealtimeTables'
 import { useRealtimeServerCalls } from '@/hooks/useRealtimeServerCalls'
 import { updateOrderStatusAction } from '@/app/(dashboard)/order-actions'
-import { handleServerCall } from '@/lib/supabase/queries'
+import { markServerCallHandledAction } from '@/app/(dashboard)/serveur/actions'
 
 type AlertType = 'call' | 'ready' | 'cash'
 
@@ -140,7 +140,7 @@ export default function ServeurPage() {
     startTransition(async () => {
       // Si c'est un appel serveur → marquer comme traité dans server_calls
       if (alert.serverCallId) {
-        await handleServerCall(alert.serverCallId)
+        await markServerCallHandledAction(alert.serverCallId)
       }
 
       // Si c'est une commande → changer son statut

@@ -17,7 +17,7 @@ export async function getMenuDataAction(restaurantId: string) {
   const { data, error } = await admin
     .from('categories')
     .select(`
-      id, name_fr, display_order, is_active,
+      id, name_fr, emoji, display_order, is_active,
       dishes(id, name_fr, description_fr, price, is_available, is_new, is_vegetarian, is_spicy, image_url, display_order)
     `)
     .eq('restaurant_id', restaurantId)
@@ -32,7 +32,7 @@ export async function getMenuDataAction(restaurantId: string) {
   return (data ?? []).map((cat: any) => ({
     id: cat.id,
     name: cat.name_fr ?? '',
-    emoji: '🍽️', // pas de colonne emoji en DB — valeur par défaut
+    emoji: cat.emoji ?? '🍽️',
     dishes: ((cat.dishes ?? []) as any[])
       .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
       .map((d: any) => ({
@@ -104,6 +104,7 @@ export async function createDishAction(categoryId: string, dish: {
   price: number
   tags: string[]
   isNew: boolean
+  photo_url?: string
 }) {
   const admin = createAdminClient() as any
   const restaurantId = await getRestaurantId()
@@ -133,6 +134,7 @@ export async function createDishAction(categoryId: string, dish: {
       is_vegetarian: dish.tags.includes('vege'),
       is_spicy: dish.tags.includes('spicy'),
       display_order: nextOrder,
+      image_url: dish.photo_url ?? null,
     })
     .select()
     .single()
@@ -151,6 +153,7 @@ export async function updateDishAction(dishId: string, updates: {
   price?: number
   tags?: string[]
   isNew?: boolean
+  photo_url?: string | null
 }) {
   const admin = createAdminClient() as any
   const mapped: Record<string, any> = {}
@@ -162,10 +165,31 @@ export async function updateDishAction(dishId: string, updates: {
     mapped.is_vegetarian = updates.tags.includes('vege')
     mapped.is_spicy      = updates.tags.includes('spicy')
   }
+  if ('photo_url' in updates) mapped.image_url = updates.photo_url ?? null
 
   const { error } = await admin.from('dishes').update(mapped).eq('id', dishId)
   if (error) {
     console.error('updateDishAction error:', error.message)
+    return { error: error.message }
+  }
+  return { success: true }
+}
+
+// ── Modifier une catégorie ────────────────────────────────────────────────────
+export async function updateCategoryAction(catId: string, updates: {
+  name?: string
+  emoji?: string
+  isActive?: boolean
+}) {
+  const admin = createAdminClient() as any
+  const mapped: Record<string, any> = {}
+  if (updates.name     !== undefined) mapped.name_fr   = updates.name
+  if (updates.emoji    !== undefined) mapped.emoji      = updates.emoji
+  if (updates.isActive !== undefined) mapped.is_active  = updates.isActive
+
+  const { error } = await admin.from('categories').update(mapped).eq('id', catId)
+  if (error) {
+    console.error('updateCategoryAction error:', error.message)
     return { error: error.message }
   }
   return { success: true }

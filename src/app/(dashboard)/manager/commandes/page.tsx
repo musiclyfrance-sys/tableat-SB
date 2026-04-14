@@ -8,7 +8,7 @@ import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
 import { updateOrderStatusAction } from '@/app/(dashboard)/order-actions'
 import { createBrowserClient } from '@supabase/ssr'
 
-type OrderStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'paid'
+type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered'
 
 type Customer = {
   name: string
@@ -39,7 +39,6 @@ function toInputDate(d: Date) {
 
 // ── Helper : convertit Order (hook) → OrderRow (UI) ─────────────────────────
 function mapOrder(o: import('@/hooks/useRealtimeOrders').Order): OrderRow {
-  const uniqueNames = [...new Set(o.items.map((i) => i.customer_name).filter(Boolean))]
   return {
     id:            o.id,
     table:         o.table_name,
@@ -47,15 +46,15 @@ function mapOrder(o: import('@/hooks/useRealtimeOrders').Order): OrderRow {
     paymentMethod: o.payment_method,
     total:         o.total_amount ?? 0,
     createdAt:     new Date(o.created_at),
-    customers:     uniqueNames.map((n) => ({ name: n!, email: '' })),
-    items:         o.items.map((i) => ({ name: i.dish_name, qty: i.quantity, customer: i.customer_name ?? '' })),
+    customers:     [],
+    items:         o.items.map((i) => ({ name: i.dish_name, qty: i.quantity, customer: '' })),
   }
 }
 
 
-const ACTIVE_FILTERS: (OrderStatus | 'all')[] = ['all', 'pending', 'preparing', 'ready', 'served']
+const ACTIVE_FILTERS: (OrderStatus | 'all')[] = ['all', 'pending', 'confirmed', 'preparing', 'ready']
 const FILTER_LABELS: Record<string, string> = {
-  all: 'Toutes', pending: 'Nouvelles', preparing: 'En préparation', ready: 'Prêtes', served: 'Servies',
+  all: 'Toutes', pending: 'Nouvelles', confirmed: 'Confirmées', preparing: 'En préparation', ready: 'Prêtes',
 }
 
 export default function CommandesPage() {
@@ -128,7 +127,7 @@ export default function CommandesPage() {
     <div className="flex flex-col min-h-full">
       <Header
         title="Commandes"
-        subtitle={loading ? 'Chargement…' : `${activeOrders.filter(o => o.status !== 'served').length} en cours · ${historyOrders.length} dans l'historique`}
+        subtitle={loading ? 'Chargement…' : `${activeOrders.filter(o => o.status !== 'delivered').length} en cours · ${historyOrders.length} dans l'historique`}
       />
 
       <div className="p-6 md:p-8">
@@ -280,7 +279,7 @@ function OrderList({
       {orders.map((order) => {
         const isExpanded = expanded === order.id
         const s = ORDER_STATUS[order.status]
-        const isCash = order.paymentMethod === 'cash' && order.status === 'served'
+        const isCash = order.paymentMethod === 'cash' && order.status === 'delivered'
         const notes = getNotesForOrder(order.id)
 
         const byCustomer = order.customers.map((c) => ({

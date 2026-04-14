@@ -203,6 +203,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
       setConfirmedOrders(orders)
     } catch (err) {
       console.error('Erreur envoi commande:', err)
+      throw err  // re-throw so CartSheet can show the error
     }
   }, [sessionId, cart, restaurantId, tableId])
 
@@ -356,9 +357,9 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
           lang={lang}
           onClose={() => setCartOpen(false)}
           onCartChange={setCart}
-          onConfirmOrder={() => {
+          onConfirmOrder={async () => {
+            await handleConfirmOrder()
             setCartOpen(false)
-            handleConfirmOrder()
           }}
         />
       )}

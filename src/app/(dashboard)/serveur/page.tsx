@@ -5,7 +5,7 @@ import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
 import { useRealtimeTables } from '@/hooks/useRealtimeTables'
 import { useRealtimeServerCalls } from '@/hooks/useRealtimeServerCalls'
-import { updateOrderStatusAction } from '@/app/(dashboard)/order-actions'
+import { updateOrderStatusAction, confirmCashPaymentAction } from '@/app/(dashboard)/order-actions'
 import { markServerCallHandledAction } from '@/app/(dashboard)/serveur/actions'
 
 type AlertType = 'call' | 'ready' | 'cash'
@@ -143,14 +143,15 @@ export default function ServeurPage() {
         await markServerCallHandledAction(alert.serverCallId)
       }
 
-      // Si c'est une commande → changer son statut
-      if (alert.orderId) {
-        const nextStatus = alert.type === 'ready' ? 'served' : 'paid'
-        await updateOrderStatusAction(alert.orderId, nextStatus)
-      }
-
-      // Si ni server_call ni ordre → dismiss local
-      if (!alert.serverCallId && !alert.orderId) {
+      if (alert.type === 'ready' && alert.orderId) {
+        // Commande prête → marquer comme livrée (status = 'delivered')
+        await updateOrderStatusAction(alert.orderId, 'delivered')
+      } else if (alert.type === 'cash' && alert.orderId) {
+        // Encaissement cash → marque payment_status = 'paid', libère la table
+        // Ne change PAS orders.status (pas de valeur 'paid' dans le CHECK constraint)
+        await confirmCashPaymentAction(alert.orderId)
+      } else if (!alert.serverCallId && !alert.orderId) {
+        // Si ni server_call ni ordre → dismiss local
         setDismissed((prev) => new Set([...prev, alert.key]))
       }
     })

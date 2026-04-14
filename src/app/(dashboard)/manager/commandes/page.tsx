@@ -5,10 +5,10 @@ import { getNotesForOrder, subscribe, type ServerNote } from '@/lib/serverNotesS
 import Header from '@/components/dashboard/shell/Header'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
-import { updateOrderStatusAction } from '@/app/(dashboard)/order-actions'
+import { confirmCashPaymentAction } from '@/app/(dashboard)/order-actions'
 import { createBrowserClient } from '@supabase/ssr'
 
-type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered'
+type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'paid'
 
 type Customer = {
   name: string
@@ -83,7 +83,7 @@ export default function CommandesPage() {
         tables!inner(internal_name, restaurant_id),
         order_items(id, quantity, unit_price, notes, customer_name, dishes(name_fr))`)
       .eq('tables.restaurant_id', restaurantId)
-      .eq('status', 'paid')
+      .eq('payment_status', 'paid')
       .gte('created_at', from)
       .lte('created_at', to)
       .order('created_at')
@@ -279,7 +279,9 @@ function OrderList({
       {orders.map((order) => {
         const isExpanded = expanded === order.id
         const s = ORDER_STATUS[order.status]
-        const isCash = order.paymentMethod === 'cash' && order.status === 'delivered'
+        // "Cash à encaisser" : commande livrée (status delivered) en attente de paiement cash
+        // OU commande avec payment_method cash et payment_status pending
+        const isCash = order.paymentMethod === 'cash' && (order.status === 'delivered' || order.status === 'ready')
         const notes = getNotesForOrder(order.id)
 
         const byCustomer = order.customers.map((c) => ({
@@ -415,7 +417,8 @@ function OrderList({
                   <button
                     disabled={isPending}
                     onClick={() => startTransition(async () => {
-                      await updateOrderStatusAction(order.id, 'paid')
+                      // Marque payment_status = 'paid' et libère la table (pas orders.status)
+                      await confirmCashPaymentAction(order.id)
                     })}
                     className="w-full bg-[#C84B31] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-50 transition-colors"
                   >

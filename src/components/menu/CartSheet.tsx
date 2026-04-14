@@ -42,8 +42,14 @@ export default function CartSheet({
     try {
       await onConfirmOrder()
     } catch (err: any) {
-      const msg = err?.message ?? err?.toString() ?? 'unknown'
-      setSendError(`ERREUR: ${msg}`)
+      console.error('Erreur envoi commande:', err)
+      setSendError(
+        lang === 'fr'
+          ? 'Une erreur est survenue. Vérifiez votre connexion et réessayez.'
+          : lang === 'ar'
+          ? 'حدث خطأ. تحقق من اتصالك وحاول مرة أخرى.'
+          : 'An error occurred. Check your connection and try again.'
+      )
     } finally {
       setSending(false)
     }

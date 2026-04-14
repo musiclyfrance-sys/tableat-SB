@@ -36,9 +36,11 @@ const STATUS_CONFIG = {
     bg: 'bg-green-500/10 border-green-400/30',
     badge: 'bg-green-400/20 text-green-400',
     sectionColor: 'text-green-400',
-    btn: 'bg-green-500/20 border border-green-400/30 text-green-400 hover:bg-green-500/30',
-    btnLabel: '✓ Marquer comme servie',
-    nextStatus: 'served' as const,
+    // La cuisine ne livre pas — elle marque "prête" et alerte le serveur
+    // Le bouton est désactivé (lecture seule) pour la colonne 'ready'
+    btn: 'bg-green-500/10 border border-green-400/20 text-green-400/60 cursor-default',
+    btnLabel: '✓ Prête — en attente du serveur',
+    nextStatus: 'ready' as const, // pas utilisé pour 'ready' (bouton désactivé)
     anchorId: 'section-ready',
   },
 }
@@ -61,7 +63,7 @@ export default function CuisinePage() {
       .filter((o) => o.status === s)
       .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
 
-  const handleAdvance = (order: Order, nextStatus: 'preparing' | 'ready' | 'served') => {
+  const handleAdvance = (order: Order, nextStatus: 'preparing' | 'ready') => {
     startTransition(async () => {
       await updateOrderStatusAction(order.id, nextStatus)
     })
@@ -203,20 +205,19 @@ export default function CuisinePage() {
                       )}
 
                       {col === 'ready' && (
-                        <button
-                          onClick={() => handleAdvance(order, 'served')}
-                          disabled={isPending}
+                        /* La cuisine a fait son travail — le serveur prend le relais.
+                           Ce bouton est en lecture seule (informe le cuisinier, pas d'action). */
+                        <div
                           className={cn(
-                            'w-full py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 flex items-center justify-center gap-2',
-                            cfg.btn,
-                            isPending && 'opacity-60 cursor-not-allowed'
+                            'w-full py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2',
+                            cfg.btn
                           )}
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                           </svg>
                           {cfg.btnLabel}
-                        </button>
+                        </div>
                       )}
                     </div>
                   )

@@ -221,13 +221,15 @@ export async function createOrder(params: {
   return order as Order
 }
 
-/** Toutes les commandes actives pour une table (partagées entre tous les clients) */
+/** Toutes les commandes actives pour une table (partagées entre tous les clients)
+ *  Filtre sur les sessions actives uniquement pour éviter d'afficher les vieilles sessions de test. */
 export async function getTableOrders(tableId: string): Promise<OrderWithItems[]> {
   const { data, error } = await db()
     .from('orders')
-    .select(`*, order_items (*), session:sessions (*)`)
+    .select(`*, order_items (*), session:sessions!inner (*)`)
     .eq('table_id', tableId)
     .eq('payment_status', 'pending')
+    .eq('session.status', 'active')
     .order('created_at')
   if (error) throw error
   return (data ?? []) as unknown as OrderWithItems[]

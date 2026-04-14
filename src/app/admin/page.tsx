@@ -15,14 +15,17 @@ export default async function AdminPage() {
 
   if (!user) redirect('/admin/login')
 
-  // Récupère tous les restaurants via le client admin (bypass RLS)
+  // Récupère tous les restaurants + email du manager via le client admin (bypass RLS)
   const admin = createAdminClient()
   const { data: restaurants, error } = await admin
     .from('restaurants')
-    .select('*')
+    .select('*, users(email, role)')
     .order('created_at', { ascending: false })
 
-  const list = restaurants ?? []
+  const list = (restaurants ?? []).map((r: any) => {
+    const managerUser = (r.users ?? []).find((u: any) => u.role === 'manager')
+    return { ...r, managerEmail: managerUser?.email ?? null, users: undefined }
+  })
 
   // Stats globales
   const total    = list.length

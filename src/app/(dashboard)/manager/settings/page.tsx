@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import Header from '@/components/dashboard/shell/Header'
+import { updateManagerPasswordAction, updateManagerEmailAction } from './actions'
 
 type Tab = 'profile' | 'appearance' | 'tables' | 'billing' | 'account'
 
@@ -160,11 +161,16 @@ function SettingsContent() {
     reader.readAsDataURL(file)
   }
 
-  const handlePasswordUpdate = () => {
+  const handlePasswordUpdate = async () => {
     setPasswordError(null)
     if (!oldPassword) { setPasswordError('Entrez votre mot de passe actuel.'); return }
     if (newPassword.length < 8) { setPasswordError('Le nouveau mot de passe doit contenir au moins 8 caractères.'); return }
     if (newPassword !== confirmPassword) { setPasswordError('Les mots de passe ne correspondent pas.'); return }
+
+    // Appel réel + sync vers admin
+    const result = await updateManagerPasswordAction(newPassword)
+    if (result.error) { setPasswordError(result.error); return }
+
     setSaved(true)
     setOldPassword(''); setNewPassword(''); setConfirmPassword('')
     setTimeout(() => setSaved(false), 2500)
@@ -597,10 +603,21 @@ function SettingsContent() {
                 <h3 className="text-base font-bold text-[#111828] mb-1">Email de connexion</h3>
                 <p className="text-sm text-[#99A1AF] mb-4">Mettez à jour l'adresse email de votre compte.</p>
                 <div>
-                  <label className={labelClass}>Email</label>
-                  <input defaultValue="test@test.com" type="email" className={inputClass} />
+                  <label className={labelClass}>Nouvel email</label>
+                  <input
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    type="email"
+                    className={inputClass}
+                    placeholder="nouveau@email.com"
+                  />
                 </div>
-                <button onClick={handleSave} className={cn(
+                <button onClick={async () => {
+                  if (!email) return
+                  const result = await updateManagerEmailAction(email)
+                  if (result.error) { alert(result.error); return }
+                  setSaved(true); setTimeout(() => setSaved(false), 2500)
+                }} className={cn(
                   'mt-4 w-full py-3 rounded-xl font-bold text-sm transition-all',
                   saved ? 'bg-green-500 text-white' : 'bg-[#111828] text-white hover:bg-[#1a2436]'
                 )}>

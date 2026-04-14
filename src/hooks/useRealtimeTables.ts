@@ -40,7 +40,10 @@ export function useRealtimeTables(restaurantId: string) {
   }, [restaurantId])
 
   useEffect(() => {
-    if (!restaurantId) return
+    if (!restaurantId) {
+      setLoading(false)
+      return
+    }
     fetchTables()
 
     const channel = supabase

@@ -8,7 +8,7 @@ export type OrderItem = {
   quantity: number
   unit_price: number
   notes: string | null
-  customer_name: string | null  // prénom de la personne qui a commandé ce plat
+  customer_name: string | null
 }
 
 export type Order = {
@@ -32,12 +32,16 @@ export function useRealtimeOrders(restaurantId: string) {
   )
 
   const fetchOrders = useCallback(async () => {
+    if (!restaurantId) {
+      setLoading(false)
+      return
+    }
     const { data } = await supabase
       .from('orders')
       .select(`
         id, table_id, status, payment_method, total_amount, created_at,
-        tables!inner(name, restaurant_id),
-        order_items(id, quantity, unit_price, notes, dishes(name))
+        tables!inner(internal_name, restaurant_id),
+        order_items(id, quantity, unit_price, notes, customer_name, dishes(name_fr))
       `)
       .eq('tables.restaurant_id', restaurantId)
       .not('status', 'in', '(paid,cancelled)')
@@ -47,17 +51,18 @@ export function useRealtimeOrders(restaurantId: string) {
       const mapped: Order[] = (data as any[]).map((o) => ({
         id: o.id,
         table_id: o.table_id,
-        table_name: o.tables?.name ?? '—',
+        table_name: o.tables?.internal_name ?? '—',
         status: o.status,
         payment_method: o.payment_method,
         total_amount: o.total_amount,
         created_at: o.created_at,
         items: (o.order_items ?? []).map((i: any) => ({
           id: i.id,
-          dish_name: i.dishes?.name ?? '—',
+          dish_name: i.dishes?.name_fr ?? '—',
           quantity: i.quantity,
           unit_price: i.unit_price,
           notes: i.notes,
+          customer_name: i.customer_name ?? null,
         })),
       }))
       setOrders(mapped)
@@ -67,6 +72,8 @@ export function useRealtimeOrders(restaurantId: string) {
 
   useEffect(() => {
     fetchOrders()
+
+    if (!restaurantId) return
 
     const channel = supabase
       .channel(`orders-${restaurantId}`)

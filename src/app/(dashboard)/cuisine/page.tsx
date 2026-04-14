@@ -1,68 +1,11 @@
 'use client'
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import { cn, formatTimeAgo } from '@/lib/utils'
+import { useRestaurant } from '@/hooks/useRestaurant'
+import { useRealtimeOrders, type Order } from '@/hooks/useRealtimeOrders'
+import { updateOrderStatusAction } from '@/app/(dashboard)/order-actions'
 
-type TicketStatus = 'pending' | 'preparing' | 'ready'
-
-type Ticket = {
-  id: string
-  table: string
-  items: { name: string; qty: number; note: string | null }[]
-  status: TicketStatus
-  createdAt: Date
-}
-
-const INITIAL_TICKETS: Ticket[] = [
-  {
-    id: 'tk1', table: 'T5', status: 'pending',
-    createdAt: new Date(Date.now() - 2 * 60000),
-    items: [
-      { name: 'Brochettes de kefta', qty: 2, note: null },
-      { name: 'Coca-Cola', qty: 2, note: null },
-    ],
-  },
-  {
-    id: 'tk2', table: 'T1', status: 'preparing',
-    createdAt: new Date(Date.now() - 12 * 60000),
-    items: [
-      { name: 'Tajine agneau pruneaux', qty: 2, note: 'Sans coriandre' },
-      { name: 'Salade marocaine', qty: 1, note: null },
-    ],
-  },
-  {
-    id: 'tk3', table: 'T8', status: 'preparing',
-    createdAt: new Date(Date.now() - 8 * 60000),
-    items: [
-      { name: 'Mechoui d\'agneau', qty: 2, note: 'Cuisson bien cuite' },
-      { name: 'Bastilla sucrée', qty: 2, note: null },
-    ],
-  },
-  {
-    id: 'tk4', table: 'T12', status: 'preparing',
-    createdAt: new Date(Date.now() - 15 * 60000),
-    items: [
-      { name: 'Tajine de légumes', qty: 1, note: 'Végétarien' },
-      { name: 'Soupe de lentilles', qty: 2, note: null },
-      { name: 'Pain marocain', qty: 3, note: null },
-    ],
-  },
-  {
-    id: 'tk5', table: 'T3', status: 'ready',
-    createdAt: new Date(Date.now() - 38 * 60000),
-    items: [
-      { name: 'Couscous royal', qty: 3, note: null },
-      { name: 'Harira', qty: 3, note: 'Bien chaude' },
-    ],
-  },
-  {
-    id: 'tk6', table: 'T10', status: 'ready',
-    createdAt: new Date(Date.now() - 45 * 60000),
-    items: [
-      { name: 'Couscous aux 7 légumes', qty: 4, note: null },
-      { name: 'Chorba', qty: 4, note: null },
-    ],
-  },
-]
+type KitchenStatus = 'pending' | 'preparing' | 'ready'
 
 const STATUS_CONFIG = {
   pending: {
@@ -73,7 +16,7 @@ const STATUS_CONFIG = {
     sectionColor: 'text-blue-400',
     btn: 'bg-[#111828] text-white hover:bg-[#111828]/80',
     btnLabel: 'Démarrer la préparation',
-    nextStatus: 'preparing' as TicketStatus,
+    nextStatus: 'preparing' as const,
     anchorId: 'section-pending',
   },
   preparing: {
@@ -84,7 +27,7 @@ const STATUS_CONFIG = {
     sectionColor: 'text-orange-400',
     btn: 'bg-green-500 text-white hover:bg-green-600',
     btnLabel: '✓ Marquer comme prête',
-    nextStatus: 'ready' as TicketStatus,
+    nextStatus: 'ready' as const,
     anchorId: 'section-preparing',
   },
   ready: {
@@ -93,33 +36,38 @@ const STATUS_CONFIG = {
     bg: 'bg-green-500/10 border-green-400/30',
     badge: 'bg-green-400/20 text-green-400',
     sectionColor: 'text-green-400',
-    btn: '',
-    btnLabel: '',
-    nextStatus: 'ready' as TicketStatus,
+    btn: 'bg-green-500/20 border border-green-400/30 text-green-400 hover:bg-green-500/30',
+    btnLabel: '✓ Marquer comme servie',
+    nextStatus: 'served' as const,
     anchorId: 'section-ready',
   },
 }
 
+const KITCHEN_STATUSES: KitchenStatus[] = ['pending', 'preparing', 'ready']
+
 export default function CuisinePage() {
-  const [tickets, setTickets] = useState<Ticket[]>(INITIAL_TICKETS)
+  const { restaurant, loading: loadingRest } = useRestaurant()
+  const restaurantId = restaurant?.id ?? ''
+  const { orders, loading: loadingOrders } = useRealtimeOrders(restaurantId)
+  const [isPending, startTransition] = useTransition()
 
-  const advance = (id: string) => {
-    setTickets((prev) => prev.map((t) => {
-      if (t.id !== id) return t
-      const next = STATUS_CONFIG[t.status].nextStatus
-      return { ...t, status: next }
-    }))
+  // Filtre uniquement les commandes à traiter en cuisine (pas served ni paid)
+  const kitchenOrders = orders.filter((o) =>
+    (KITCHEN_STATUSES as string[]).includes(o.status)
+  )
+
+  const byStatus = (s: KitchenStatus) =>
+    kitchenOrders
+      .filter((o) => o.status === s)
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+
+  const handleAdvance = (order: Order, nextStatus: 'preparing' | 'ready' | 'served') => {
+    startTransition(async () => {
+      await updateOrderStatusAction(order.id, nextStatus)
+    })
   }
 
-  // Marquer comme servie = retirer du tableau
-  const markServed = (id: string) => {
-    setTickets((prev) => prev.filter((t) => t.id !== id))
-  }
-
-  const byStatus = (s: TicketStatus) =>
-    tickets.filter((t) => t.status === s).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-
-  const statuses: TicketStatus[] = ['pending', 'preparing', 'ready']
+  const isLoading = loadingRest || loadingOrders
 
   return (
     <div className="flex flex-col min-h-full bg-[#0F1520]">
@@ -129,128 +77,161 @@ export default function CuisinePage() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-white text-lg font-bold">Vue Cuisine</h1>
-            <p className="text-[#99A1AF] text-sm mt-0.5">{tickets.filter(t => t.status !== 'ready').length} commandes à préparer</p>
+            <p className="text-[#99A1AF] text-sm mt-0.5">
+              {isLoading
+                ? 'Chargement…'
+                : `${kitchenOrders.filter(o => o.status !== 'ready').length} commandes à préparer`}
+            </p>
           </div>
 
-          {/* Badges cliquables — ancres vers chaque section */}
-          <div className="flex items-center gap-2 flex-wrap justify-end">
-            {statuses.map((s) => (
-              <a
-                key={s}
-                href={`#${STATUS_CONFIG[s].anchorId}`}
-                className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80',
-                  STATUS_CONFIG[s].badge
-                )}
-              >
-                <span className="font-black">{byStatus(s).length}</span>
-                <span>{STATUS_CONFIG[s].labelShort}</span>
-              </a>
-            ))}
-          </div>
+          {!isLoading && (
+            <div className="flex items-center gap-2 flex-wrap justify-end">
+              {KITCHEN_STATUSES.map((s) => (
+                <a
+                  key={s}
+                  href={`#${STATUS_CONFIG[s].anchorId}`}
+                  className={cn(
+                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80',
+                    STATUS_CONFIG[s].badge
+                  )}
+                >
+                  <span className="font-black">{byStatus(s).length}</span>
+                  <span>{STATUS_CONFIG[s].labelShort}</span>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Colonnes — 1 col sur mobile (avec sections en anchor), 3 cols sur desktop */}
-      <div className="flex-1 p-4 md:p-6 flex flex-col md:grid md:grid-cols-3 gap-6 md:gap-4 items-start overflow-y-auto">
-        {statuses.map((col) => (
-          <div key={col} id={STATUS_CONFIG[col].anchorId} className="scroll-mt-4 w-full">
-            {/* Titre de section */}
-            <div className="flex items-center justify-between mb-3 px-1">
-              <p className={cn('text-xs font-bold uppercase tracking-widest', STATUS_CONFIG[col].sectionColor)}>
-                {STATUS_CONFIG[col].label}
-              </p>
-              <span className={cn('text-xs font-bold px-2 py-0.5 rounded-full', STATUS_CONFIG[col].badge)}>
-                {byStatus(col).length}
-              </span>
-            </div>
+      {/* Loading */}
+      {isLoading && (
+        <div className="flex items-center justify-center flex-1">
+          <svg className="animate-spin w-8 h-8 text-[#C84B31]" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+        </div>
+      )}
 
-            <div className="flex flex-col gap-3">
-              {byStatus(col).map((ticket, rankIdx) => {
-                const ageMin = Math.floor((Date.now() - ticket.createdAt.getTime()) / 60000)
-                const isUrgent = ticket.status === 'preparing' && ageMin >= 20
-                const isFirst = rankIdx === 0 && ticket.status !== 'ready'
-                return (
-                  <div
-                    key={ticket.id}
-                    className={cn(
-                      'rounded-2xl border p-4 transition-all duration-300',
-                      STATUS_CONFIG[ticket.status].bg,
-                      isUrgent && 'ring-2 ring-red-500/50'
-                    )}
-                  >
-                    {/* Entête ticket */}
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <span className="text-white text-xl font-black">{ticket.table}</span>
-                        {isFirst && (
-                          <span className="text-[9px] font-bold bg-white/10 text-white px-1.5 py-0.5 rounded-full uppercase tracking-wide">
-                            Priorité
-                          </span>
-                        )}
-                      </div>
-                      <span className={cn('text-xs font-medium', isUrgent ? 'text-red-400 animate-pulse' : 'text-[#99A1AF]')}>
-                        {isUrgent && '⚠️ '}{formatTimeAgo(ticket.createdAt.toISOString())}
-                      </span>
-                    </div>
+      {/* Aucune commande */}
+      {!isLoading && kitchenOrders.length === 0 && (
+        <div className="flex flex-col items-center justify-center flex-1 text-center px-8">
+          <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center mb-4">
+            <svg className="w-8 h-8 text-[#99A1AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+          </div>
+          <p className="text-white font-semibold">Aucune commande en attente</p>
+          <p className="text-[#99A1AF] text-sm mt-1">Les nouvelles commandes apparaîtront ici automatiquement</p>
+        </div>
+      )}
 
-                    {/* Plats */}
-                    <div className="flex flex-col gap-2 mb-4">
-                      {ticket.items.map((item, i) => (
-                        <div key={i} className="bg-white/5 rounded-lg px-3 py-2">
-                          <p className="text-white text-sm font-semibold">
-                            <span className="text-[#C84B31]">×{item.qty}</span> {item.name}
-                          </p>
-                          {item.note && (
-                            <p className="text-[#99A1AF] text-xs italic mt-0.5">📝 {item.note}</p>
+      {/* Colonnes */}
+      {!isLoading && kitchenOrders.length > 0 && (
+        <div className="flex-1 p-4 md:p-6 flex flex-col md:grid md:grid-cols-3 gap-6 md:gap-4 items-start overflow-y-auto">
+          {KITCHEN_STATUSES.map((col) => (
+            <div key={col} id={STATUS_CONFIG[col].anchorId} className="scroll-mt-4 w-full">
+              {/* Titre de section */}
+              <div className="flex items-center justify-between mb-3 px-1">
+                <p className={cn('text-xs font-bold uppercase tracking-widest', STATUS_CONFIG[col].sectionColor)}>
+                  {STATUS_CONFIG[col].label}
+                </p>
+                <span className={cn('text-xs font-bold px-2 py-0.5 rounded-full', STATUS_CONFIG[col].badge)}>
+                  {byStatus(col).length}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                {byStatus(col).map((order, rankIdx) => {
+                  const ageMin = Math.floor((Date.now() - new Date(order.created_at).getTime()) / 60000)
+                  const isUrgent = order.status === 'preparing' && ageMin >= 20
+                  const isFirst = rankIdx === 0 && order.status !== 'ready'
+                  const cfg = STATUS_CONFIG[col]
+
+                  return (
+                    <div
+                      key={order.id}
+                      className={cn(
+                        'rounded-2xl border p-4 transition-all duration-300',
+                        cfg.bg,
+                        isUrgent && 'ring-2 ring-red-500/50'
+                      )}
+                    >
+                      {/* Entête */}
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-white text-xl font-black">{order.table_name}</span>
+                          {isFirst && (
+                            <span className="text-[9px] font-bold bg-white/10 text-white px-1.5 py-0.5 rounded-full uppercase tracking-wide">
+                              Priorité
+                            </span>
                           )}
                         </div>
-                      ))}
+                        <span className={cn('text-xs font-medium', isUrgent ? 'text-red-400 animate-pulse' : 'text-[#99A1AF]')}>
+                          {isUrgent && '⚠️ '}{formatTimeAgo(order.created_at)}
+                        </span>
+                      </div>
+
+                      {/* Plats */}
+                      <div className="flex flex-col gap-2 mb-4">
+                        {order.items.map((item, i) => (
+                          <div key={i} className="bg-white/5 rounded-lg px-3 py-2">
+                            <p className="text-white text-sm font-semibold">
+                              <span className="text-[#C84B31]">×{item.quantity}</span> {item.dish_name}
+                            </p>
+                            {item.notes && (
+                              <p className="text-[#99A1AF] text-xs italic mt-0.5">📝 {item.notes}</p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Bouton action */}
+                      {col !== 'ready' && (
+                        <button
+                          onClick={() => handleAdvance(order, cfg.nextStatus)}
+                          disabled={isPending}
+                          className={cn(
+                            'w-full py-2.5 rounded-xl text-sm font-semibold transition-all duration-150',
+                            cfg.btn,
+                            isPending && 'opacity-60 cursor-not-allowed'
+                          )}
+                        >
+                          {cfg.btnLabel}
+                        </button>
+                      )}
+
+                      {col === 'ready' && (
+                        <button
+                          onClick={() => handleAdvance(order, 'served')}
+                          disabled={isPending}
+                          className={cn(
+                            'w-full py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 flex items-center justify-center gap-2',
+                            cfg.btn,
+                            isPending && 'opacity-60 cursor-not-allowed'
+                          )}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                          </svg>
+                          {cfg.btnLabel}
+                        </button>
+                      )}
                     </div>
+                  )
+                })}
 
-                    {/* Bouton d'action */}
-                    {ticket.status === 'pending' && (
-                      <button
-                        onClick={() => advance(ticket.id)}
-                        className={cn('w-full py-2.5 rounded-xl text-sm font-semibold transition-all duration-150', STATUS_CONFIG.pending.btn)}
-                      >
-                        {STATUS_CONFIG.pending.btnLabel}
-                      </button>
-                    )}
-
-                    {ticket.status === 'preparing' && (
-                      <button
-                        onClick={() => advance(ticket.id)}
-                        className={cn('w-full py-2.5 rounded-xl text-sm font-semibold transition-all duration-150', STATUS_CONFIG.preparing.btn)}
-                      >
-                        {STATUS_CONFIG.preparing.btnLabel}
-                      </button>
-                    )}
-
-                    {ticket.status === 'ready' && (
-                      <button
-                        onClick={() => markServed(ticket.id)}
-                        className="w-full py-2.5 rounded-xl bg-green-500/20 border border-green-400/30 text-green-400 text-sm font-semibold hover:bg-green-500/30 transition-all duration-150 flex items-center justify-center gap-2"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                        </svg>
-                        Marquer comme servie
-                      </button>
-                    )}
+                {byStatus(col).length === 0 && (
+                  <div className="rounded-2xl border border-white/5 border-dashed p-6 text-center">
+                    <p className="text-[#99A1AF]/40 text-sm">Aucune commande</p>
                   </div>
-                )
-              })}
-
-              {byStatus(col).length === 0 && (
-                <div className="rounded-2xl border border-white/5 border-dashed p-6 text-center">
-                  <p className="text-[#99A1AF]/40 text-sm">Aucune commande</p>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

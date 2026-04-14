@@ -37,19 +37,29 @@ export async function createRestaurantAction(form: {
     .single()
 
   if (dbError) {
-    // Rollback : supprime l'utilisateur Auth créé
     await admin.auth.admin.deleteUser(authData.user.id)
     return { error: dbError.message }
   }
 
-  // 3. Lie auth_uid → restaurant dans la table users (+ mot de passe en clair pour l'admin)
-  await admin.from('users').insert({
-    restaurant_id: restaurant.id,
+  // 3. Stocke restaurant_id dans user_metadata (fallback si users table échoue)
+  await admin.auth.admin.updateUserById(authData.user.id, {
+    user_metadata: { restaurant_id: restaurant.id },
+  })
+
+  // 4. Lie auth_uid → restaurant dans la table users
+  const { error: usersError } = await admin.from('users').insert({
+    id:             authData.user.id,
+    restaurant_id:  restaurant.id,
     role:           'manager',
     name:           name,
     email:          email,
     password_plain: password,
   })
+
+  if (usersError) {
+    // Non-fatal : le fallback user_metadata suffira
+    console.error('users insert error:', usersError.message)
+  }
 
   return { success: true, slug: restaurant.slug }
 }

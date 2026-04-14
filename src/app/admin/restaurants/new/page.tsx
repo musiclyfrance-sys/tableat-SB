@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { createRestaurantAction } from './actions'
 
 export default function NewRestaurantPage() {
   const router = useRouter()
@@ -22,8 +23,6 @@ export default function NewRestaurantPage() {
   })
 
   function set(field: string, value: string | number) {
-    setForm((f) => ({ ...f, [field]: value }))
-    // Auto-génère le slug depuis le nom
     if (field === 'name') {
       const slug = (value as string)
         .toLowerCase()
@@ -31,6 +30,8 @@ export default function NewRestaurantPage() {
         .replace(/[^a-z0-9]/g, '')
         .slice(0, 30)
       setForm((f) => ({ ...f, name: value as string, slug }))
+    } else {
+      setForm((f) => ({ ...f, [field]: value }))
     }
   }
 
@@ -41,22 +42,17 @@ export default function NewRestaurantPage() {
     setLoading(true)
 
     try {
-      const res = await fetch('/admin/api/create-restaurant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
-      const data = await res.json()
+      const result = await createRestaurantAction(form)
 
-      if (!res.ok) {
-        setError(data.error || 'Erreur lors de la création.')
+      if (result.error) {
+        setError(result.error)
         return
       }
 
-      setSuccess(`Restaurant créé ! URL : ${form.slug}.tableat.ma — Email envoyé à ${form.email}`)
+      setSuccess(`✓ Restaurant créé ! URL : ${form.slug}.tableat.ma`)
       setTimeout(() => router.push('/admin'), 2500)
-    } catch {
-      setError('Erreur réseau.')
+    } catch (err: any) {
+      setError(err?.message || 'Erreur inattendue.')
     } finally {
       setLoading(false)
     }
@@ -74,7 +70,7 @@ export default function NewRestaurantPage() {
         </Link>
 
         <h1 className="text-white text-2xl font-bold mb-2">Nouveau restaurant</h1>
-        <p className="text-white/40 text-sm mb-8">Crée le compte, Supabase Auth + accès dashboard.</p>
+        <p className="text-white/40 text-sm mb-8">Crée le compte manager + accès dashboard.</p>
 
         <div className="bg-white/5 border border-white/10 rounded-3xl p-8">
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -98,18 +94,16 @@ export default function NewRestaurantPage() {
                 Slug URL
                 <span className="text-white/30 font-normal ml-2">← généré auto, modifiable</span>
               </label>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 flex items-center bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 gap-0">
-                  <span className="text-white/30 text-sm flex-shrink-0">tableat.ma/</span>
-                  <input
-                    type="text"
-                    value={form.slug}
-                    onChange={(e) => set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ''))}
-                    placeholder="leriad"
-                    required
-                    className="flex-1 bg-transparent text-sm text-white focus:outline-none placeholder-white/20"
-                  />
-                </div>
+              <div className="flex-1 flex items-center bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 gap-0">
+                <span className="text-white/30 text-sm flex-shrink-0">tableat.ma/</span>
+                <input
+                  type="text"
+                  value={form.slug}
+                  onChange={(e) => set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ''))}
+                  placeholder="leriad"
+                  required
+                  className="flex-1 bg-transparent text-sm text-white focus:outline-none placeholder-white/20"
+                />
               </div>
               <p className="text-white/20 text-xs mt-1.5">Menu client : <span className="font-mono">{form.slug || 'leriad'}.tableat.ma</span></p>
             </div>
@@ -127,7 +121,7 @@ export default function NewRestaurantPage() {
               />
             </div>
 
-            {/* Mot de passe initial */}
+            {/* Mot de passe */}
             <div>
               <label className="block text-sm font-semibold text-white/70 mb-2">Mot de passe initial</label>
               <input

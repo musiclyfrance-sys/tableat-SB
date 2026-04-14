@@ -62,10 +62,10 @@ export async function toggleDishAvailabilityAction(dishId: string, isAvailable: 
 }
 
 // ── Créer une catégorie ──────────────────────────────────────────────────────
-export async function createCategoryAction(name: string, _emoji: string) {
+export async function createCategoryAction(name: string, emoji: string) {
   const admin = createAdminClient() as any
   const restaurantId = await getRestaurantId()
-  if (!restaurantId) return { error: 'Non autorisé — restaurant introuvable.' }
+  if (!restaurantId) return { error: 'Restaurant introuvable — reconnecte-toi.' }
 
   // Calcule le prochain display_order
   const { data: existing } = await admin
@@ -82,7 +82,8 @@ export async function createCategoryAction(name: string, _emoji: string) {
     .from('categories')
     .insert({
       restaurant_id: restaurantId,
-      name_fr: name,         // colonne réelle en DB
+      name_fr: name,
+      emoji: emoji || null,
       display_order: nextOrder,
       is_active: true,
     })

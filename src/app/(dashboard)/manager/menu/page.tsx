@@ -39,15 +39,30 @@ const EMOJIS = ['🥗', '🍲', '🫖', '🍮', '🍕', '🥩', '🥘', '🍜', 
 
 // ── Modal Ajouter une section ───────────────────────────────────────────────
 function AddSectionModal({ onAdd, onClose }: {
-  onAdd: (name: string, emoji: string) => void
+  onAdd: (name: string, emoji: string) => Promise<{ success?: boolean; error?: string }>
   onClose: () => void
 }) {
-  const [name, setName] = useState('')
-  const [emoji, setEmoji] = useState('🥗')
+  const [name, setName]     = useState('')
+  const [emoji, setEmoji]   = useState('🥗')
+  const [loading, setLoading] = useState(false)
+  const [error, setError]   = useState<string | null>(null)
+
+  const handleCreate = async () => {
+    if (!name.trim()) return
+    setLoading(true)
+    setError(null)
+    const result = await onAdd(name.trim(), emoji)
+    setLoading(false)
+    if (result.success) {
+      onClose()
+    } else {
+      setError(result.error ?? 'Erreur inconnue. Réessaie.')
+    }
+  }
 
   return (
     <>
-      <div className="fixed inset-0 bg-[#111828]/40 backdrop-blur-sm z-40" onClick={onClose} />
+      <div className="fixed inset-0 bg-[#111828]/40 backdrop-blur-sm z-40" onClick={() => !loading && onClose()} />
       <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 md:inset-x-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:w-full md:max-w-sm bg-white rounded-2xl z-50 shadow-2xl p-6">
         <h2 className="text-base font-bold text-[#111828] mb-4">Nouvelle section</h2>
         <div className="flex flex-col gap-4">
@@ -58,6 +73,7 @@ function AddSectionModal({ onAdd, onClose }: {
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
+              onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
               placeholder="Ex : Plats principaux"
               className="w-full px-4 py-3 rounded-xl border border-[#F0F1F3] text-sm text-[#111828] focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30"
             />
@@ -80,17 +96,23 @@ function AddSectionModal({ onAdd, onClose }: {
               ))}
             </div>
           </div>
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+              <p className="text-xs text-red-600 font-medium">❌ {error}</p>
+            </div>
+          )}
         </div>
         <div className="flex gap-3 mt-6">
-          <button onClick={onClose} className="flex-1 py-3 rounded-xl border border-[#99A1AF]/20 text-sm font-semibold text-[#99A1AF] hover:bg-[#F7F8FA]">
+          <button onClick={onClose} disabled={loading} className="flex-1 py-3 rounded-xl border border-[#99A1AF]/20 text-sm font-semibold text-[#99A1AF] hover:bg-[#F7F8FA] disabled:opacity-40">
             Annuler
           </button>
           <button
-            disabled={!name.trim()}
-            onClick={() => { onAdd(name.trim(), emoji); onClose() }}
-            className="flex-1 py-3 rounded-xl bg-[#C84B31] text-white text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-40"
+            disabled={!name.trim() || loading}
+            onClick={handleCreate}
+            className="flex-1 py-3 rounded-xl bg-[#C84B31] text-white text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-40 flex items-center justify-center gap-2"
           >
-            Créer
+            {loading && <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>}
+            {loading ? 'Création…' : 'Créer'}
           </button>
         </div>
       </div>
@@ -101,16 +123,18 @@ function AddSectionModal({ onAdd, onClose }: {
 // ── Modal Ajouter un plat ───────────────────────────────────────────────────
 function AddDishModal({ categories, onAdd, onClose }: {
   categories: Category[]
-  onAdd: (catId: string, dish: Dish) => void
+  onAdd: (catId: string, dish: Dish) => Promise<{ success?: boolean; error?: string }>
   onClose: () => void
 }) {
-  const [catId, setCatId] = useState(categories[0]?.id ?? '')
-  const [name, setName] = useState('')
+  const [catId, setCatId]     = useState(categories[0]?.id ?? '')
+  const [name, setName]       = useState('')
   const [description, setDescription] = useState('')
-  const [price, setPrice] = useState('')
-  const [tags, setTags] = useState<Tag[]>([])
+  const [price, setPrice]     = useState('')
+  const [tags, setTags]       = useState<Tag[]>([])
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError]     = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const handleFile = (file: File) => {
@@ -123,8 +147,11 @@ function AddDishModal({ categories, onAdd, onClose }: {
   const toggleTag = (tag: Tag) =>
     setTags((prev) => prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag])
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!name.trim() || !price || parseFloat(price) <= 0) return
+    if (!catId) { setError('Crée d\'abord une section avant d\'ajouter un plat.'); return }
+    setLoading(true)
+    setError(null)
     const newDish: Dish = {
       id: 'd' + Math.random().toString(36).substring(2, 9),
       name: name.trim(),
@@ -135,8 +162,13 @@ function AddDishModal({ categories, onAdd, onClose }: {
       tags,
       photoUrl,
     }
-    onAdd(catId, newDish)
-    onClose()
+    const result = await onAdd(catId, newDish)
+    setLoading(false)
+    if (result.success) {
+      onClose()
+    } else {
+      setError(result.error ?? 'Erreur inconnue. Réessaie.')
+    }
   }
 
   return (
@@ -263,16 +295,25 @@ function AddDishModal({ categories, onAdd, onClose }: {
           </div>
         </div>
 
+        {error && (
+          <div className="px-6 pb-2">
+            <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+              <p className="text-xs text-red-600 font-medium">❌ {error}</p>
+            </div>
+          </div>
+        )}
+
         <div className="px-6 py-5 border-t border-[#F7F8FA] flex gap-3 bg-white">
-          <button onClick={onClose} className="flex-1 py-3 rounded-xl border border-[#99A1AF]/20 text-sm font-semibold text-[#99A1AF] hover:bg-[#F7F8FA]">
+          <button onClick={onClose} disabled={loading} className="flex-1 py-3 rounded-xl border border-[#99A1AF]/20 text-sm font-semibold text-[#99A1AF] hover:bg-[#F7F8FA] disabled:opacity-40">
             Annuler
           </button>
           <button
             onClick={handleSubmit}
-            disabled={!name.trim() || !price || parseFloat(price) <= 0}
-            className="flex-1 py-3 rounded-xl bg-[#C84B31] text-white text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled={!name.trim() || !price || parseFloat(price) <= 0 || loading}
+            className="flex-1 py-3 rounded-xl bg-[#C84B31] text-white text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            Ajouter
+            {loading && <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>}
+            {loading ? 'Ajout…' : 'Ajouter'}
           </button>
         </div>
       </div>
@@ -499,7 +540,7 @@ export default function MenuPage() {
     })
   }
 
-  const handleAddDish = async (catId: string, dish: Dish) => {
+  const handleAddDish = async (catId: string, dish: Dish): Promise<{ success?: boolean; error?: string }> => {
     const result = await createDishAction(catId, {
       name: dish.name,
       description: dish.description,
@@ -507,12 +548,14 @@ export default function MenuPage() {
       tags: dish.tags,
       isNew: true,
     })
-    if (result.success) loadMenu()
+    if (result.success) await loadMenu()
+    return result
   }
 
-  const handleAddSection = async (name: string, emoji: string) => {
+  const handleAddSection = async (name: string, emoji: string): Promise<{ success?: boolean; error?: string }> => {
     const result = await createCategoryAction(name, emoji)
-    if (result.success) loadMenu()
+    if (result.success) await loadMenu()
+    return result
   }
 
   const handleDeleteDish = async (catId: string, dishId: string) => {

@@ -4,6 +4,7 @@ import { cn, formatPrice } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import { createClient } from '@/lib/supabase/client'
 import { getTableOrders, markItemsPaid, createServerCall, type OrderWithItems } from '@/lib/supabase/queries'
+import { closeSessionAction } from '@/app/(dashboard)/order-actions'
 
 type PayMethod = 'cash' | 'card' | null
 type SplitMode = 'all' | 'select'
@@ -40,6 +41,8 @@ export default function PaymentView({
   const [customTip, setCustomTip] = useState('')
   const [customTipActive, setCustomTipActive] = useState(false)
   const [loading, setLoading] = useState(false)
+  // État "Le serveur arrive" — affiché après validation paiement cash
+  const [cashWaiting, setCashWaiting] = useState(false)
   // En mode "select" : set des item IDs que JE veux payer
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set())
 
@@ -135,8 +138,9 @@ export default function PaymentView({
         }
       }
 
-      // Si paiement cash → appeler le serveur
       if (method === 'cash') {
+        // Paiement cash : appeler le serveur et afficher l'écran d'attente
+        // NE PAS fermer la session ici — le manager le fait en confirmant l'encaissement
         await createServerCall({
           restaurantId,
           sessionId,
@@ -144,14 +148,75 @@ export default function PaymentView({
           reason: 'payment_cash',
           guestName: customerName,
         })
+        setCashWaiting(true) // Affiche "Le serveur arrive" — pas de onConfirm
+      } else {
+        // Paiement carte : fermer la session + libérer la table
+        await closeSessionAction(sessionId, tableId)
+        onConfirm()
       }
-
-      onConfirm()
     } catch (err) {
       console.error('Erreur paiement:', err)
     } finally {
       setLoading(false)
     }
+  }
+
+  // ── Écran "Le serveur arrive" (après paiement cash validé) ──────────────────
+  if (cashWaiting) {
+    return (
+      <div className="min-h-screen bg-[#111828] flex flex-col items-center justify-center px-6">
+        <div className="flex flex-col items-center gap-5 text-center">
+          {/* Icône animée */}
+          <div className="relative w-24 h-24">
+            <div className="w-24 h-24 bg-[#C84B31]/20 rounded-full animate-ping absolute inset-0" />
+            <div className="w-24 h-24 bg-[#C84B31] rounded-full flex items-center justify-center relative">
+              <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+            </div>
+          </div>
+
+          <div>
+            <h2 className="text-white text-2xl font-bold mb-2">
+              {lang === 'fr' ? 'Le serveur arrive !' : lang === 'ar' ? 'النادل في الطريق !' : 'The waiter is coming!'}
+            </h2>
+            <p className="text-white/60 text-sm leading-relaxed max-w-xs">
+              {lang === 'fr'
+                ? 'Votre demande a bien été envoyée. Le serveur va venir encaisser votre addition.'
+                : lang === 'ar'
+                ? 'تم إرسال طلبك. سيأتي النادل قريباً لاستلام المبلغ.'
+                : 'Your request has been sent. The waiter will come to collect your payment.'}
+            </p>
+          </div>
+
+          {/* Dots animés */}
+          <div className="flex gap-2 mt-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i}
+                className="w-2.5 h-2.5 bg-white/40 rounded-full animate-bounce"
+                style={{ animationDelay: `${i * 200}ms` }}
+              />
+            ))}
+          </div>
+
+          {/* Montant */}
+          <div className="mt-4 bg-white/10 rounded-2xl px-6 py-4">
+            <p className="text-white/50 text-xs mb-1">
+              {lang === 'fr' ? 'Montant à régler' : lang === 'ar' ? 'المبلغ المستحق' : 'Amount due'}
+            </p>
+            <p className="text-white text-3xl font-black">{formatPrice(grandTotal)}</p>
+          </div>
+
+          {/* Bouton retour au menu */}
+          <button
+            onClick={onBack}
+            className="mt-4 text-white/40 text-sm underline underline-offset-2"
+          >
+            {lang === 'fr' ? 'Retour au menu' : lang === 'ar' ? 'العودة للقائمة' : 'Back to menu'}
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (

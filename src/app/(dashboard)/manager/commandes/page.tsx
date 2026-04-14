@@ -46,8 +46,15 @@ function mapOrder(o: import('@/hooks/useRealtimeOrders').Order): OrderRow {
     paymentMethod: o.payment_method,
     total:         o.total_amount ?? 0,
     createdAt:     new Date(o.created_at),
-    customers:     [],
-    items:         o.items.map((i) => ({ name: i.dish_name, qty: i.quantity, customer: '' })),
+    // guest_name + guest_email viennent de la session jointe dans useRealtimeOrders
+    customers: o.guest_name
+      ? [{ name: o.guest_name, email: o.guest_email ?? '' }]
+      : [],
+    items: o.items.map((i) => ({
+      name:     i.dish_name,
+      qty:      i.quantity,
+      customer: o.guest_name ?? '',
+    })),
   }
 }
 

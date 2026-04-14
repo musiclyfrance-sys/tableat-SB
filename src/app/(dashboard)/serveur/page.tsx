@@ -52,7 +52,11 @@ export default function ServeurPage() {
   const { tables, loading: loadingTables }           = useRealtimeTables(restaurantId)
   const { serverCalls, loading: loadingCalls }       = useRealtimeServerCalls(restaurantId)
   const [isPending, startTransition]                 = useTransition()
-  const [dismissed, setDismissed]                    = useState<Set<string>>(new Set())
+
+  // dismissed : alertes complètement masquées
+  const [dismissed, setDismissed]   = useState<Set<string>>(new Set())
+  // takenCare : alertes en cours d'animation "pris en charge" (flash vert avant disparition)
+  const [takenCare, setTakenCare]   = useState<Set<string>>(new Set())
 
   const isLoading = loadingRest || loadingOrders || loadingTables || loadingCalls
 
@@ -92,11 +96,10 @@ export default function ServeurPage() {
     }
   }
 
-  // 3. Tables cash à encaisser (depuis server_calls avec reason='payment_cash' OU status table)
-  // D'abord les server_calls cash
+  // 3. Tables cash à encaisser — d'abord depuis server_calls
   for (const sc of serverCalls) {
     if (sc.reason === 'payment_cash') {
-      const order = orders.find((o) => o.table_id === sc.table_id)
+      const order = orders.find((o) => o.table_id === sc.table_id && o.payment_status === 'pending')
       alerts.push({
         key: `sc-cash-${sc.id}`,
         type: 'cash',
@@ -112,12 +115,11 @@ export default function ServeurPage() {
   // Puis les tables cash_a_encaisser sans server_call associé
   for (const table of tables) {
     if (table.status === 'cash_a_encaisser') {
-      // Évite le doublon si déjà couvert par un server_call
       const alreadyCovered = serverCalls.some(
         (sc) => sc.reason === 'payment_cash' && sc.table_id === table.id
       )
       if (!alreadyCovered) {
-        const order = orders.find((o) => o.table_id === table.id)
+        const order = orders.find((o) => o.table_id === table.id && o.payment_status === 'pending')
         alerts.push({
           key: `cash-${table.id}`,
           type: 'cash',
@@ -133,26 +135,28 @@ export default function ServeurPage() {
   // Trie par date (plus ancien en premier)
   alerts.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
 
-  // Filtre les alertes déjà traitées
+  // Filtre les alertes complètement masquées
   const activeAlerts = alerts.filter((a) => !dismissed.has(a.key))
 
   const handleAction = (alert: ServerAlert) => {
+    // Animation immédiate "pris en charge" AVANT les appels réseau
+    setTakenCare((prev) => new Set([...prev, alert.key]))
+
+    // Disparition complète après 1.8 s (laisse le temps à la donnée de changer aussi)
+    setTimeout(() => {
+      setDismissed((prev) => new Set([...prev, alert.key]))
+      setTakenCare((prev) => { const n = new Set(prev); n.delete(alert.key); return n })
+    }, 1800)
+
     startTransition(async () => {
-      // Si c'est un appel serveur → marquer comme traité dans server_calls
       if (alert.serverCallId) {
         await markServerCallHandledAction(alert.serverCallId)
       }
 
       if (alert.type === 'ready' && alert.orderId) {
-        // Commande prête → marquer comme livrée (status = 'delivered')
         await updateOrderStatusAction(alert.orderId, 'delivered')
       } else if (alert.type === 'cash' && alert.orderId) {
-        // Encaissement cash → marque payment_status = 'paid', libère la table
-        // Ne change PAS orders.status (pas de valeur 'paid' dans le CHECK constraint)
         await confirmCashPaymentAction(alert.orderId)
-      } else if (!alert.serverCallId && !alert.orderId) {
-        // Si ni server_call ni ordre → dismiss local
-        setDismissed((prev) => new Set([...prev, alert.key]))
       }
     })
   }
@@ -194,29 +198,46 @@ export default function ServeurPage() {
             <div className="flex flex-col gap-3">
               {activeAlerts.map((alert) => {
                 const cfg = TYPE_CONFIG[alert.type]
+                const isTakenCare = takenCare.has(alert.key)
+
                 return (
-                  <div key={alert.key} className={cn('bg-white rounded-2xl border-2 p-5 transition-all duration-200', cfg.bg)}>
+                  <div
+                    key={alert.key}
+                    className={cn(
+                      'bg-white rounded-2xl border-2 p-5 transition-all duration-300',
+                      isTakenCare
+                        ? 'border-green-400/50 bg-green-50/50 scale-[0.98] opacity-70'
+                        : cfg.bg
+                    )}
+                  >
                     <div className="flex items-start gap-3 mb-4">
-                      <span className="text-2xl">{cfg.emoji}</span>
+                      <span className="text-2xl">{isTakenCare ? '✅' : cfg.emoji}</span>
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
                           <p className="text-[#111828] font-bold text-base">{alert.table}</p>
                           <span className="text-xs text-[#99A1AF]">{formatTimeAgo(alert.createdAt)}</span>
                         </div>
-                        <p className="text-xs font-semibold text-[#C84B31] uppercase tracking-wide mt-0.5">{cfg.label}</p>
+                        <p className={cn(
+                          'text-xs font-semibold uppercase tracking-wide mt-0.5',
+                          isTakenCare ? 'text-green-600' : 'text-[#C84B31]'
+                        )}>
+                          {isTakenCare ? 'Pris en charge ✓' : cfg.label}
+                        </p>
                         <p className="text-sm text-[#99A1AF] mt-1">{alert.message}</p>
                       </div>
                     </div>
                     <button
-                      onClick={() => handleAction(alert)}
-                      disabled={isPending}
+                      onClick={() => !isTakenCare && handleAction(alert)}
+                      disabled={isPending || isTakenCare}
                       className={cn(
                         'w-full py-3 rounded-xl text-sm font-semibold transition-all duration-150',
-                        cfg.btn,
-                        isPending && 'opacity-60 cursor-not-allowed'
+                        isTakenCare
+                          ? 'bg-green-500 text-white opacity-80 cursor-default'
+                          : cfg.btn,
+                        (isPending && !isTakenCare) && 'opacity-60 cursor-not-allowed'
                       )}
                     >
-                      {cfg.btnLabel}
+                      {isTakenCare ? '✓ Pris en charge' : cfg.btnLabel}
                     </button>
                   </div>
                 )

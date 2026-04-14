@@ -1,32 +1,31 @@
 'use client'
+import { useTransition } from 'react'
 import { cn, formatPrice, formatTimeAgo, ORDER_STATUS } from '@/lib/utils'
 import type { Order, OrderItem } from '@/hooks/useRealtimeOrders'
 import type { Table } from '@/hooks/useRealtimeTables'
+import { confirmCashPaymentAction } from '@/app/(dashboard)/order-actions'
 
 type Props = {
   table: Table | null
-  order: Order | null
+  orders: Order[]
   onClose: () => void
 }
 
-const statusFlow: Order['status'][] = ['pending', 'confirmed', 'preparing', 'ready', 'delivered']
+export default function OrderPanel({ table, orders, onClose }: Props) {
+  const [isPending, startTransition] = useTransition()
 
-function groupByCustomer(items: OrderItem[]): { name: string; items: OrderItem[] }[] {
-  const map = new Map<string, OrderItem[]>()
-  for (const item of items) {
-    const key = 'Commande'
-    if (!map.has(key)) map.set(key, [])
-    map.get(key)!.push(item)
-  }
-  return Array.from(map.entries()).map(([name, items]) => ({ name, items }))
-}
-
-export default function OrderPanel({ table, order, onClose }: Props) {
   if (!table) return null
 
-  const groups = order ? groupByCustomer(order.items) : []
-  const showPayment = order?.payment_method && order.status === 'delivered'
-  const isCashToCollect = order?.payment_method === 'cash' && order.status === 'delivered'
+  // Total global de la table
+  const tableTotal = orders.reduce((s, o) => s + (o.total_amount ?? 0), 0)
+  // Commande la plus récente (pour l'affichage du statut en header)
+  const latestOrder = orders[0] ?? null
+  // Commandes cash à encaisser
+  const cashOrders = orders.filter(
+    (o) => o.payment_method === 'cash' && o.payment_status === 'pending' && o.status === 'delivered'
+  )
+
+  const statusFlow: Order['status'][] = ['pending', 'confirmed', 'preparing', 'ready', 'delivered']
 
   return (
     <>
@@ -47,7 +46,11 @@ export default function OrderPanel({ table, order, onClose }: Props) {
         <div className="px-6 py-5 border-b border-[#F7F8FA] flex items-center justify-between flex-shrink-0">
           <div>
             <h2 className="text-base font-bold text-[#111828]">{table.name}</h2>
-            <p className="text-xs text-[#99A1AF] mt-0.5">{table.status === 'libre' ? 'Libre' : 'Occupée'}</p>
+            <p className="text-xs text-[#99A1AF] mt-0.5">
+              {orders.length === 0
+                ? 'Libre'
+                : `${orders.length} commande${orders.length > 1 ? 's' : ''} · ${formatPrice(tableTotal)}`}
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -61,7 +64,7 @@ export default function OrderPanel({ table, order, onClose }: Props) {
 
         {/* Contenu scrollable */}
         <div className="flex-1 overflow-y-auto px-6 py-5">
-          {!order ? (
+          {orders.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-40 text-center">
               <div className="w-12 h-12 bg-[#F7F8FA] rounded-full flex items-center justify-center mb-3">
                 <svg className="w-6 h-6 text-[#99A1AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -72,98 +75,121 @@ export default function OrderPanel({ table, order, onClose }: Props) {
               <p className="text-xs text-[#99A1AF]/60 mt-1">La table est libre</p>
             </div>
           ) : (
-            <>
-              {/* Barre de statut */}
-              <div className="mb-5">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-semibold text-[#99A1AF] uppercase tracking-wide">Statut</span>
-                  <span className="text-xs text-[#99A1AF]">{formatTimeAgo(order.created_at)}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  {statusFlow.slice(0, 4).map((s, i) => {
-                    const currentIdx = statusFlow.indexOf(order.status)
-                    const isDone = i <= currentIdx
-                    return (
-                      <div key={s} className={cn(
-                        'flex-1 h-1.5 rounded-full transition-all duration-500',
-                        isDone ? 'bg-[#C84B31]' : 'bg-[#F7F8FA]'
-                      )} />
-                    )
-                  })}
-                </div>
-                <div className={cn(
-                  'mt-2 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full',
-                  ORDER_STATUS[order.status]?.bg,
-                  ORDER_STATUS[order.status]?.color,
-                )}>
-                  {ORDER_STATUS[order.status]?.label}
-                </div>
-              </div>
+            <div className="flex flex-col gap-5">
+              {orders.map((order, idx) => {
+                const currentIdx = statusFlow.indexOf(order.status)
+                const isCashPending = order.payment_method === 'cash'
+                  && order.payment_status === 'pending'
+                  && order.status === 'delivered'
 
-              {/* Plats groupés par client */}
-              <div className="mb-5">
-                <p className="text-xs font-semibold text-[#99A1AF] uppercase tracking-wide mb-3">
-                  Commande · {groups.length} client{groups.length > 1 ? 's' : ''}
-                </p>
-                <div className="flex flex-col gap-4">
-                  {groups.map((group, gi) => {
-                    const groupTotal = group.items.reduce((s, i) => s + i.unit_price * i.quantity, 0)
-                    return (
-                      <div key={gi} className="bg-[#F7F8FA] rounded-xl p-3">
-                        <div className="flex items-center justify-between mb-2.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-5 h-5 bg-[#111828] rounded-full flex items-center justify-center flex-shrink-0">
-                              <span className="text-white text-[9px] font-bold">{group.name[0]}</span>
-                            </div>
-                            <span className="text-xs font-bold text-[#111828]">{group.name}</span>
+                return (
+                  <div key={order.id} className={cn(
+                    'rounded-2xl border p-4',
+                    isCashPending ? 'border-[#C84B31]/30 bg-[#C84B31]/5' : 'border-[#F7F8FA] bg-[#F7F8FA]/50'
+                  )}>
+                    {/* En-tête commande */}
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        {/* Avatar client */}
+                        {order.guest_name ? (
+                          <div className="w-7 h-7 bg-[#111828] rounded-full flex items-center justify-center flex-shrink-0">
+                            <span className="text-white text-[10px] font-bold">
+                              {order.guest_name[0]?.toUpperCase()}
+                            </span>
                           </div>
-                          <span className="text-xs font-semibold text-[#99A1AF]">{formatPrice(groupTotal)}</span>
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                          {group.items.map((item) => (
-                            <div key={item.id} className="flex items-start justify-between gap-2">
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm text-[#111828]">
-                                  <span className="text-[#C84B31] font-bold">×{item.quantity}</span> {item.dish_name}
-                                </p>
-                                {item.notes && (
-                                  <p className="text-xs text-[#99A1AF] italic mt-0.5">📝 {item.notes}</p>
-                                )}
-                              </div>
-                              <span className="text-xs text-[#99A1AF] flex-shrink-0 mt-0.5">
-                                {formatPrice(item.unit_price * item.quantity)}
-                              </span>
-                            </div>
-                          ))}
+                        ) : (
+                          <div className="w-7 h-7 bg-[#99A1AF]/20 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span className="text-[#99A1AF] text-[10px] font-bold">#</span>
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-sm font-bold text-[#111828]">
+                            {order.guest_name ?? `Commande ${idx + 1}`}
+                          </p>
+                          {order.guest_email && (
+                            <p className="text-[10px] text-[#99A1AF] truncate max-w-[140px]">{order.guest_email}</p>
+                          )}
                         </div>
                       </div>
-                    )
-                  })}
-                </div>
-              </div>
+                      <span className="text-xs text-[#99A1AF]">{formatTimeAgo(order.created_at)}</span>
+                    </div>
 
-              {/* Total */}
-              <div className="border-t border-[#F7F8FA] pt-4 mb-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#111828]">Total</span>
-                  <span className="text-lg font-black text-[#111828]">{formatPrice(order.total_amount)}</span>
-                </div>
-                {showPayment && (
-                  <p className="text-xs text-[#99A1AF] mt-1">
-                    Paiement choisi : {order.payment_method === 'cash' ? '💵 Cash' : '💳 Carte'}
-                  </p>
-                )}
-              </div>
+                    {/* Barre de statut */}
+                    <div className="mb-3">
+                      <div className="flex items-center gap-1 mb-1.5">
+                        {statusFlow.slice(0, 4).map((s, i) => (
+                          <div key={s} className={cn(
+                            'flex-1 h-1 rounded-full transition-all duration-500',
+                            i <= currentIdx ? 'bg-[#C84B31]' : 'bg-[#E5E7EB]'
+                          )} />
+                        ))}
+                      </div>
+                      <div className={cn(
+                        'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full',
+                        ORDER_STATUS[order.status]?.bg,
+                        ORDER_STATUS[order.status]?.color,
+                      )}>
+                        {ORDER_STATUS[order.status]?.label}
+                        {isCashPending && <span className="ml-1">· 💵 Cash à encaisser</span>}
+                      </div>
+                    </div>
 
-              {isCashToCollect && (
-                <button className="w-full bg-[#C84B31] text-white py-3 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 transition-colors mb-2">
-                  ✓ Confirmer encaissement cash
-                </button>
+                    {/* Plats */}
+                    <div className="flex flex-col gap-1.5 mb-3">
+                      {order.items.length === 0 ? (
+                        <p className="text-xs text-[#99A1AF] italic">Aucun plat chargé</p>
+                      ) : (
+                        order.items.map((item) => (
+                          <div key={item.id} className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm text-[#111828]">
+                                <span className="text-[#C84B31] font-bold">×{item.quantity}</span>{' '}
+                                {item.dish_name}
+                              </p>
+                              {item.notes && (
+                                <p className="text-xs text-[#99A1AF] italic mt-0.5">📝 {item.notes}</p>
+                              )}
+                            </div>
+                            <span className="text-xs text-[#99A1AF] flex-shrink-0 mt-0.5">
+                              {formatPrice(item.unit_price * item.quantity)}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    {/* Sous-total commande */}
+                    <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-2">
+                      <span className="text-xs font-semibold text-[#99A1AF]">Sous-total</span>
+                      <span className="text-sm font-black text-[#111828]">{formatPrice(order.total_amount)}</span>
+                    </div>
+
+                    {/* Bouton encaissement cash */}
+                    {isCashPending && (
+                      <button
+                        disabled={isPending}
+                        onClick={() => startTransition(async () => {
+                          await confirmCashPaymentAction(order.id)
+                        })}
+                        className="mt-3 w-full bg-[#C84B31] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-50 transition-colors"
+                      >
+                        {isPending ? '…' : `✓ Cash encaissé — ${formatPrice(order.total_amount)}`}
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+
+              {/* Total global si plusieurs commandes */}
+              {orders.length > 1 && (
+                <div className="border-t border-[#F7F8FA] pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-[#111828]">Total table</span>
+                    <span className="text-lg font-black text-[#111828]">{formatPrice(tableTotal)}</span>
+                  </div>
+                </div>
               )}
-              <button className="w-full bg-[#F7F8FA] text-[#111828] py-3 rounded-xl text-sm font-medium hover:bg-[#99A1AF]/10 transition-colors">
-                Voir le détail complet
-              </button>
-            </>
+            </div>
           )}
         </div>
       </div>

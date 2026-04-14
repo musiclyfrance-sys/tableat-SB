@@ -22,15 +22,16 @@ export default function ManagerPage() {
 
   const isLoading = loadingRest || loadingTables || loadingOrders || loadingCalls
 
-  const selectedTable = tables.find((t) => t.id === selectedTableId) ?? null
-  const selectedOrder = orders.find((o) => o.table_id === selectedTableId) ?? null
-  const pendingCount  = orders.filter((o) => o.status === 'pending').length
+  const selectedTable  = tables.find((t) => t.id === selectedTableId) ?? null
+  // Toutes les commandes actives pour la table sélectionnée (peut en avoir plusieurs)
+  const tableOrders    = orders.filter((o) => o.table_id === selectedTableId)
+  const pendingCount   = orders.filter((o) => o.status === 'pending').length
   // Total alertes = commandes pending + appels serveur en attente
   const totalAlerts = pendingCount + serverCalls.length
 
   const statusCounts = {
     en_cours: tables.filter((t) => t.status === 'commande_en_cours').length,
-    a_servir: tables.filter((t) => t.status === 'servi_attente_paiement').length,
+    a_servir: tables.filter((t) => t.status === 'servi').length,           // FIX: 'servi' (valide en DB)
     cash:     tables.filter((t) => t.status === 'cash_a_encaisser').length,
     libre:    tables.filter((t) => t.status === 'libre').length,
   }
@@ -142,7 +143,7 @@ export default function ManagerPage() {
         {selectedTableId && !isLoading && (
           <OrderPanel
             table={selectedTable}
-            order={selectedOrder}
+            orders={tableOrders}
             onClose={() => setSelectedTableId(null)}
           />
         )}

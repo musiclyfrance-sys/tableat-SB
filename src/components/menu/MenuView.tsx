@@ -322,12 +322,24 @@ export default function MenuView({
 
   const activeDishes = categories.find((c) => c.id === activeCat)?.dishes ?? []
 
-  // Order status banner
-  const STATUS_INFO = {
-    pending:   { emoji: '✅', fr: 'Commande reçue', ar: 'تم استلام الطلب', en: 'Order received', color: 'bg-blue-500/10 border-blue-400/20 text-blue-700' },
-    preparing: { emoji: '👨‍🍳', fr: 'En préparation…', ar: 'جاري التحضير…', en: 'Preparing…', color: 'bg-amber-500/10 border-amber-400/20 text-amber-700' },
-    ready:     { emoji: '🍽️', fr: 'Prêt à servir !', ar: 'جاهز للتقديم !', en: 'Ready!', color: 'bg-green-500/10 border-green-400/20 text-green-700' },
+  // Order status banner — on affiche le statut le plus avancé parmi les commandes en cours
+  const STATUS_INFO: Record<string, { emoji: string; fr: string; ar: string; en: string; color: string }> = {
+    pending:   { emoji: '✅', fr: 'Commande reçue !', ar: 'تم استلام الطلب !', en: 'Order received!', color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
+    confirmed: { emoji: '✅', fr: 'Commande confirmée', ar: 'تم تأكيد الطلب', en: 'Order confirmed', color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
+    preparing: { emoji: '👨‍🍳', fr: 'En préparation…', ar: 'جاري التحضير…', en: 'Preparing…', color: 'bg-amber-500/10 border-amber-400/30 text-amber-700' },
+    ready:     { emoji: '🍽️', fr: 'Prêt à servir !', ar: 'جاهز للتقديم !', en: 'Ready to serve!', color: 'bg-green-500/10 border-green-400/30 text-green-700' },
+    delivered: { emoji: '🎉', fr: 'Commande servie !', ar: 'تم تقديم الطلب !', en: 'Order served!', color: 'bg-emerald-500/10 border-emerald-400/30 text-emerald-700' },
   }
+
+  // Priorité des statuts (du moins avancé au plus avancé)
+  const STATUS_PRIORITY = ['pending', 'confirmed', 'preparing', 'ready', 'delivered']
+  const latestStatus = confirmedOrders && confirmedOrders.length > 0
+    ? STATUS_PRIORITY.reduce((best: string | null, s) => {
+        const hasStatus = confirmedOrders.some((o: any) => o.status === s || o.order_status === s)
+        return hasStatus ? s : best
+      }, null)
+    : null
+  const bannerInfo = latestStatus ? STATUS_INFO[latestStatus] : null
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] flex flex-col">
@@ -398,6 +410,35 @@ export default function MenuView({
           ))}
         </div>
       </div>
+
+      {/* ── Bannière suivi commande ── */}
+      {bannerInfo && (
+        <div className={cn(
+          'mx-4 mt-3 px-4 py-3 rounded-2xl border flex items-center gap-3',
+          bannerInfo.color
+        )}>
+          <span className="text-xl flex-shrink-0">{bannerInfo.emoji}</span>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold">
+              {lang === 'fr' ? bannerInfo.fr : lang === 'ar' ? bannerInfo.ar : bannerInfo.en}
+            </p>
+            <p className="text-xs opacity-70 mt-0.5">
+              {lang === 'fr' ? 'Votre commande est en cours…'
+                : lang === 'ar' ? 'طلبك قيد المعالجة…'
+                : 'Your order is being processed…'}
+            </p>
+          </div>
+          {/* Indicateur animé */}
+          <div className="flex gap-1 flex-shrink-0">
+            {[0, 1, 2].map((i) => (
+              <div key={i}
+                className="w-1.5 h-1.5 rounded-full bg-current opacity-60 animate-bounce"
+                style={{ animationDelay: `${i * 150}ms` }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Dishes list ── */}
       <div className="flex-1 px-4 py-4 flex flex-col gap-3 pb-36">

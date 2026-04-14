@@ -18,10 +18,10 @@ export function formatTimeAgo(date: string | Date) {
 }
 
 export const TABLE_STATUS = {
-  libre: { label: 'Libre', color: 'bg-white/10 text-[#99A1AF]', dot: 'bg-[#99A1AF]/40', border: 'border-white/10' },
-  commande_en_cours: { label: 'En cours', color: 'bg-green-500/20 text-green-400', dot: 'bg-green-400', border: 'border-green-500/30' },
-  servi_attente_paiement: { label: 'À servir', color: 'bg-orange-400/20 text-orange-400', dot: 'bg-orange-400', border: 'border-orange-400/30' },
-  cash_a_encaisser: { label: 'Cash', color: 'bg-[#C84B31]/20 text-[#C84B31]', dot: 'bg-[#C84B31]', border: 'border-[#C84B31]/40' },
+  libre:             { label: 'Libre',     color: 'bg-white/10 text-[#99A1AF]',        dot: 'bg-[#99A1AF]/40', border: 'border-white/10' },
+  commande_en_cours: { label: 'En cours',  color: 'bg-green-500/20 text-green-400',    dot: 'bg-green-400',    border: 'border-green-500/30' },
+  servi:             { label: 'À servir',  color: 'bg-orange-400/20 text-orange-400',  dot: 'bg-orange-400',   border: 'border-orange-400/30' },
+  cash_a_encaisser:  { label: 'Cash',      color: 'bg-[#C84B31]/20 text-[#C84B31]',   dot: 'bg-[#C84B31]',    border: 'border-[#C84B31]/40' },
 } as const
 
 export const ORDER_STATUS = {

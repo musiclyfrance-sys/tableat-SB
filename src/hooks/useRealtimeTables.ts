@@ -6,7 +6,7 @@ export type Table = {
   id: string
   name: string       // = internal_name en DB
   qr_token: string
-  status: 'libre' | 'commande_en_cours' | 'servi_attente_paiement' | 'cash_a_encaisser'
+  status: 'libre' | 'commande_en_cours' | 'servi' | 'cash_a_encaisser'
   is_active: boolean
 }
 

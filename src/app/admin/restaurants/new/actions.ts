@@ -42,12 +42,13 @@ export async function createRestaurantAction(form: {
     return { error: dbError.message }
   }
 
-  // 3. Lie auth_uid → restaurant dans la table users
+  // 3. Lie auth_uid → restaurant dans la table users (+ mot de passe en clair pour l'admin)
   await admin.from('users').insert({
     restaurant_id: restaurant.id,
-    role: 'manager',
-    name: name,
-    email: email,
+    role:           'manager',
+    name:           name,
+    email:          email,
+    password_plain: password,
   })
 
   return { success: true, slug: restaurant.slug }

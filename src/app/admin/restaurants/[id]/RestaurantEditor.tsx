@@ -4,8 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   updateRestaurantAction,
-  updateManagerEmailAction,
-  resetPasswordAction,
+  updateManagerCredentialsAction,
   deleteRestaurantAction,
 } from './actions'
 
@@ -21,6 +20,7 @@ type Restaurant = {
 type Manager = {
   email: string
   name: string
+  password_plain: string | null
 } | null
 
 const PACKS = [
@@ -30,27 +30,10 @@ const PACKS = [
 ]
 
 const STATUSES = [
-  { v: 'trial',    label: 'Essai gratuit', color: 'amber' },
-  { v: 'active',   label: 'Actif',         color: 'emerald' },
-  { v: 'inactive', label: 'Inactif',       color: 'red' },
+  { v: 'trial',    label: '🟡 Essai gratuit',  desc: 'Accès actif, période d\'essai' },
+  { v: 'active',   label: '🟢 Actif',           desc: 'Accès actif, abonnement payant' },
+  { v: 'inactive', label: '🔴 Inactif',          desc: 'Compte désactivé, plus d\'accès' },
 ]
-
-function SaveBtn({ loading, saved }: { loading: boolean; saved: boolean }) {
-  return (
-    <button
-      type="submit"
-      disabled={loading}
-      className="px-5 py-2 rounded-xl text-sm font-semibold bg-[#C84B31] text-white disabled:opacity-50 flex items-center gap-2 transition-all"
-    >
-      {loading ? (
-        <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-        </svg>
-      ) : saved ? '✓ Sauvegardé' : 'Sauvegarder'}
-    </button>
-  )
-}
 
 export default function RestaurantEditor({
   restaurant,
@@ -61,70 +44,60 @@ export default function RestaurantEditor({
 }) {
   const router = useRouter()
 
-  // Infos générales
-  const [name, setName]   = useState(restaurant.name)
-  const [slug, setSlug]   = useState(restaurant.slug)
-  const [pack, setPack]   = useState(restaurant.pack ?? 1)
+  // ── Infos restaurant
+  const [name,   setName]   = useState(restaurant.name)
+  const [slug,   setSlug]   = useState(restaurant.slug)
+  const [pack,   setPack]   = useState(restaurant.pack ?? 1)
   const [status, setStatus] = useState(restaurant.status ?? 'trial')
-  const [savingInfo, setSavingInfo]   = useState(false)
-  const [savedInfo, setSavedInfo]     = useState(false)
-  const [infoError, setInfoError]     = useState('')
+  const [savingInfo, setSavingInfo] = useState(false)
+  const [savedInfo,  setSavedInfo]  = useState(false)
+  const [infoError,  setInfoError]  = useState('')
 
-  // Email manager
-  const [email, setEmail]       = useState(manager?.email ?? '')
-  const [savingEmail, setSavingEmail] = useState(false)
-  const [savedEmail, setSavedEmail]   = useState(false)
-  const [emailError, setEmailError]   = useState('')
+  // ── Credentials manager
+  const [email,    setEmail]    = useState(manager?.email ?? '')
+  const [password, setPassword] = useState(manager?.password_plain ?? '')
+  const [showPwd,  setShowPwd]  = useState(false)
+  const [savingCreds, setSavingCreds] = useState(false)
+  const [savedCreds,  setSavedCreds]  = useState(false)
+  const [credsError,  setCredsError]  = useState('')
 
-  // Mot de passe
-  const [newPassword, setNewPassword] = useState('')
-  const [showPwd, setShowPwd]         = useState(false)
-  const [savingPwd, setSavingPwd]     = useState(false)
-  const [savedPwd, setSavedPwd]       = useState(false)
-  const [pwdError, setPwdError]       = useState('')
-
-  // Suppression
+  // ── Suppression
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [deleting, setDeleting]           = useState(false)
+  const [deleting,      setDeleting]      = useState(false)
 
-  // ── Sauvegarder infos générales ──────────────────────────────────────────────
+  // ── Sauvegarder infos + statut ──────────────────────────────────────────────
   async function handleSaveInfo(e: React.FormEvent) {
     e.preventDefault()
     setSavingInfo(true)
     setInfoError('')
+    setSavedInfo(false)
+
     const result = await updateRestaurantAction(restaurant.id, { name, slug, pack, status })
     setSavingInfo(false)
     if (result.error) { setInfoError(result.error); return }
     setSavedInfo(true)
-    setTimeout(() => setSavedInfo(false), 2000)
+    setTimeout(() => setSavedInfo(false), 2500)
   }
 
-  // ── Sauvegarder email ─────────────────────────────────────────────────────
-  async function handleSaveEmail(e: React.FormEvent) {
+  // ── Sauvegarder email + mot de passe ────────────────────────────────────────
+  async function handleSaveCreds(e: React.FormEvent) {
     e.preventDefault()
-    setSavingEmail(true)
-    setEmailError('')
-    const result = await updateManagerEmailAction(restaurant.id, email)
-    setSavingEmail(false)
-    if (result.error) { setEmailError(result.error); return }
-    setSavedEmail(true)
-    setTimeout(() => setSavedEmail(false), 2000)
+    if (password && password.length < 8) {
+      setCredsError('Le mot de passe doit faire au moins 8 caractères.')
+      return
+    }
+    setSavingCreds(true)
+    setCredsError('')
+    setSavedCreds(false)
+
+    const result = await updateManagerCredentialsAction(restaurant.id, email, password)
+    setSavingCreds(false)
+    if (result.error) { setCredsError(result.error); return }
+    setSavedCreds(true)
+    setTimeout(() => setSavedCreds(false), 2500)
   }
 
-  // ── Reset mot de passe ────────────────────────────────────────────────────
-  async function handleResetPwd(e: React.FormEvent) {
-    e.preventDefault()
-    setSavingPwd(true)
-    setPwdError('')
-    const result = await resetPasswordAction(restaurant.id, newPassword)
-    setSavingPwd(false)
-    if (result.error) { setPwdError(result.error); return }
-    setSavedPwd(true)
-    setNewPassword('')
-    setTimeout(() => setSavedPwd(false), 2000)
-  }
-
-  // ── Supprimer restaurant ──────────────────────────────────────────────────
+  // ── Supprimer restaurant ────────────────────────────────────────────────────
   async function handleDelete() {
     setDeleting(true)
     await deleteRestaurantAction(restaurant.id)
@@ -134,12 +107,11 @@ export default function RestaurantEditor({
   return (
     <div className="flex flex-col gap-6">
 
-      {/* ── BLOC 1 : Informations générales ── */}
+      {/* ── BLOC 1 : Infos restaurant ── */}
       <form onSubmit={handleSaveInfo} className="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col gap-5">
-        <h2 className="text-white font-bold text-base">Informations générales</h2>
+        <h2 className="text-white font-bold text-base">Informations restaurant</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Nom */}
           <div>
             <label className="block text-xs font-semibold text-white/50 mb-1.5">Nom du restaurant</label>
             <input
@@ -150,8 +122,6 @@ export default function RestaurantEditor({
               className="w-full px-3.5 py-2.5 rounded-xl text-sm text-white bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/50"
             />
           </div>
-
-          {/* Slug */}
           <div>
             <label className="block text-xs font-semibold text-white/50 mb-1.5">Slug URL</label>
             <div className="flex items-center bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 gap-1">
@@ -164,7 +134,6 @@ export default function RestaurantEditor({
                 className="flex-1 bg-transparent text-sm text-white focus:outline-none"
               />
             </div>
-            <p className="text-white/20 text-xs mt-1">Menu : <span className="font-mono">{slug}.tableat.ma</span></p>
           </div>
         </div>
 
@@ -177,7 +146,7 @@ export default function RestaurantEditor({
                 key={p.v}
                 type="button"
                 onClick={() => setPack(p.v)}
-                className={`py-3 px-2 rounded-2xl text-xs font-semibold border transition-all text-left ${
+                className={`py-3 px-3 rounded-2xl text-xs font-semibold border transition-all text-left ${
                   pack === p.v
                     ? 'bg-[#C84B31] border-[#C84B31] text-white'
                     : 'bg-white/5 border-white/10 text-white/50 hover:border-white/20'
@@ -190,79 +159,96 @@ export default function RestaurantEditor({
           </div>
         </div>
 
-        {/* Statut */}
+        {/* Statut — avec explication de l'impact */}
         <div>
-          <label className="block text-xs font-semibold text-white/50 mb-2">Statut</label>
-          <div className="flex gap-2 flex-wrap">
+          <label className="block text-xs font-semibold text-white/50 mb-2">Statut & accès</label>
+          <div className="flex flex-col gap-2">
             {STATUSES.map((s) => {
-              const isActive = status === s.v
-              const colors: Record<string, string> = {
-                amber:   isActive ? 'bg-amber-500/30 border-amber-500/60 text-amber-300'   : 'bg-white/5 border-white/10 text-white/40',
-                emerald: isActive ? 'bg-emerald-500/30 border-emerald-500/60 text-emerald-300' : 'bg-white/5 border-white/10 text-white/40',
-                red:     isActive ? 'bg-red-500/30 border-red-500/60 text-red-300'         : 'bg-white/5 border-white/10 text-white/40',
-              }
+              const isSelected = status === s.v
+              const borderColor = isSelected
+                ? s.v === 'inactive' ? 'border-red-500/60 bg-red-500/10'
+                  : s.v === 'active' ? 'border-emerald-500/60 bg-emerald-500/10'
+                  : 'border-amber-500/60 bg-amber-500/10'
+                : 'border-white/10 bg-white/5'
               return (
                 <button
                   key={s.v}
                   type="button"
                   onClick={() => setStatus(s.v)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${colors[s.color]}`}
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-left transition-all ${borderColor}`}
                 >
-                  {s.label}
+                  <span className={`text-sm font-semibold ${isSelected ? 'text-white' : 'text-white/40'}`}>
+                    {s.label}
+                  </span>
+                  <span className={`text-xs ${isSelected ? 'text-white/60' : 'text-white/20'}`}>
+                    {s.desc}
+                  </span>
                 </button>
               )
             })}
           </div>
+          {status === 'inactive' && (
+            <p className="text-red-400/80 text-xs mt-2 flex items-center gap-1.5">
+              <svg className="w-3.5 h-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd"/>
+              </svg>
+              Le manager ne pourra plus se connecter. Son compte est suspendu.
+            </p>
+          )}
         </div>
 
         {infoError && <p className="text-red-400 text-xs">{infoError}</p>}
 
         <div className="flex justify-end">
-          <SaveBtn loading={savingInfo} saved={savedInfo} />
+          <button
+            type="submit"
+            disabled={savingInfo}
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#C84B31] text-white disabled:opacity-50 flex items-center gap-2"
+          >
+            {savingInfo ? (
+              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+              </svg>
+            ) : savedInfo ? '✓ Sauvegardé' : 'Sauvegarder'}
+          </button>
         </div>
       </form>
 
-      {/* ── BLOC 2 : Email manager ── */}
-      <form onSubmit={handleSaveEmail} className="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col gap-4">
-        <h2 className="text-white font-bold text-base">Email du manager</h2>
-        <p className="text-white/30 text-xs -mt-2">C'est l'email utilisé pour se connecter sur tableat.ma/login</p>
+      {/* ── BLOC 2 : Accès manager (email + mot de passe) ── */}
+      <form onSubmit={handleSaveCreds} className="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col gap-4">
+        <div>
+          <h2 className="text-white font-bold text-base">Accès manager</h2>
+          <p className="text-white/30 text-xs mt-1">Email et mot de passe pour se connecter sur tableat.ma/login</p>
+        </div>
 
-        <div className="flex gap-3">
+        {/* Email */}
+        <div>
+          <label className="block text-xs font-semibold text-white/50 mb-1.5">Email</label>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="flex-1 px-3.5 py-2.5 rounded-xl text-sm text-white bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/50"
+            className="w-full px-3.5 py-2.5 rounded-xl text-sm text-white bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/50"
           />
-          <SaveBtn loading={savingEmail} saved={savedEmail} />
         </div>
 
-        {emailError && <p className="text-red-400 text-xs">{emailError}</p>}
-      </form>
-
-      {/* ── BLOC 3 : Mot de passe ── */}
-      <form onSubmit={handleResetPwd} className="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col gap-4">
+        {/* Mot de passe */}
         <div>
-          <h2 className="text-white font-bold text-base">Mot de passe manager</h2>
-          <p className="text-white/30 text-xs mt-1">Supabase hashant les mots de passe, tu ne peux pas les voir — mais tu peux en définir un nouveau à tout moment.</p>
-        </div>
-
-        <div className="flex gap-3">
-          <div className="flex-1 relative">
+          <label className="block text-xs font-semibold text-white/50 mb-1.5">Mot de passe</label>
+          <div className="relative">
             <input
               type={showPwd ? 'text' : 'password'}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Nouveau mot de passe (min. 8 caractères)"
-              minLength={8}
-              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={manager?.password_plain ? '' : 'Aucun mot de passe enregistré — entrez-en un nouveau'}
               className="w-full px-3.5 py-2.5 pr-10 rounded-xl text-sm text-white bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/50 placeholder-white/20"
             />
             <button
               type="button"
               onClick={() => setShowPwd(!showPwd)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors"
             >
               {showPwd ? (
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -276,18 +262,38 @@ export default function RestaurantEditor({
               )}
             </button>
           </div>
-          <SaveBtn loading={savingPwd} saved={savedPwd} />
+          {!manager?.password_plain && (
+            <p className="text-amber-400/70 text-xs mt-1.5">
+              ⚠ Mot de passe créé avant cette mise à jour — entre un nouveau pour l'enregistrer.
+            </p>
+          )}
         </div>
 
-        {savedPwd && <p className="text-emerald-400 text-xs">✓ Mot de passe mis à jour.</p>}
-        {pwdError && <p className="text-red-400 text-xs">{pwdError}</p>}
+        {credsError && <p className="text-red-400 text-xs">{credsError}</p>}
+        {savedCreds && <p className="text-emerald-400 text-xs">✓ Identifiants mis à jour.</p>}
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={savingCreds}
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#C84B31] text-white disabled:opacity-50 flex items-center gap-2"
+          >
+            {savingCreds ? (
+              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+              </svg>
+            ) : savedCreds ? '✓ Sauvegardé' : 'Sauvegarder les accès'}
+          </button>
+        </div>
       </form>
 
-      {/* ── BLOC 4 : Zone danger ── */}
+      {/* ── BLOC 3 : Zone danger ── */}
       <div className="bg-red-500/5 border border-red-500/20 rounded-3xl p-6">
         <h2 className="text-red-400 font-bold text-base mb-1">Zone de danger</h2>
-        <p className="text-white/30 text-xs mb-4">La suppression est définitive. Toutes les tables, commandes et données du restaurant seront effacées.</p>
-
+        <p className="text-white/30 text-xs mb-4">
+          Suppression définitive. Toutes les tables, commandes et données seront effacées. Le compte Auth sera supprimé.
+        </p>
         {!confirmDelete ? (
           <button
             type="button"
@@ -298,7 +304,7 @@ export default function RestaurantEditor({
           </button>
         ) : (
           <div className="flex items-center gap-3 flex-wrap">
-            <p className="text-red-400 text-xs font-semibold">Tu es sûr ? Cette action est irréversible.</p>
+            <p className="text-red-400 text-xs font-semibold">Irréversible. Tu confirmes ?</p>
             <button
               type="button"
               onClick={handleDelete}

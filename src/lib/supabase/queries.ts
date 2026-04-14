@@ -312,7 +312,11 @@ export async function createServerCall(params: {
   if (error) throw error
 
   if (params.reason === 'payment_cash') {
-    await updateTableStatus(params.tableId, 'cash_a_encaisser')
+    try {
+      await updateTableStatus(params.tableId, 'cash_a_encaisser')
+    } catch (e) {
+      console.warn('updateTableStatus failed after createServerCall (non-fatal):', e)
+    }
   }
 
   return data as ServerCall

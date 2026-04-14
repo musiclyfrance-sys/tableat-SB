@@ -41,12 +41,11 @@ export default function CartSheet({
     setSendError(null)
     try {
       await onConfirmOrder()
-    } catch (err: any) {
-      const detail = err?.message ? ` (${err.message})` : ''
+    } catch {
       setSendError(
-        lang === 'fr' ? `Erreur lors de l'envoi. Réessaie.${detail}`
+        lang === 'fr' ? 'Erreur lors de l\'envoi. Vérifie ta connexion et réessaie.'
           : lang === 'ar' ? 'حدث خطأ. يرجى المحاولة مجدداً.'
-          : `Error sending order. Please try again.${detail}`
+          : 'Error sending order. Check your connection and try again.'
       )
     } finally {
       setSending(false)

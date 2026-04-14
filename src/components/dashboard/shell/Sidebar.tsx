@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { useRestaurant } from '@/hooks/useRestaurant'
 
 type Role = 'manager' | 'serveur' | 'cuisine'
 
@@ -55,21 +56,22 @@ export default function Sidebar({
   isMobileOpen?: boolean
 }) {
   const pathname = usePathname()
-  const router = useRouter()
+  const router   = useRouter()
 
-  // Profil dynamique depuis localStorage
-  const [profileName, setProfileName] = useState('Mon Restaurant')
+  // Nom vrai depuis Supabase (priorité absolue)
+  const { restaurant } = useRestaurant()
+
+  // Logo personnalisé depuis localStorage (optionnel — défini dans Paramètres)
   const [profileLogo, setProfileLogo] = useState<string | null>(null)
-
   useEffect(() => {
-    const load = () => {
-      setProfileName(localStorage.getItem('tableat_restaurant_name') || 'Mon Restaurant')
-      setProfileLogo(localStorage.getItem('tableat_restaurant_logo') || null)
-    }
+    const load = () => setProfileLogo(localStorage.getItem('tableat_restaurant_logo') || null)
     load()
     window.addEventListener('tableat:profile-update', load)
     return () => window.removeEventListener('tableat:profile-update', load)
   }, [])
+
+  // Nom affiché = nom réel du restaurant depuis la DB
+  const profileName = restaurant?.name || 'Mon Restaurant'
 
   const initials = profileName
     .split(' ')
@@ -79,6 +81,9 @@ export default function Sidebar({
     .join('')
 
   const handleLogout = () => {
+    // Nettoie le cache local pour ne pas afficher les données d'un autre compte
+    localStorage.removeItem('tableat_restaurant_name')
+    localStorage.removeItem('tableat_restaurant_logo')
     router.push('/login')
   }
 

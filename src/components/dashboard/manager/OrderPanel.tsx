@@ -47,7 +47,7 @@ export default function OrderPanel({ table, order, onClose }: Props) {
         <div className="px-6 py-5 border-b border-[#F7F8FA] flex items-center justify-between flex-shrink-0">
           <div>
             <h2 className="text-base font-bold text-[#111828]">{table.name}</h2>
-            <p className="text-xs text-[#99A1AF] mt-0.5">{table.capacity} couverts · {table.status === 'libre' ? 'Libre' : 'Occupée'}</p>
+            <p className="text-xs text-[#99A1AF] mt-0.5">{table.status === 'libre' ? 'Libre' : 'Occupée'}</p>
           </div>
           <button
             onClick={onClose}

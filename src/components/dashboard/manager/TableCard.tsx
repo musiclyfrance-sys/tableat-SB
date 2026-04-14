@@ -60,9 +60,9 @@ export default function TableCard({ table, orders, onClick, isSelected }: Props)
         </span>
       )}
 
-      {/* Capacité si libre */}
+      {/* Statut libre */}
       {table.status === 'libre' && (
-        <span className="text-[10px] text-[#99A1AF]/50 mt-1">{table.capacity} couverts</span>
+        <span className="text-[10px] text-[#99A1AF]/50 mt-1">Libre</span>
       )}
     </button>
   )

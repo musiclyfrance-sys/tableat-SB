@@ -1,23 +1,11 @@
 'use server'
 
 import { createAdminClient } from '@/lib/supabase/server'
-import { createClient } from '@/lib/supabase/server'
+import { getMyRestaurantAction } from '@/app/(dashboard)/getMyRestaurant'
 
 async function getRestaurantId(): Promise<string | null> {
-  const supabase = await createClient()
-  const admin = createAdminClient() as any
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user?.email) return null
-
-  const { data: userRow } = await admin
-    .from('users')
-    .select('restaurant_id')
-    .eq('email', user.email)
-    .eq('role', 'manager')
-    .maybeSingle()
-
-  if (userRow?.restaurant_id) return userRow.restaurant_id
-  return user.user_metadata?.restaurant_id ?? null
+  const restaurant = await getMyRestaurantAction()
+  return restaurant?.id ?? null
 }
 
 export async function getMenuDataAction(restaurantId: string) {

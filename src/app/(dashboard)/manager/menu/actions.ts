@@ -12,7 +12,8 @@ export async function getMenuDataAction(restaurantId: string) {
   if (!restaurantId) return []
   const admin = createAdminClient() as any
 
-  const { data, error } = await admin
+  // Essai avec sort_order
+  let { data, error } = await admin
     .from('categories')
     .select(`
       id, name, emoji, sort_order,
@@ -21,27 +22,37 @@ export async function getMenuDataAction(restaurantId: string) {
     .eq('restaurant_id', restaurantId)
     .order('sort_order', { ascending: true })
 
+  // Si erreur (sort_order absent ou autre), essai sans ordering
   if (error) {
-    console.error('getMenuData error:', error.message)
-    return []
+    console.error('Menu query error (with sort_order):', error.message)
+    const fallback = await admin
+      .from('categories')
+      .select(`
+        id, name, emoji,
+        dishes(id, name_fr, description_fr, price, is_available, is_new, tags, photo_url)
+      `)
+      .eq('restaurant_id', restaurantId)
+    data = fallback.data
+    if (fallback.error) {
+      console.error('Menu query error (fallback):', fallback.error.message)
+      return []
+    }
   }
 
   return (data ?? []).map((cat: any) => ({
     id: cat.id,
     name: cat.name ?? '',
     emoji: cat.emoji ?? '🍽️',
-    dishes: (cat.dishes ?? [])
-      .sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-      .map((d: any) => ({
-        id: d.id,
-        name: d.name_fr ?? '',
-        description: d.description_fr ?? '',
-        price: d.price ?? 0,
-        available: d.is_available ?? true,
-        isNew: d.is_new ?? false,
-        tags: Array.isArray(d.tags) ? d.tags : [],
-        photoUrl: d.photo_url ?? null,
-      })),
+    dishes: (cat.dishes ?? []).map((d: any) => ({
+      id: d.id,
+      name: d.name_fr ?? '',
+      description: d.description_fr ?? '',
+      price: d.price ?? 0,
+      available: d.is_available ?? true,
+      isNew: d.is_new ?? false,
+      tags: Array.isArray(d.tags) ? d.tags : [],
+      photoUrl: d.photo_url ?? null,
+    })),
   }))
 }
 

@@ -136,13 +136,22 @@ function SettingsContent() {
       } catch { /* keep base64 as fallback */ }
     }
 
+    // Normalise les URLs sociales (ajoute https:// si manquant)
+    const normalizeUrl = (url: string) => {
+      if (!url) return url
+      return url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`
+    }
+    const igUrl = normalizeUrl(instagram)
+    const fbUrl = normalizeUrl(facebook)
+    const liUrl = normalizeUrl(linkedin)
+
     // Sauvegarde dans Supabase (nom, description, réseaux sociaux, logo_url)
     await updateRestaurantProfileAction({
       name: restaurantName,
       description,
-      instagram,
-      facebook,
-      linkedin,
+      instagram: igUrl,
+      facebook: fbUrl,
+      linkedin: liUrl,
       logoUrl: finalLogoUrl ?? undefined,
       gmbUrl,
     })
@@ -151,17 +160,34 @@ function SettingsContent() {
     localStorage.setItem('tableat_restaurant_logo', finalLogoUrl || '')
     localStorage.setItem('tableat_restaurant_description', description)
     localStorage.setItem('tableat_gmb_url', gmbUrl)
-    localStorage.setItem('tableat_social_instagram', instagram)
-    localStorage.setItem('tableat_social_facebook', facebook)
-    localStorage.setItem('tableat_social_linkedin', linkedin)
+    localStorage.setItem('tableat_social_instagram', igUrl)
+    localStorage.setItem('tableat_social_facebook', fbUrl)
+    localStorage.setItem('tableat_social_linkedin', liUrl)
     window.dispatchEvent(new CustomEvent('tableat:profile-update'))
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
   }
 
-  const handleSaveAppearance = () => {
+  const handleSaveAppearance = async () => {
+    const rawValue = bgType === 'color' ? bgWelcomeColor : (bgImageUrl || '')
+    let finalValue = rawValue
+
+    // Si c'est une image blob/base64, l'uploader vers Storage
+    if (bgType === 'image' && rawValue && (rawValue.startsWith('blob:') || rawValue.startsWith('data:'))) {
+      try {
+        const blob = await fetch(rawValue).then((r) => r.blob())
+        const fd = new FormData()
+        fd.append('file', blob, 'bg.jpg')
+        const uploaded = await uploadLogoAction(fd)
+        if (uploaded) finalValue = uploaded
+      } catch { /* keep original as fallback */ }
+    }
+
+    // Sauvegarde en DB
+    await updateRestaurantProfileAction({ bgType, bgValue: finalValue })
+    // Sauvegarde locale
     localStorage.setItem('tableat_bg_type', bgType)
-    localStorage.setItem('tableat_bg_value', bgType === 'color' ? bgWelcomeColor : (bgImageUrl || ''))
+    localStorage.setItem('tableat_bg_value', finalValue)
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
   }

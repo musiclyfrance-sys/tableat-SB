@@ -29,7 +29,7 @@ export const ORDER_STATUS = {
   confirmed: { label: 'Confirmée',       color: 'text-indigo-500',  bg: 'bg-indigo-50 border border-indigo-100' },
   preparing: { label: 'En préparation',  color: 'text-orange-500',  bg: 'bg-orange-50 border border-orange-100' },
   ready:     { label: 'À servir',         color: 'text-orange-500',  bg: 'bg-orange-50 border border-orange-100' },
-  delivered: { label: 'Livrée',          color: 'text-[#99A1AF]',   bg: 'bg-[#F7F8FA]' },
+  delivered: { label: 'En cours',         color: 'text-green-600',   bg: 'bg-green-50 border border-green-100' },
   // Legacy aliases kept for any existing data that might use old statuses
   served:    { label: 'Servie',          color: 'text-[#99A1AF]',   bg: 'bg-[#F7F8FA]' },
   paid:      { label: 'Payée',           color: 'text-[#99A1AF]',   bg: 'bg-[#F7F8FA]' },

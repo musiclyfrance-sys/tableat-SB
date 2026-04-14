@@ -1,5 +1,5 @@
 'use client'
-import { useState, useTransition, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { cn, formatTimeAgo, formatPrice } from '@/lib/utils'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
@@ -18,7 +18,7 @@ type ServerAlert = {
   serverCallId?: string
   message: string
   createdAt: string
-  dishes?: string[]   // plats détaillés pour les alertes 'ready' et 'cash'
+  dishes?: string[]
 }
 
 const TYPE_CONFIG: Record<AlertType, {
@@ -45,10 +45,10 @@ const TYPE_CONFIG: Record<AlertType, {
   },
 }
 
-type DismissState = {
-  takenAt: number    // timestamp
-  undone: boolean
-}
+// Map key → { alert: snapshot, takenAt: timestamp }
+// L'action serveur s'exécute APRÈS 8s — pas avant.
+// "Annuler" supprime juste l'entrée → l'alerte réapparaît instantanément.
+type PendingEntry = { alert: ServerAlert; takenAt: number }
 
 export default function ServeurPage() {
   const { restaurant, loading: loadingRest } = useRestaurant()
@@ -57,35 +57,40 @@ export default function ServeurPage() {
   const { orders, loading: loadingOrders }     = useRealtimeOrders(restaurantId)
   const { tables, loading: loadingTables }     = useRealtimeTables(restaurantId)
   const { serverCalls, loading: loadingCalls } = useRealtimeServerCalls(restaurantId)
-  const [isPending, startTransition]           = useTransition()
 
-  // Map key → timestamp de prise en charge (pour animation + undo)
-  const [takenCare, setTakenCare]   = useState<Map<string, DismissState>>(new Map())
-  // Keys complètement masquées
-  const [dismissed, setDismissed]   = useState<Set<string>>(new Set())
-  // Snapshots des alertes en cours de countdown (pour maintenir la carte visible même après suppression du live)
-  const [pendingDismissals, setPendingDismissals] = useState<Map<string, ServerAlert>>(new Map())
-  // Tick pour forcer re-render pendant le countdown
+  // Map key → entrée en attente (countdown actif, action pas encore exécutée)
+  const [pending, setPending]   = useState<Map<string, PendingEntry>>(new Map())
+  // Keys définitivement masquées (action exécutée)
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set())
+  // Tick pour forcer re-render toutes les 500ms (countdown)
   const [, setTick] = useState(0)
 
-  // Countdown : retirer les cartes prises en charge après 8 secondes
+  // Countdown : après 8s → exécuter l'action + masquer la carte
   useEffect(() => {
     const interval = setInterval(() => {
       const now = Date.now()
-      setTakenCare((prev) => {
+      setPending((prev) => {
         let changed = false
         const next = new Map(prev)
-        for (const [key, state] of next) {
-          if (!state.undone && now - state.takenAt > 8000) {
+        for (const [key, { alert, takenAt }] of next) {
+          if (now - takenAt > 8000) {
+            // ── Exécuter l'action serveur maintenant ──
+            if (alert.serverCallId) {
+              markServerCallHandledAction(alert.serverCallId).catch(console.error)
+            }
+            if (alert.type === 'ready' && alert.orderId) {
+              updateOrderStatusAction(alert.orderId, 'delivered').catch(console.error)
+            } else if (alert.type === 'cash' && alert.orderId) {
+              confirmCashPaymentAction(alert.orderId).catch(console.error)
+            }
             next.delete(key)
             setDismissed((d) => new Set([...d, key]))
-            setPendingDismissals((pd) => { const n = new Map(pd); n.delete(key); return n })
             changed = true
           }
         }
         return changed ? next : prev
       })
-      setTick((t) => t + 1) // re-render pour countdown
+      setTick((t) => t + 1)
     }, 500)
     return () => clearInterval(interval)
   }, [])
@@ -111,7 +116,7 @@ export default function ServeurPage() {
     }
   }
 
-  // 2. Commandes prêtes (status='ready') — avec détail des plats
+  // 2. Commandes prêtes (status='ready')
   for (const order of orders) {
     if (order.status === 'ready') {
       const dishes = order.items.map((i) => `×${i.quantity} ${i.dish_name}`)
@@ -127,7 +132,7 @@ export default function ServeurPage() {
     }
   }
 
-  // 3. Cash à encaisser — d'abord depuis server_calls
+  // 3. Cash à encaisser — depuis server_calls
   for (const sc of serverCalls) {
     if (sc.reason === 'payment_cash') {
       const order = orders.find((o) => o.table_id === sc.table_id && o.payment_status === 'pending')
@@ -167,49 +172,28 @@ export default function ServeurPage() {
     }
   }
 
-  // Tri par date (plus ancien en premier)
   alerts.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
 
-  // Merge live alerts with pending dismissal snapshots (so countdown cards stay visible)
+  // Fusionner les alertes live avec les snapshots en countdown
+  // (garantit que la carte reste visible même si le realtime supprime la donnée avant 8s)
+  const pendingSnapshots = [...pending.values()].map(({ alert }) => alert)
   const allAlerts = [
     ...alerts,
-    ...[...pendingDismissals.values()].filter((pa) => !alerts.some((a) => a.key === pa.key)),
+    ...pendingSnapshots.filter((pa) => !alerts.some((a) => a.key === pa.key)),
   ]
   const activeAlerts = allAlerts.filter((a) => !dismissed.has(a.key))
 
-  // ── Action principale ────────────────────────────────────────────────────
+  // Alertes sans countdown actif (vraiment en attente d'action)
+  const waitingCount = activeAlerts.filter((a) => !pending.has(a.key)).length
 
+  // ── Clic action — démarre le countdown, N'exécute PAS l'action tout de suite ──
   const handleAction = (alert: ServerAlert) => {
-    // Marque immédiatement comme "pris en charge" (animation + countdown undo 8s)
-    setTakenCare((prev) => new Map(prev).set(alert.key, { takenAt: Date.now(), undone: false }))
-    setPendingDismissals((prev) => new Map(prev).set(alert.key, alert))
-
-    startTransition(async () => {
-      if (alert.serverCallId) {
-        await markServerCallHandledAction(alert.serverCallId)
-      }
-      if (alert.type === 'ready' && alert.orderId) {
-        await updateOrderStatusAction(alert.orderId, 'delivered')
-      } else if (alert.type === 'cash' && alert.orderId) {
-        await confirmCashPaymentAction(alert.orderId)
-      }
-    })
+    setPending((prev) => new Map(prev).set(alert.key, { alert, takenAt: Date.now() }))
   }
 
+  // ── Annuler — supprime le countdown, remet le bouton, aucune action exécutée ──
   const handleUndo = (key: string) => {
-    // Annule la prise en charge — le serveur doit re-cliquer
-    setTakenCare((prev) => {
-      const next = new Map(prev)
-      next.set(key, { takenAt: Date.now(), undone: true })
-      return next
-    })
-    // Retire du dismissed si y'a été
-    setDismissed((prev) => { const n = new Set(prev); n.delete(key); return n })
-    setPendingDismissals((prev) => { const n = new Map(prev); n.delete(key); return n })
-    // Nettoie après 500ms
-    setTimeout(() => {
-      setTakenCare((prev) => { const n = new Map(prev); n.delete(key); return n })
-    }, 500)
+    setPending((prev) => { const n = new Map(prev); n.delete(key); return n })
   }
 
   return (
@@ -220,14 +204,12 @@ export default function ServeurPage() {
         <div>
           <h1 className="text-[#111828] text-lg font-bold">Vue Serveur</h1>
           <p className="text-[#99A1AF] text-sm">
-            {isLoading ? 'Chargement…' : `${activeAlerts.filter(a => !takenCare.has(a.key)).length} alerte${activeAlerts.filter(a => !takenCare.has(a.key)).length !== 1 ? 's' : ''} en attente`}
+            {isLoading ? 'Chargement…' : `${waitingCount} alerte${waitingCount !== 1 ? 's' : ''} en attente`}
           </p>
         </div>
-        {!isLoading && activeAlerts.filter(a => !takenCare.has(a.key)).length > 0 && (
+        {!isLoading && waitingCount > 0 && (
           <div className="w-8 h-8 bg-[#C84B31] rounded-full flex items-center justify-center animate-pulse">
-            <span className="text-white text-sm font-bold">
-              {activeAlerts.filter(a => !takenCare.has(a.key)).length}
-            </span>
+            <span className="text-white text-sm font-bold">{waitingCount}</span>
           </div>
         )}
       </div>
@@ -248,11 +230,11 @@ export default function ServeurPage() {
         {!isLoading && activeAlerts.length > 0 && (
           <div className="flex flex-col gap-3">
             {activeAlerts.map((alert) => {
-              const cfg        = TYPE_CONFIG[alert.type]
-              const state      = takenCare.get(alert.key)
-              const isTaken    = !!state && !state.undone
+              const cfg         = TYPE_CONFIG[alert.type]
+              const entry       = pending.get(alert.key)
+              const isTaken     = !!entry
               const secondsLeft = isTaken
-                ? Math.max(0, Math.ceil((8000 - (Date.now() - (state?.takenAt ?? 0))) / 1000))
+                ? Math.max(0, Math.ceil((8000 - (Date.now() - entry.takenAt)) / 1000))
                 : 0
 
               return (
@@ -261,7 +243,7 @@ export default function ServeurPage() {
                   className={cn(
                     'bg-white rounded-2xl border-2 p-5 transition-all duration-300',
                     isTaken
-                      ? 'border-green-400/40 bg-green-50/60 scale-[0.985] opacity-75'
+                      ? 'border-green-400/40 bg-green-50/60 scale-[0.985] opacity-80'
                       : cfg.bg
                   )}
                 >
@@ -276,14 +258,14 @@ export default function ServeurPage() {
                         'text-xs font-semibold uppercase tracking-wide mt-0.5',
                         isTaken ? 'text-green-600' : 'text-[#C84B31]'
                       )}>
-                        {isTaken ? 'Pris en charge ✓' : cfg.label}
+                        {isTaken ? `Confirmé dans ${secondsLeft}s…` : cfg.label}
                       </p>
                       <p className="text-sm text-[#99A1AF] mt-1">{alert.message}</p>
                     </div>
                   </div>
 
                   {/* Plats détaillés */}
-                  {!isTaken && alert.dishes && alert.dishes.length > 0 && (
+                  {alert.dishes && alert.dishes.length > 0 && (
                     <div className="mb-3 bg-[#F7F8FA] rounded-xl px-3 py-2.5 flex flex-col gap-1">
                       {alert.dishes.map((d, i) => (
                         <p key={i} className="text-xs text-[#111828] font-medium">{d}</p>
@@ -294,12 +276,21 @@ export default function ServeurPage() {
                   {/* Bouton action ou Undo */}
                   {isTaken ? (
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 py-2.5 rounded-xl bg-green-500/10 text-green-600 text-sm font-semibold text-center">
-                        ✓ Pris en charge
+                      {/* Barre de progression 8s */}
+                      <div className="flex-1 relative">
+                        <div className="h-10 rounded-xl bg-green-500/10 overflow-hidden">
+                          <div
+                            className="h-full bg-green-400/30 transition-all duration-500"
+                            style={{ width: `${((8 - secondsLeft) / 8) * 100}%` }}
+                          />
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <span className="text-green-700 text-sm font-semibold">✓ Pris en charge</span>
+                          </div>
+                        </div>
                       </div>
                       <button
                         onClick={() => handleUndo(alert.key)}
-                        className="px-4 py-2.5 rounded-xl bg-[#F7F8FA] border border-[#99A1AF]/20 text-[#99A1AF] text-xs font-semibold hover:text-[#111828] transition-colors flex items-center gap-1.5"
+                        className="px-4 py-2.5 rounded-xl bg-[#F7F8FA] border border-[#99A1AF]/20 text-[#99A1AF] text-xs font-semibold hover:text-[#111828] hover:bg-[#99A1AF]/10 transition-colors flex items-center gap-1.5 flex-shrink-0"
                       >
                         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
@@ -310,11 +301,9 @@ export default function ServeurPage() {
                   ) : (
                     <button
                       onClick={() => handleAction(alert)}
-                      disabled={isPending}
                       className={cn(
                         'w-full py-3 rounded-xl text-sm font-semibold transition-all duration-150',
-                        cfg.btn,
-                        isPending && 'opacity-60 cursor-not-allowed'
+                        cfg.btn
                       )}
                     >
                       {cfg.btnLabel}

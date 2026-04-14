@@ -64,6 +64,8 @@ export async function updateRestaurantProfileAction(data: {
   facebook?: string
   linkedin?: string
   logoUrl?: string
+  bgType?: string
+  bgValue?: string
   gmbUrl?: string
 }) {
   const supabase = await createClient()
@@ -83,6 +85,8 @@ export async function updateRestaurantProfileAction(data: {
   if (data.facebook !== undefined) updates.social_facebook = data.facebook
   if (data.linkedin !== undefined) updates.social_linkedin = data.linkedin
   if (data.logoUrl !== undefined) updates.logo_url = data.logoUrl
+  if (data.bgType !== undefined) updates.bg_type = data.bgType
+  if (data.bgValue !== undefined) updates.bg_value = data.bgValue
   if (data.gmbUrl !== undefined) updates.google_my_business_url = data.gmbUrl
 
   if (Object.keys(updates).length > 0) {

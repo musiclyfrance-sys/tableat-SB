@@ -116,6 +116,28 @@ export default function ManagerPage() {
                 </div>
               )}
 
+              {/* Appels serveur en attente */}
+              {serverCalls.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-6">
+                  {serverCalls.map((sc) => (
+                    <div
+                      key={sc.id}
+                      className="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 shadow-sm"
+                    >
+                      <span className="text-lg">🔔</span>
+                      <div>
+                        <p className="text-sm font-bold text-amber-900 leading-tight">
+                          Serveur appelé — {sc.table_name}
+                        </p>
+                        {sc.guest_name && (
+                          <p className="text-xs text-amber-600">{sc.guest_name}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Légende + grille */}
               {tables.length > 0 && (
                 <>

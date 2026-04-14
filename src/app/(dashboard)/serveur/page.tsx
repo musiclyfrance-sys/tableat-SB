@@ -65,6 +65,43 @@ export default function ServeurPage() {
   // Tick pour forcer re-render toutes les 500ms (countdown)
   const [, setTick] = useState(0)
 
+  // ── Restauration depuis localStorage au montage ──────────────────────────
+  // Si l'utilisateur quitte la page pendant un countdown, on reprend ici.
+  // Les entrées déjà expirées (> 8s) exécutent l'action immédiatement.
+  useEffect(() => {
+    const STORAGE_KEY = 'tableat_serveur_pending'
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (!saved) return
+    try {
+      const entries: Array<[string, PendingEntry]> = JSON.parse(saved)
+      const now  = Date.now()
+      const valid: Array<[string, PendingEntry]> = []
+
+      for (const [key, { alert, takenAt }] of entries) {
+        if (now - takenAt >= 8000) {
+          // Expiré pendant l'absence → exécuter l'action maintenant
+          if (alert.serverCallId) markServerCallHandledAction(alert.serverCallId).catch(console.error)
+          if (alert.type === 'ready' && alert.orderId) updateOrderStatusAction(alert.orderId, 'delivered').catch(console.error)
+          else if (alert.type === 'cash' && alert.orderId) confirmCashPaymentAction(alert.orderId).catch(console.error)
+          setDismissed((d) => new Set([...d, key]))
+        } else {
+          valid.push([key, { alert, takenAt }])
+        }
+      }
+
+      if (valid.length > 0) setPending(new Map(valid))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(valid))
+    } catch {}
+  }, []) // mount uniquement
+
+  // ── Persistance dans localStorage à chaque changement de pending ─────────
+  useEffect(() => {
+    const STORAGE_KEY = 'tableat_serveur_pending'
+    const entries = [...pending.entries()]
+    if (entries.length === 0) localStorage.removeItem(STORAGE_KEY)
+    else localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
+  }, [pending])
+
   // Countdown : après 8s → exécuter l'action + masquer la carte
   useEffect(() => {
     const interval = setInterval(() => {

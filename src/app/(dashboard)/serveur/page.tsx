@@ -4,15 +4,18 @@ import { cn, formatTimeAgo, formatPrice } from '@/lib/utils'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
 import { useRealtimeTables } from '@/hooks/useRealtimeTables'
+import { useRealtimeServerCalls } from '@/hooks/useRealtimeServerCalls'
 import { updateOrderStatusAction } from '@/app/(dashboard)/order-actions'
+import { handleServerCall } from '@/lib/supabase/queries'
 
-type AlertType = 'ready' | 'cash'
+type AlertType = 'call' | 'ready' | 'cash'
 
 type ServerAlert = {
   key: string
   type: AlertType
   table: string
   orderId: string
+  serverCallId?: string
   message: string
   createdAt: string
 }
@@ -21,6 +24,12 @@ const TYPE_CONFIG: Record<AlertType, {
   emoji: string; label: string
   bg: string; btn: string; btnLabel: string
 }> = {
+  call: {
+    emoji: '🔔', label: 'Appel serveur',
+    bg: 'bg-amber-500/10 border-amber-400/30',
+    btn: 'bg-amber-500 text-white hover:bg-amber-600',
+    btnLabel: '✓ Pris en charge',
+  },
   ready: {
     emoji: '🍽️', label: 'Commande prête',
     bg: 'bg-green-500/10 border-green-400/20',
@@ -39,17 +48,33 @@ export default function ServeurPage() {
   const { restaurant, loading: loadingRest } = useRestaurant()
   const restaurantId = restaurant?.id ?? ''
 
-  const { orders, loading: loadingOrders } = useRealtimeOrders(restaurantId)
-  const { tables, loading: loadingTables }  = useRealtimeTables(restaurantId)
-  const [isPending, startTransition]        = useTransition()
-  const [dismissed, setDismissed]           = useState<Set<string>>(new Set())
+  const { orders, loading: loadingOrders }           = useRealtimeOrders(restaurantId)
+  const { tables, loading: loadingTables }           = useRealtimeTables(restaurantId)
+  const { serverCalls, loading: loadingCalls }       = useRealtimeServerCalls(restaurantId)
+  const [isPending, startTransition]                 = useTransition()
+  const [dismissed, setDismissed]                    = useState<Set<string>>(new Set())
 
-  const isLoading = loadingRest || loadingOrders || loadingTables
+  const isLoading = loadingRest || loadingOrders || loadingTables || loadingCalls
 
   // Construit les alertes depuis les vraies données
   const alerts: ServerAlert[] = []
 
-  // 1. Commandes prêtes (status = 'ready')
+  // 1. Appels serveur (raison = 'call') — priorité absolue
+  for (const sc of serverCalls) {
+    if (sc.reason === 'call') {
+      alerts.push({
+        key: `call-${sc.id}`,
+        type: 'call',
+        table: sc.table_name,
+        orderId: '',
+        serverCallId: sc.id,
+        message: sc.guest_name ? `Demandé par ${sc.guest_name}` : 'Le client vous appelle',
+        createdAt: sc.created_at,
+      })
+    }
+  }
+
+  // 2. Commandes prêtes (status = 'ready')
   for (const order of orders) {
     if (order.status === 'ready') {
       const itemsSummary = order.items
@@ -67,34 +92,67 @@ export default function ServeurPage() {
     }
   }
 
-  // 2. Tables cash à encaisser
-  for (const table of tables) {
-    if (table.status === 'cash_a_encaisser') {
-      // Trouver la commande served liée à cette table
-      const order = orders.find((o) => o.table_id === table.id)
+  // 3. Tables cash à encaisser (depuis server_calls avec reason='payment_cash' OU status table)
+  // D'abord les server_calls cash
+  for (const sc of serverCalls) {
+    if (sc.reason === 'payment_cash') {
+      const order = orders.find((o) => o.table_id === sc.table_id)
       alerts.push({
-        key: `cash-${table.id}`,
+        key: `sc-cash-${sc.id}`,
         type: 'cash',
-        table: table.name,
+        table: sc.table_name,
         orderId: order?.id ?? '',
+        serverCallId: sc.id,
         message: order ? `Addition : ${formatPrice(order.total_amount)}` : 'Addition en attente',
-        createdAt: order?.created_at ?? new Date().toISOString(),
+        createdAt: sc.created_at,
       })
     }
   }
+
+  // Puis les tables cash_a_encaisser sans server_call associé
+  for (const table of tables) {
+    if (table.status === 'cash_a_encaisser') {
+      // Évite le doublon si déjà couvert par un server_call
+      const alreadyCovered = serverCalls.some(
+        (sc) => sc.reason === 'payment_cash' && sc.table_id === table.id
+      )
+      if (!alreadyCovered) {
+        const order = orders.find((o) => o.table_id === table.id)
+        alerts.push({
+          key: `cash-${table.id}`,
+          type: 'cash',
+          table: table.name,
+          orderId: order?.id ?? '',
+          message: order ? `Addition : ${formatPrice(order.total_amount)}` : 'Addition en attente',
+          createdAt: order?.created_at ?? new Date().toISOString(),
+        })
+      }
+    }
+  }
+
+  // Trie par date (plus ancien en premier)
+  alerts.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
 
   // Filtre les alertes déjà traitées
   const activeAlerts = alerts.filter((a) => !dismissed.has(a.key))
 
   const handleAction = (alert: ServerAlert) => {
-    if (!alert.orderId) {
-      setDismissed((prev) => new Set([...prev, alert.key]))
-      return
-    }
     startTransition(async () => {
-      const nextStatus = alert.type === 'ready' ? 'served' : 'paid'
-      await updateOrderStatusAction(alert.orderId, nextStatus)
-      setDismissed((prev) => new Set([...prev, alert.key]))
+      // Si c'est un appel serveur → marquer comme traité dans server_calls
+      if (alert.serverCallId) {
+        await handleServerCall(alert.serverCallId)
+      }
+
+      // Si c'est une commande → changer son statut
+      if (alert.orderId) {
+        const nextStatus = alert.type === 'ready' ? 'served' : 'paid'
+        await updateOrderStatusAction(alert.orderId, nextStatus)
+      }
+
+      // Si ni server_call ni ordre → dismiss local
+      if (!alert.serverCallId && !alert.orderId) {
+        setDismissed((prev) => new Set([...prev, alert.key]))
+      }
     })
   }
 

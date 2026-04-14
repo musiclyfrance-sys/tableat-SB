@@ -7,22 +7,26 @@ import OrderPanel from '@/components/dashboard/manager/OrderPanel'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeTables } from '@/hooks/useRealtimeTables'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
+import { useRealtimeServerCalls } from '@/hooks/useRealtimeServerCalls'
 import Link from 'next/link'
 
 export default function ManagerPage() {
   const { restaurant, loading: loadingRest } = useRestaurant()
   const restaurantId = restaurant?.id ?? ''
 
-  const { tables, loading: loadingTables } = useRealtimeTables(restaurantId)
-  const { orders, loading: loadingOrders } = useRealtimeOrders(restaurantId)
+  const { tables, loading: loadingTables }     = useRealtimeTables(restaurantId)
+  const { orders, loading: loadingOrders }     = useRealtimeOrders(restaurantId)
+  const { serverCalls, loading: loadingCalls } = useRealtimeServerCalls(restaurantId)
 
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null)
 
-  const isLoading = loadingRest || loadingTables || loadingOrders
+  const isLoading = loadingRest || loadingTables || loadingOrders || loadingCalls
 
   const selectedTable = tables.find((t) => t.id === selectedTableId) ?? null
   const selectedOrder = orders.find((o) => o.table_id === selectedTableId) ?? null
   const pendingCount  = orders.filter((o) => o.status === 'pending').length
+  // Total alertes = commandes pending + appels serveur en attente
+  const totalAlerts = pendingCount + serverCalls.length
 
   const statusCounts = {
     en_cours: tables.filter((t) => t.status === 'commande_en_cours').length,
@@ -47,7 +51,7 @@ export default function ManagerPage() {
       <Header
         title="Plan de salle"
         subtitle="Vue en temps réel"
-        pendingAlerts={pendingCount}
+        pendingAlerts={totalAlerts}
       />
 
       <div className="flex flex-1 overflow-hidden">

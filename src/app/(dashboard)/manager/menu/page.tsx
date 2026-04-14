@@ -484,10 +484,20 @@ export default function MenuPage() {
     await toggleDishAvailabilityAction(dishId, newAvail)
   }
 
-  const saveDish = (catId: string, updated: Dish) =>
+  const saveDish = async (catId: string, updated: Dish) => {
+    // Mise à jour optimiste de l'UI
     setCategories((prev) => prev.map((c) =>
       c.id !== catId ? c : { ...c, dishes: c.dishes.map((d) => d.id === updated.id ? updated : d) }
     ))
+    // Persistance en base
+    await updateDishAction(updated.id, {
+      name: updated.name,
+      description: updated.description,
+      price: updated.price,
+      tags: updated.tags,
+      isNew: updated.isNew,
+    })
+  }
 
   const handleAddDish = async (catId: string, dish: Dish) => {
     const result = await createDishAction(catId, {

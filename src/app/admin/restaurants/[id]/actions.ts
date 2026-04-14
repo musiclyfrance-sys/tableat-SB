@@ -79,8 +79,19 @@ export async function updateManagerCredentialsAction(
   if (newEmail && newEmail !== userRow.email) authUpdates.email = newEmail
   if (newPassword && newPassword.length >= 8) authUpdates.password = newPassword
 
-  if (Object.keys(authUpdates).length > 0) {
-    const { error: authErr } = await admin.auth.admin.updateUserById(authUser.id, authUpdates)
+  // Met aussi à jour le mot de passe dans les metadata (source de vérité pour l'admin)
+  const metaUpdates: Record<string, string> = {}
+  if (newEmail) metaUpdates.email = newEmail
+  if (newPassword && newPassword.length >= 8) metaUpdates.password_plain = newPassword
+
+  const fullAuthUpdates: Record<string, any> = { ...authUpdates }
+  if (Object.keys(metaUpdates).length > 0) {
+    fullAuthUpdates.app_metadata  = { restaurant_id: restaurantId, ...metaUpdates }
+    fullAuthUpdates.user_metadata = { restaurant_id: restaurantId, ...metaUpdates }
+  }
+
+  if (Object.keys(fullAuthUpdates).length > 0) {
+    const { error: authErr } = await admin.auth.admin.updateUserById(authUser.id, fullAuthUpdates)
     if (authErr) return { error: authErr.message }
   }
 
@@ -94,7 +105,6 @@ export async function updateManagerCredentialsAction(
       .from('users')
       .update(dbUpdates)
       .eq('restaurant_id', restaurantId)
-      .eq('role', 'manager')
   }
 
   revalidatePath(`/admin/restaurants/${restaurantId}`)

@@ -1,10 +1,11 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useTransition } from 'react'
 import { cn, formatPrice, formatTimeAgo, ORDER_STATUS } from '@/lib/utils'
 import { getNotesForOrder, subscribe, type ServerNote } from '@/lib/serverNotesStore'
 import Header from '@/components/dashboard/shell/Header'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
+import { updateOrderStatusAction } from '@/app/(dashboard)/order-actions'
 import { createBrowserClient } from '@supabase/ssr'
 
 type OrderStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'paid'
@@ -270,6 +271,7 @@ function OrderList({
   setExpanded: (id: string | null) => void
   isHistory?: boolean
 }) {
+  const [isPending, startTransition] = useTransition()
   return (
     <div className="flex flex-col gap-3">
       {orders.length === 0 && (
@@ -411,7 +413,13 @@ function OrderList({
 
                 {/* Bouton encaissement cash */}
                 {isCash && (
-                  <button className="w-full bg-[#C84B31] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 transition-colors">
+                  <button
+                    disabled={isPending}
+                    onClick={() => startTransition(async () => {
+                      await updateOrderStatusAction(order.id, 'paid')
+                    })}
+                    className="w-full bg-[#C84B31] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-50 transition-colors"
+                  >
                     ✓ Confirmer encaissement — {formatPrice(order.total)}
                   </button>
                 )}

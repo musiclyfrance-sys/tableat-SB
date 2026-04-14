@@ -28,16 +28,27 @@ async function getData(qrToken: string) {
   const restaurant = restaurantData as RestaurantRow | null
   if (!restaurant) return null
 
-  const { data: categories } = await sb
+  // Essai 1 : avec sort_order
+  let { data: categories, error: catError } = await sb
     .from('categories')
     .select('*, dishes(*)')
     .eq('restaurant_id', restaurant.id)
-    .eq('is_active', true)
-    .order('display_order')
+    .order('sort_order', { ascending: true })
+
+  // Essai 2 : sans ordering si erreur
+  if (catError || !categories) {
+    const fallback = await sb
+      .from('categories')
+      .select('*, dishes(*)')
+      .eq('restaurant_id', restaurant.id)
+    categories = fallback.data ?? []
+  }
 
   const menu = (categories ?? []).map((cat: any) => ({
     ...cat,
-    dishes: (cat.dishes ?? []).sort((a: any, b: any) => a.display_order - b.display_order),
+    dishes: (cat.dishes ?? []).sort((a: any, b: any) =>
+      (a.sort_order ?? a.display_order ?? 0) - (b.sort_order ?? b.display_order ?? 0)
+    ),
   }))
 
   return { restaurant, table, menu }

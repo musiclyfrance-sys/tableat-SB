@@ -3,7 +3,8 @@ import { useState, useRef, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import Header from '@/components/dashboard/shell/Header'
-import { updateManagerPasswordAction, updateManagerEmailAction } from './actions'
+import { updateManagerPasswordAction, updateManagerEmailAction, updateRestaurantProfileAction } from './actions'
+import { useRestaurant } from '@/hooks/useRestaurant'
 
 type Tab = 'profile' | 'appearance' | 'tables' | 'billing' | 'account'
 
@@ -56,6 +57,7 @@ function SettingsContent() {
   const router = useRouter()
   const initialTab = (searchParams.get('tab') as Tab) || 'profile'
   const [activeTab, setActiveTab] = useState<Tab>(initialTab)
+  const { restaurant } = useRestaurant()
 
   // Profil
   const [restaurantName, setRestaurantName] = useState('Mon Restaurant')
@@ -92,10 +94,13 @@ function SettingsContent() {
   // Pack popup
   const [packPopup, setPackPopup] = useState<string | null>(null)
 
-  // Chargement depuis localStorage
+  // Chargement depuis Supabase (priorité) + localStorage (fallback)
   useEffect(() => {
-    const name = localStorage.getItem('tableat_restaurant_name')
-    if (name) setRestaurantName(name)
+    // Charge depuis Supabase d'abord (priorité)
+    if (restaurant) {
+      if (restaurant.name) setRestaurantName(restaurant.name)
+    }
+    // Complète avec localStorage pour les champs non encore en DB
     const logo = localStorage.getItem('tableat_restaurant_logo')
     if (logo) setLogoUrl(logo)
     const desc = localStorage.getItem('tableat_restaurant_description')
@@ -115,9 +120,18 @@ function SettingsContent() {
       if (bgT === 'color') setBgWelcomeColor(bgV)
       else setBgImageUrl(bgV)
     }
-  }, [])
+  }, [restaurant])
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    // Sauvegarde dans Supabase
+    await updateRestaurantProfileAction({
+      name: restaurantName,
+      description,
+      instagram,
+      facebook,
+      gmbUrl,
+    })
+    // Garde aussi localStorage pour rétrocompatibilité
     localStorage.setItem('tableat_restaurant_name', restaurantName)
     localStorage.setItem('tableat_restaurant_logo', logoUrl || '')
     localStorage.setItem('tableat_restaurant_description', description)

@@ -26,8 +26,9 @@ export async function updateOrderStatusAction(
   // Met à jour le statut de la table en conséquence
   if (order?.table_id) {
     let tableStatus: string | null = null
-    if (newStatus === 'served') tableStatus = 'servi_attente_paiement'
-    if (newStatus === 'paid')   tableStatus = 'libre'
+    if (newStatus === 'preparing') tableStatus = 'commande_en_cours'
+    if (newStatus === 'served')    tableStatus = 'servi_attente_paiement'
+    if (newStatus === 'paid')      tableStatus = 'libre'
 
     if (tableStatus) {
       await admin

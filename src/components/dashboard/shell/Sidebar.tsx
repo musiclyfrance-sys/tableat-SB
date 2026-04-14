@@ -170,7 +170,7 @@ export default function Sidebar({
 
         {/* Vue client */}
         <a
-          href="/menu/table-1"
+          href={restaurant ? `https://${restaurant.slug}.tableat.ma` : '#'}
           target="_blank"
           rel="noopener noreferrer"
           onClick={onClose}

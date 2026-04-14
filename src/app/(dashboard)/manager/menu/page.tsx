@@ -457,7 +457,7 @@ export default function MenuPage() {
   const [showAddSection, setShowAddSection] = useState(false)
 
   const loadMenu = useCallback(async () => {
-    if (!restaurantId) return
+    if (!restaurantId) { setLoadingMenu(false); return }
     setLoadingMenu(true)
     const data = await getMenuDataAction(restaurantId)
     setCategories(data as Category[])
@@ -466,8 +466,9 @@ export default function MenuPage() {
   }, [restaurantId])
 
   useEffect(() => {
-    if (!loadingRest) loadMenu()
-  }, [loadingRest, loadMenu])
+    if (restaurantId) loadMenu()
+    else if (!loadingRest) setLoadingMenu(false)
+  }, [restaurantId, loadingRest, loadMenu])
 
   const toggleCategory = (id: string) =>
     setOpenCats((prev) => prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id])

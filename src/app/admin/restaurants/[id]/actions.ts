@@ -123,3 +123,44 @@ export async function deleteRestaurantAction(id: string) {
   revalidatePath('/admin')
   return { success: true }
 }
+
+// ── 4. Réparer le lien manager → restaurant (pour les vieux comptes) ──────────
+export async function repairManagerLinkAction(restaurantId: string, managerEmail: string) {
+  const admin = createAdminClient() as any
+
+  // Trouve l'auth user par email
+  const { data: { users } } = await admin.auth.admin.listUsers()
+  const authUser = (users ?? []).find((u: any) => u.email === managerEmail)
+  if (!authUser) return { error: `Aucun compte Auth trouvé pour ${managerEmail}` }
+
+  // Met à jour user_metadata et app_metadata dans Auth
+  await admin.auth.admin.updateUserById(authUser.id, {
+    user_metadata: { restaurant_id: restaurantId },
+    app_metadata:  { restaurant_id: restaurantId },
+  })
+
+  // Upsert dans la table users
+  await admin.from('users').upsert({
+    id:            authUser.id,
+    email:         managerEmail,
+    role:          'manager',
+    restaurant_id: restaurantId,
+  }, { onConflict: 'email' })
+
+  // Deuxième essai sans id si le premier a échoué (contrainte FK)
+  const { data: check } = await admin
+    .from('users')
+    .select('restaurant_id')
+    .eq('email', managerEmail)
+    .maybeSingle()
+
+  if (!check) {
+    await admin.from('users').upsert({
+      email:         managerEmail,
+      role:          'manager',
+      restaurant_id: restaurantId,
+    }, { onConflict: 'email' })
+  }
+
+  return { success: true }
+}

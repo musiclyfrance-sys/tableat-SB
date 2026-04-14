@@ -5,7 +5,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-const ADMIN_SUBDOMAIN   = 'admin'
+const ADMIN_SUBDOMAIN    = 'admin'
 const IGNORED_SUBDOMAINS = new Set(['www', 'preprod'])
 
 /** Extrait le sous-domaine depuis le hostname */
@@ -27,7 +27,7 @@ function getSubdomain(hostname: string): string | null {
   return parts[0]
 }
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const hostname  = request.headers.get('host') || ''
   const subdomain = getSubdomain(hostname)
   const pathname  = request.nextUrl.pathname

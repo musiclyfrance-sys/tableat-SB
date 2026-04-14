@@ -32,6 +32,7 @@ type Category = {
   id: string
   name: string
   emoji: string
+  isActive: boolean
   dishes: Dish[]
 }
 
@@ -587,13 +588,10 @@ export default function MenuPage() {
         ...c,
         ...(updates.name !== undefined ? { name: updates.name } : {}),
         ...(updates.emoji !== undefined ? { emoji: updates.emoji } : {}),
+        ...(updates.isActive !== undefined ? { isActive: updates.isActive } : {}),
       }
     }))
     await updateCategoryAction(catId, updates)
-    if (updates.isActive === false) {
-      // Remove from local state if deactivated
-      setCategories((prev) => prev.filter((c) => c.id !== catId))
-    }
   }
 
   const handleAddSection = async (name: string, emoji: string): Promise<{ success?: boolean; error?: string }> => {
@@ -686,7 +684,7 @@ export default function MenuPage() {
             {categories.map((cat) => {
               const isOpen = openCats.includes(cat.id)
               return (
-                <div key={cat.id} className="bg-white rounded-2xl border border-[#F7F8FA] overflow-hidden">
+                <div key={cat.id} className={cn('bg-white rounded-2xl border border-[#F7F8FA] overflow-hidden transition-all', !cat.isActive && 'opacity-60')}>
                   <div className="flex items-center px-4 md:px-6 py-4 hover:bg-[#F7F8FA]/50 transition-colors">
                     <button
                       onClick={() => toggleCategory(cat.id)}
@@ -731,19 +729,14 @@ export default function MenuPage() {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
                       </button>
-                      {/* Deactivate / Hide */}
+                      {/* Toggle actif/inactif */}
                       <button
-                        onClick={() => {
-                          if (window.confirm(`Désactiver la section "${cat.name}" ? Elle sera masquée du menu client.`)) {
-                            handleUpdateCategory(cat.id, { isActive: false })
-                          }
-                        }}
-                        className="w-7 h-7 rounded-lg hover:bg-amber-50 flex items-center justify-center text-[#99A1AF] hover:text-amber-600 transition-colors"
-                        title="Désactiver la section"
+                        type="button"
+                        onClick={() => handleUpdateCategory(cat.id, { isActive: !cat.isActive })}
+                        className={cn('relative w-10 h-6 rounded-full transition-all duration-200 flex-shrink-0', cat.isActive ? 'bg-green-400' : 'bg-[#99A1AF]/30')}
+                        title={cat.isActive ? 'Section visible (cliquer pour masquer)' : 'Section masquée (cliquer pour activer)'}
                       >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                        </svg>
+                        <span className={cn('absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-200', cat.isActive ? 'left-5' : 'left-1')} />
                       </button>
                       {/* Delete */}
                       <button
@@ -785,7 +778,7 @@ export default function MenuPage() {
                           className={cn(
                             'flex items-center gap-3 md:gap-4 px-4 md:px-6 py-4 transition-colors',
                             di < cat.dishes.length - 1 && 'border-b border-[#F7F8FA]',
-                            !dish.available && 'opacity-50'
+                            (!dish.available || !cat.isActive) && 'opacity-50'
                           )}
                         >
                           {/* Toggle disponibilité */}

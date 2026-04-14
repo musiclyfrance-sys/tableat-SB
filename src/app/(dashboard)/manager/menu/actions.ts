@@ -21,7 +21,6 @@ export async function getMenuDataAction(restaurantId: string) {
       dishes(id, name_fr, description_fr, price, is_available, is_new, is_vegetarian, is_spicy, image_url, display_order)
     `)
     .eq('restaurant_id', restaurantId)
-    .eq('is_active', true)
     .order('display_order', { ascending: true })
 
   if (error) {
@@ -33,6 +32,7 @@ export async function getMenuDataAction(restaurantId: string) {
     id: cat.id,
     name: cat.name_fr ?? '',
     emoji: cat.emoji ?? '🍽️',
+    isActive: cat.is_active ?? true,
     dishes: ((cat.dishes ?? []) as any[])
       .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
       .map((d: any) => ({

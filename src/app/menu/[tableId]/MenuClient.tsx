@@ -10,9 +10,10 @@ import PaymentView from '@/components/menu/PaymentView'
 import ConfirmationView from '@/components/menu/ConfirmationView'
 import { createClient } from '@/lib/supabase/client'
 import {
-  createSession, createOrder, getTableOrders, createServerCall,
+  createSession, getTableOrders,
   type OrderWithItems, type Restaurant as RestaurantType,
 } from '@/lib/supabase/queries'
+import { createOrderAction, createServerCallAction } from '@/app/menu/actions'
 
 type Step = 'welcome' | 'identify' | 'menu' | 'payment' | 'confirmation'
 
@@ -183,7 +184,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   const handleConfirmOrder = useCallback(async () => {
     if (!sessionId || cart.length === 0) return
     try {
-      await createOrder({
+      await createOrderAction({
         restaurantId,
         sessionId,
         tableId,
@@ -217,7 +218,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   const handleCallServer = useCallback(async (reason: 'call' | 'payment_cash' = 'call') => {
     if (!sessionId) return
     try {
-      await createServerCall({ restaurantId, sessionId, tableId, reason, guestName: customerName })
+      await createServerCallAction({ restaurantId, sessionId, tableId, reason, guestName: customerName })
     } catch (err) {
       console.error('Erreur appel serveur:', err)
     }

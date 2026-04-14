@@ -41,7 +41,7 @@ export default function NewRestaurantPage() {
     setLoading(true)
 
     try {
-      const res = await fetch('/api/admin/create-restaurant', {
+      const res = await fetch('https://tableat.ma/api/admin/create-restaurant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),

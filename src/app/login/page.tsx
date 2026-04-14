@@ -3,23 +3,35 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
+import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
-  const router = useRouter()
-  const [email, setEmail] = useState('test@test.com')
-  const [password, setPassword] = useState('yassir123')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const router  = useRouter()
+  const [email,    setEmail]    = useState('')
+  const [password, setPassword] = useState('')
+  const [loading,  setLoading]  = useState(false)
+  const [error,    setError]    = useState('')
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (email === 'test@test.com' && password === 'yassir123') {
-      setLoading(true)
-      await new Promise((r) => setTimeout(r, 800))
+    setLoading(true)
+
+    try {
+      const supabase = createClient()
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
+
+      if (authError) {
+        setError('Email ou mot de passe incorrect.')
+        return
+      }
+
       router.push('/manager')
-    } else {
-      setError('Email ou mot de passe incorrect.')
+      router.refresh()
+    } catch {
+      setError('Une erreur est survenue. Réessayez.')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -39,16 +51,6 @@ export default function LoginPage() {
           <h1 className="text-[#111828] text-2xl font-bold mb-1">Connexion</h1>
           <p className="text-[#99A1AF] text-sm mb-8">Accédez à votre espace restaurant</p>
 
-          {/* Demo badge */}
-          <div className="bg-[#F7F8FA] border border-[#99A1AF]/20 rounded-2xl px-4 py-3 mb-6 flex items-start gap-3">
-            <span className="text-lg flex-shrink-0">🔑</span>
-            <div>
-              <p className="text-xs font-bold text-[#111828] mb-1">Compte de démonstration</p>
-              <p className="text-xs text-[#99A1AF]">Email : <span className="font-mono text-[#111828]">test@test.com</span></p>
-              <p className="text-xs text-[#99A1AF]">Mot de passe : <span className="font-mono text-[#111828]">yassir123</span></p>
-            </div>
-          </div>
-
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
               <label className="block text-sm font-semibold text-[#111828] mb-2">Email</label>
@@ -56,6 +58,7 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="restaurant@email.com"
                 className="w-full px-4 py-3.5 rounded-2xl text-sm text-[#111828] border border-[#99A1AF]/20 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30 focus:border-[#C84B31]/40 bg-white transition-all"
                 required
               />
@@ -66,6 +69,7 @@ export default function LoginPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
                 className="w-full px-4 py-3.5 rounded-2xl text-sm text-[#111828] border border-[#99A1AF]/20 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30 focus:border-[#C84B31]/40 bg-white transition-all"
                 required
               />

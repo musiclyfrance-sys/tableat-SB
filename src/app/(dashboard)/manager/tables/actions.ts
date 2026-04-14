@@ -1,29 +1,39 @@
 'use server'
 
+import { createAdminClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-async function getRestaurantId() {
+async function getRestaurantId(): Promise<string | null> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
+  const admin = createAdminClient() as any
 
-  const { data } = await (supabase as any)
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user?.email) return null
+
+  // Méthode 1 : table users
+  const { data: userRow } = await admin
     .from('users')
     .select('restaurant_id')
-    .eq('email', user.email!)
+    .eq('email', user.email)
     .eq('role', 'manager')
     .maybeSingle()
 
-  return (data as any)?.restaurant_id ?? null
+  if (userRow?.restaurant_id) return userRow.restaurant_id
+
+  // Méthode 2 : user_metadata de l'auth
+  const metaId = user.user_metadata?.restaurant_id
+  if (metaId) return metaId
+
+  return null
 }
 
 export async function createTableAction(name: string) {
-  const supabase = await createClient()
+  const admin = createAdminClient() as any
   const restaurantId = await getRestaurantId()
   if (!restaurantId) return { error: 'Non autorisé.' }
 
-  const { data, error } = await (supabase as any)
+  const { data, error } = await admin
     .from('tables')
     .insert({
       restaurant_id: restaurantId,
@@ -40,11 +50,11 @@ export async function createTableAction(name: string) {
 }
 
 export async function renameTableAction(id: string, name: string) {
-  const supabase = await createClient()
+  const admin = createAdminClient() as any
   const restaurantId = await getRestaurantId()
   if (!restaurantId) return { error: 'Non autorisé.' }
 
-  const { error } = await (supabase as any)
+  const { error } = await admin
     .from('tables')
     .update({ internal_name: name.trim() })
     .eq('id', id)
@@ -56,11 +66,11 @@ export async function renameTableAction(id: string, name: string) {
 }
 
 export async function deleteTableAction(id: string) {
-  const supabase = await createClient()
+  const admin = createAdminClient() as any
   const restaurantId = await getRestaurantId()
   if (!restaurantId) return { error: 'Non autorisé.' }
 
-  const { error } = await (supabase as any)
+  const { error } = await admin
     .from('tables')
     .delete()
     .eq('id', id)

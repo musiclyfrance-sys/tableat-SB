@@ -36,9 +36,9 @@ export default function ManagerPage() {
     .reduce((sum, o) => sum + (o.total_amount ?? 0), 0)
 
   const kpis = [
-    { label: 'CA ce soir',     value: `${totalRevenue.toLocaleString('fr-FR')} MAD`, sub: `${orders.length} commande${orders.length !== 1 ? 's' : ''}` },
+    { label: 'CA Aujourd\'hui', value: `${totalRevenue.toLocaleString('fr-FR')} MAD`, sub: `${orders.length} commande${orders.length !== 1 ? 's' : ''}` },
     { label: 'Tables actives', value: `${statusCounts.en_cours + statusCounts.a_servir + statusCounts.cash} / ${tables.length}`, sub: `${statusCounts.libre} libre${statusCounts.libre !== 1 ? 's' : ''}` },
-    { label: 'En attente',     value: String(pendingCount), sub: 'nouvelle${pendingCount !== 1 ? "s" : ""} commande${pendingCount !== 1 ? "s" : ""}' },
+    { label: 'En attente',     value: String(pendingCount), sub: `${pendingCount} nouvelle${pendingCount !== 1 ? 's' : ''} commande${pendingCount !== 1 ? 's' : ''}` },
     { label: 'Cash à encaisser', value: String(statusCounts.cash), sub: `table${statusCounts.cash !== 1 ? 's' : ''}` },
   ]
 

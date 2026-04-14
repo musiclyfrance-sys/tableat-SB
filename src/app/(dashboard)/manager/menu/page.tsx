@@ -1,7 +1,16 @@
 'use client'
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { cn, formatPrice } from '@/lib/utils'
 import Header from '@/components/dashboard/shell/Header'
+import { useRestaurant } from '@/hooks/useRestaurant'
+import {
+  getMenuDataAction,
+  toggleDishAvailabilityAction,
+  createCategoryAction,
+  createDishAction,
+  deleteDishAction,
+  deleteCategoryAction,
+} from './actions'
 
 type Tag = 'vege' | 'spicy'
 
@@ -22,39 +31,6 @@ type Category = {
   emoji: string
   dishes: Dish[]
 }
-
-const INITIAL_CATEGORIES: Category[] = [
-  {
-    id: 'c1', name: 'Entrées', emoji: '🥗',
-    dishes: [
-      { id: 'd1', name: 'Salade marocaine', description: 'Tomates, concombres, poivrons, olives, huile d\'argan', price: 45, available: true, isNew: false, tags: ['vege'], photoUrl: null },
-      { id: 'd2', name: 'Harira', description: 'Soupe traditionnelle aux lentilles, pois chiches et épices', price: 35, available: true, isNew: false, tags: ['vege', 'spicy'], photoUrl: null },
-      { id: 'd3', name: 'Briouates au fromage', description: 'Feuilletés croustillants fromage frais et herbes', price: 55, available: false, isNew: false, tags: ['vege'], photoUrl: null },
-      { id: 'd4', name: 'Soupe de lentilles', description: 'Lentilles corail, cumin, citron confit', price: 45, available: true, isNew: true, tags: ['vege'], photoUrl: null },
-    ],
-  },
-  {
-    id: 'c2', name: 'Plats principaux', emoji: '🍲',
-    dishes: [
-      { id: 'd5', name: 'Tajine agneau pruneaux', description: 'Agneau braisé lentement, pruneaux, amandes, cannelle', price: 120, available: true, isNew: false, tags: ['spicy'], photoUrl: null },
-      { id: 'd6', name: 'Couscous royal', description: 'Semoule fine, légumes de saison, merguez, poulet et agneau', price: 140, available: true, isNew: false, tags: [], photoUrl: null },
-      { id: 'd7', name: 'Pastilla au poulet', description: 'Feuilleté amandes, pigeons, cannelle et sucre glace', price: 130, available: true, isNew: false, tags: [], photoUrl: null },
-    ],
-  },
-  {
-    id: 'c3', name: 'Boissons', emoji: '🫖',
-    dishes: [
-      { id: 'd11', name: 'Thé à la menthe', description: 'Thé vert, menthe fraîche, sucre cristal', price: 30, available: true, isNew: false, tags: ['vege'], photoUrl: null },
-      { id: 'd12', name: 'Jus d\'orange frais', description: 'Oranges pressées du Souss à la minute', price: 32, available: true, isNew: false, tags: ['vege'], photoUrl: null },
-    ],
-  },
-  {
-    id: 'c4', name: 'Desserts', emoji: '🍮',
-    dishes: [
-      { id: 'd15', name: 'Bastilla sucrée', description: 'Feuilleté amandes, lait caillé, fleur d\'oranger', price: 70, available: true, isNew: false, tags: ['vege'], photoUrl: null },
-    ],
-  },
-]
 
 const MAX_MB = 5
 const MAX_BYTES = MAX_MB * 1024 * 1024
@@ -470,41 +446,97 @@ function DishDrawer({ dish, catId, onSave, onClose }: {
 
 // ── Page principale ────────────────────────────────────────────────────────
 export default function MenuPage() {
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES)
-  const [openCats, setOpenCats] = useState<string[]>(['c1', 'c2', 'c3', 'c4'])
+  const { restaurant, loading: loadingRest } = useRestaurant()
+  const restaurantId = restaurant?.id ?? ''
+
+  const [categories, setCategories] = useState<Category[]>([])
+  const [loadingMenu, setLoadingMenu] = useState(true)
+  const [openCats, setOpenCats] = useState<string[]>([])
   const [editing, setEditing] = useState<{ catId: string; dish: Dish } | null>(null)
   const [showAddDish, setShowAddDish] = useState(false)
   const [showAddSection, setShowAddSection] = useState(false)
 
+  const loadMenu = useCallback(async () => {
+    if (!restaurantId) return
+    setLoadingMenu(true)
+    const data = await getMenuDataAction(restaurantId)
+    setCategories(data as Category[])
+    setOpenCats((data as Category[]).map((c) => c.id))
+    setLoadingMenu(false)
+  }, [restaurantId])
+
+  useEffect(() => {
+    if (!loadingRest) loadMenu()
+  }, [loadingRest, loadMenu])
+
   const toggleCategory = (id: string) =>
     setOpenCats((prev) => prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id])
 
-  const toggleAvailable = (catId: string, dishId: string) =>
+  const toggleAvailable = async (catId: string, dishId: string) => {
+    const cat = categories.find(c => c.id === catId)
+    const dish = cat?.dishes.find(d => d.id === dishId)
+    if (!dish) return
+    const newAvail = !dish.available
     setCategories((prev) => prev.map((c) =>
-      c.id !== catId ? c : { ...c, dishes: c.dishes.map((d) => d.id === dishId ? { ...d, available: !d.available } : d) }
+      c.id !== catId ? c : { ...c, dishes: c.dishes.map((d) => d.id === dishId ? { ...d, available: newAvail } : d) }
     ))
+    await toggleDishAvailabilityAction(dishId, newAvail)
+  }
 
   const saveDish = (catId: string, updated: Dish) =>
     setCategories((prev) => prev.map((c) =>
       c.id !== catId ? c : { ...c, dishes: c.dishes.map((d) => d.id === updated.id ? updated : d) }
     ))
 
-  const addDish = (catId: string, dish: Dish) =>
-    setCategories((prev) => prev.map((c) =>
-      c.id !== catId ? c : { ...c, dishes: [...c.dishes, dish] }
-    ))
+  const handleAddDish = async (catId: string, dish: Dish) => {
+    const result = await createDishAction(catId, {
+      name: dish.name,
+      description: dish.description,
+      price: dish.price,
+      tags: dish.tags,
+      isNew: true,
+    })
+    if (result.success) loadMenu()
+  }
 
-  const addSection = (name: string, emoji: string) => {
-    const newCat: Category = {
-      id: 'c' + Math.random().toString(36).substring(2, 9),
-      name, emoji, dishes: [],
-    }
-    setCategories((prev) => [...prev, newCat])
-    setOpenCats((prev) => [...prev, newCat.id])
+  const handleAddSection = async (name: string, emoji: string) => {
+    const result = await createCategoryAction(name, emoji)
+    if (result.success) loadMenu()
+  }
+
+  const handleDeleteDish = async (catId: string, dishId: string) => {
+    setCategories((prev) => prev.map((c) => c.id !== catId ? c : {
+      ...c, dishes: c.dishes.filter(d => d.id !== dishId)
+    }))
+    await deleteDishAction(dishId)
+  }
+
+  const handleDeleteCategory = async (catId: string) => {
+    setCategories((prev) => prev.filter(c => c.id !== catId))
+    await deleteCategoryAction(catId)
   }
 
   const totalDishes = categories.reduce((s, c) => s + c.dishes.length, 0)
   const activeDishes = categories.reduce((s, c) => s + c.dishes.filter((d) => d.available).length, 0)
+
+  const isLoading = loadingRest || loadingMenu
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col min-h-full">
+        <Header
+          title="Gestion du menu"
+          subtitle="Chargement…"
+        />
+        <div className="flex items-center justify-center flex-1 py-32">
+          <svg className="animate-spin w-6 h-6 text-[#C84B31]" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <>
@@ -598,6 +630,7 @@ export default function MenuPage() {
                             onClick={() => toggleAvailable(cat.id, dish.id)}
                             className={cn('relative w-10 h-6 rounded-full transition-all duration-200 flex-shrink-0',
                               dish.available ? 'bg-green-400' : 'bg-[#99A1AF]/30')}
+                            type="button"
                           >
                             <span className={cn('absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-200',
                               dish.available ? 'left-5' : 'left-1')} />
@@ -654,10 +687,10 @@ export default function MenuPage() {
 
       {/* Modals */}
       {showAddSection && (
-        <AddSectionModal onAdd={addSection} onClose={() => setShowAddSection(false)} />
+        <AddSectionModal onAdd={handleAddSection} onClose={() => setShowAddSection(false)} />
       )}
       {showAddDish && (
-        <AddDishModal categories={categories} onAdd={addDish} onClose={() => setShowAddDish(false)} />
+        <AddDishModal categories={categories} onAdd={handleAddDish} onClose={() => setShowAddDish(false)} />
       )}
       {editing && (
         <DishDrawer dish={editing.dish} catId={editing.catId} onSave={saveDish} onClose={() => setEditing(null)} />

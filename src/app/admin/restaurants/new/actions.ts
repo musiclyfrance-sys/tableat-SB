@@ -38,31 +38,30 @@ export async function createRestaurantAction(form: {
     return { error: dbError.message }
   }
 
-  // 3. Stocke restaurant_id dans user_metadata ET app_metadata (double sécurité)
+  // 3. Stocke TOUT dans les metadata Auth (source de vérité principale — ne rate jamais)
   await admin.auth.admin.updateUserById(authData.user.id, {
-    user_metadata: { restaurant_id: restaurant.id },
-    app_metadata:  { restaurant_id: restaurant.id },
+    user_metadata: { restaurant_id: restaurant.id, password_plain: password },
+    app_metadata:  { restaurant_id: restaurant.id, password_plain: password },
   })
 
-  // 4. Lie dans la table users via UPSERT (pas d'erreur si email existe déjà)
-  // Essai 1 : avec tous les champs
-  const { error: e1 } = await admin.from('users').upsert({
-    id:             authData.user.id,
-    email:          email,
-    role:           'manager',
-    restaurant_id:  restaurant.id,
-    password_plain: password,
-    name:           name,
-  }, { onConflict: 'email' })
+  // 4. Essaie d'insérer dans la table users (plusieurs tentatives du plus complet au plus simple)
+  const baseRow = { email, role: 'manager', restaurant_id: restaurant.id }
 
-  // Essai 2 : sans id ni name (si la table n'a pas ces colonnes)
+  // Tentative 1 : tout inclus
+  const { error: e1 } = await admin.from('users').upsert(
+    { id: authData.user.id, ...baseRow, password_plain: password, name },
+    { onConflict: 'email' }
+  )
   if (e1) {
-    await admin.from('users').upsert({
-      email:          email,
-      role:           'manager',
-      restaurant_id:  restaurant.id,
-      password_plain: password,
-    }, { onConflict: 'email' })
+    // Tentative 2 : sans id (au cas où FK sur auth.users pose problème)
+    const { error: e2 } = await admin.from('users').upsert(
+      { ...baseRow, password_plain: password },
+      { onConflict: 'email' }
+    )
+    if (e2) {
+      // Tentative 3 : colonnes minimales garanties
+      await admin.from('users').upsert(baseRow, { onConflict: 'email' })
+    }
   }
 
   return { success: true, slug: restaurant.slug }

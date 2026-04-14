@@ -4,6 +4,28 @@ import Image from 'next/image'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import RestaurantEditor from './RestaurantEditor'
 
+// Lit restaurant_id depuis toutes les variantes de noms de metadata Supabase
+function getRestaurantIdFromUser(u: any): string | null {
+  return (
+    u?.app_metadata?.restaurant_id ??
+    u?.user_metadata?.restaurant_id ??
+    u?.raw_app_meta_data?.restaurant_id ??
+    u?.raw_user_meta_data?.restaurant_id ??
+    null
+  )
+}
+
+// Lit password_plain depuis toutes les sources possibles
+function getPasswordFromUser(u: any): string | null {
+  return (
+    u?.app_metadata?.password_plain ??
+    u?.user_metadata?.password_plain ??
+    u?.raw_app_meta_data?.password_plain ??
+    u?.raw_user_meta_data?.password_plain ??
+    null
+  )
+}
+
 export default async function RestaurantDetailPage({
   params,
 }: {
@@ -26,33 +48,75 @@ export default async function RestaurantDetailPage({
 
   if (error || !restaurant) notFound()
 
-  // Récupère le manager depuis la table users
-  const { data: managerRow } = await admin
+  // ── Lookup manager : 4 méthodes, de la plus fiable à la moins fiable ────────
+
+  let managerEmail:    string | null = null
+  let managerPassword: string | null = null
+
+  // Méthode 1 : table users → puis getUserById pour avoir les metadata fraîches
+  const { data: userRow } = await admin
     .from('users')
-    .select('email, name, password_plain')
+    .select('id, email, password_plain')
     .eq('restaurant_id', id)
-    .eq('role', 'manager')
     .maybeSingle()
 
-  // Si pas trouvé en DB → cherche dans Supabase Auth par restaurant
-  // (pour les restaurants créés avant la table users)
-  let managerEmail = managerRow?.email ?? null
-  let managerPasswordPlain = managerRow?.password_plain ?? null
+  if (userRow) {
+    managerEmail    = userRow.email ?? null
+    managerPassword = userRow.password_plain ?? null
 
-  if (!managerEmail) {
-    // Cherche dans Auth tous les users et essaie de trouver via user_metadata ou email pattern
-    const { data: { users: authUsers } } = await admin.auth.admin.listUsers()
-    // Si on a 1 seul user autre que le super-admin, c'est probablement lui
-    const nonAdminUsers = authUsers?.filter((u: any) => u.email !== 'sabounjiyassir@gmail.com') ?? []
-    if (nonAdminUsers.length === 1) {
-      managerEmail = nonAdminUsers[0].email
+    // Si l'ID auth est disponible, récupère les metadata fraîches
+    if (userRow.id) {
+      const { data: freshData } = await admin.auth.admin.getUserById(userRow.id)
+      if (freshData?.user) {
+        managerEmail    = freshData.user.email ?? managerEmail
+        managerPassword = getPasswordFromUser(freshData.user) ?? managerPassword
+      }
     }
   }
 
+  // Méthode 2 : listUsers avec perPage=1000 → cherche par restaurant_id dans metadata
+  if (!managerEmail) {
+    const { data: listData } = await admin.auth.admin.listUsers({ perPage: 1000 })
+    const allUsers = listData?.users ?? []
+
+    const match = allUsers.find((u: any) => getRestaurantIdFromUser(u) === id)
+    if (match) {
+      managerEmail    = match.email ?? null
+      managerPassword = getPasswordFromUser(match) ?? managerPassword
+
+      // Récupère les données fraîches pour ce user aussi
+      if (match.id) {
+        const { data: freshData } = await admin.auth.admin.getUserById(match.id)
+        if (freshData?.user) {
+          managerEmail    = freshData.user.email ?? managerEmail
+          managerPassword = getPasswordFromUser(freshData.user) ?? managerPassword
+        }
+      }
+    }
+
+    // Méthode 3 : seul utilisateur non-admin
+    if (!managerEmail) {
+      const nonAdmin = allUsers.filter((u: any) => u.email !== 'sabounjiyassir@gmail.com')
+      if (nonAdmin.length === 1) {
+        managerEmail    = nonAdmin[0].email ?? null
+        managerPassword = getPasswordFromUser(nonAdmin[0]) ?? managerPassword
+
+        if (nonAdmin[0].id) {
+          const { data: freshData } = await admin.auth.admin.getUserById(nonAdmin[0].id)
+          if (freshData?.user) {
+            managerEmail    = freshData.user.email ?? managerEmail
+            managerPassword = getPasswordFromUser(freshData.user) ?? managerPassword
+          }
+        }
+      }
+    }
+  }
+
+  // ── Construit l'objet manager passé au composant client ─────────────────────
   const manager = {
-    email: managerEmail ?? '',
-    name: managerRow?.name ?? '',
-    password_plain: managerPasswordPlain,
+    email:          managerEmail    ?? '',
+    name:           userRow?.name   ?? '',
+    password_plain: managerPassword ?? null,
   }
 
   const PACK_LABELS: Record<number, string> = { 1: 'Essentiel', 2: 'Business', 3: 'Premium' }

@@ -15,16 +15,35 @@ export default async function AdminPage() {
 
   if (!user) redirect('/admin/login')
 
-  // Récupère tous les restaurants + email du manager via le client admin (bypass RLS)
-  const admin = createAdminClient()
+  const admin = createAdminClient() as any
+
+  // Récupère tous les restaurants
   const { data: restaurants, error } = await admin
     .from('restaurants')
     .select('*, users(email, role)')
     .order('created_at', { ascending: false })
 
+  // Récupère tous les users Auth (pour les emails non trouvés en DB)
+  const { data: authListData } = await admin.auth.admin.listUsers({ perPage: 1000 })
+  const authUsers: any[] = authListData?.users ?? []
+
   const list = (restaurants ?? []).map((r: any) => {
+    // 1. Email depuis la table users
     const managerUser = (r.users ?? []).find((u: any) => u.role === 'manager')
-    return { ...r, managerEmail: managerUser?.email ?? null, users: undefined }
+    let email = managerUser?.email ?? null
+
+    // 2. Si pas en DB, cherche dans Auth par metadata
+    if (!email) {
+      const authMatch = authUsers.find((u: any) =>
+        u.app_metadata?.restaurant_id === r.id ||
+        u.user_metadata?.restaurant_id === r.id ||
+        u.raw_app_meta_data?.restaurant_id === r.id ||
+        u.raw_user_meta_data?.restaurant_id === r.id
+      )
+      email = authMatch?.email ?? null
+    }
+
+    return { ...r, managerEmail: email, users: undefined }
   })
 
   // Stats globales

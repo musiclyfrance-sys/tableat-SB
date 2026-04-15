@@ -298,13 +298,14 @@ export async function markItemsPaid(params: {
     .eq('is_paid', false)
 
   if (!remaining || remaining.length === 0) {
+    // Ne PAS forcer status='delivered' — la cuisine gère le statut
+    // On marque juste le paiement comme fait + la méthode + le pourboire
     const { error: orderErr } = await db()
       .from('orders')
       .update({
         payment_status: 'paid',
         payment_method: params.paymentMethod,
         tip_amount: params.tipAmount,
-        status: 'delivered',
         updated_at: new Date().toISOString(),
       })
       .eq('id', params.orderId)

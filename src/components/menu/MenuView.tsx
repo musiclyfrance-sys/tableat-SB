@@ -391,8 +391,8 @@ export default function MenuView({
         </div>
 
         {/* Category tabs — bande rouge distincte */}
-        <div className="-mx-4 px-4 pt-2.5 pb-2.5 mt-2 bg-[#C84B31]">
-          <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1">
+        <div className="-mx-4 px-4 py-3 mt-3 bg-[#C84B31]">
+          <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1 items-center">
             {categories.map((cat) => (
               <button
                 key={cat.id}

@@ -345,7 +345,7 @@ export default function MenuView({
 
       {/* ── Header sticky ── */}
       <div
-        className="bg-[#111828] px-4 pb-4 sticky top-0 z-20 shadow-lg w-full"
+        className="bg-[#111828] px-4 sticky top-0 z-20 shadow-lg w-full"
         style={{ paddingTop: 'max(3rem, env(safe-area-inset-top))' }}
       >
         <div className="flex items-center justify-between mb-4 gap-2">
@@ -391,7 +391,7 @@ export default function MenuView({
         </div>
 
         {/* Category tabs — bande rouge distincte */}
-        <div className="-mx-4 px-4 py-3 mt-3 bg-[#C84B31]">
+        <div className="-mx-4 px-4 py-3 mt-4 bg-[#C84B31]">
           <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1 items-center">
             {categories.map((cat) => (
               <button

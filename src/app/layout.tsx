@@ -21,10 +21,6 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Tableat — Menu & Paiement à table",
   description: "Commandez et payez directement depuis votre table, sans application.",
-  icons: {
-    icon: '/favicon.png',
-    apple: '/favicon.png',
-  },
 };
 
 export default function RootLayout({

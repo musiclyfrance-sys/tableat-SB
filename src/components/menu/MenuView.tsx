@@ -399,7 +399,7 @@ export default function MenuView({
               className={cn(
                 'flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 flex-shrink-0',
                 activeCat === cat.id
-                  ? 'bg-white text-[#111828] shadow-sm'
+                  ? 'bg-[#C84B31] text-white shadow-sm shadow-[#C84B31]/40'
                   : 'bg-white/10 text-[#99A1AF] hover:bg-white/15 border border-white/10'
               )}
             >

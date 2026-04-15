@@ -390,23 +390,25 @@ export default function MenuView({
           </button>
         </div>
 
-        {/* Category tabs */}
-        <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setActiveCat(cat.id)}
-              className={cn(
-                'flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 flex-shrink-0',
-                activeCat === cat.id
-                  ? 'bg-[#C84B31] text-white shadow-sm shadow-[#C84B31]/40'
-                  : 'bg-white/10 text-[#99A1AF] hover:bg-white/15 border border-white/10'
-              )}
-            >
-              <span>{cat.emoji}</span>
-              {cat.name}
-            </button>
-          ))}
+        {/* Category tabs — bande rouge distincte */}
+        <div className="-mx-4 px-4 pt-2.5 pb-2.5 mt-2 bg-[#C84B31]">
+          <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1">
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setActiveCat(cat.id)}
+                className={cn(
+                  'flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 flex-shrink-0',
+                  activeCat === cat.id
+                    ? 'bg-white text-[#C84B31] shadow-sm'
+                    : 'bg-white/20 text-white hover:bg-white/30'
+                )}
+              >
+                <span>{cat.emoji}</span>
+                {cat.name}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

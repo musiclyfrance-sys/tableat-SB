@@ -214,18 +214,34 @@ export async function closeSessionAction(
   // 2. Cuisine encore en train de préparer ?
   const { data: sessionOrders } = await admin
     .from('orders')
-    .select('status')
+    .select('id, status')
     .eq('session_id', sessionId)
 
   const stillPreparing = (sessionOrders ?? []).some(
     (o: any) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status)
   )
 
-  // 3. Libérer la table seulement si tout est servi
-  await admin
-    .from('tables')
-    .update({ status: stillPreparing ? 'commande_en_cours' : 'libre' })
-    .eq('id', tableId)
+  if (stillPreparing) {
+    // ── Même comportement que le cash anticipé ──
+    // markItemsPaid (côté client) a déjà mis payment_status='paid'
+    // → le dashboard filtre payment_status='pending' → commandes disparaissent
+    // → on remet payment_status='pending' temporairement pour que le dashboard
+    //   continue à voir les commandes pendant que la cuisine prépare
+    // → updateOrderStatusAction les marquera 'paid' quand tout est livré
+    const ids = (sessionOrders ?? [])
+      .filter((o: any) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status))
+      .map((o: any) => o.id)
+    if (ids.length > 0) {
+      await admin
+        .from('orders')
+        .update({ payment_status: 'pending' })
+        .in('id', ids)
+    }
+    await admin.from('tables').update({ status: 'commande_en_cours' }).eq('id', tableId)
+  } else {
+    // Cuisine a terminé → libérer la table normalement
+    await admin.from('tables').update({ status: 'libre' }).eq('id', tableId)
+  }
 
   return { success: true }
 }

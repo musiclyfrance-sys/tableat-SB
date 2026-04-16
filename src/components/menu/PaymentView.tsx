@@ -19,7 +19,9 @@ interface Props {
   tableId: string
   restaurantId: string
   onBack: () => void
-  onConfirm: () => void
+  // allServed=true → tous les plats déjà à table → confirmation directe
+  // allServed=false → paiement anticipé → TrackingView d'abord
+  onConfirm: (allServed?: boolean) => void
 }
 
 export default function PaymentView({
@@ -114,7 +116,15 @@ export default function PaymentView({
         .eq('id', sessionId)
         .maybeSingle()
       if (data?.status === 'closed') {
-        onConfirm() // → TrackingView ou ConfirmationView
+        // Vérifier si TOUS les plats de cette session sont déjà livrés
+        // pour décider si on va au tracking ou directement à la confirmation
+        const { data: ordersData } = await (sb as any)
+          .from('orders')
+          .select('status')
+          .eq('session_id', sessionId)
+        const allServed = (ordersData ?? []).length > 0 &&
+          (ordersData ?? []).every((o: any) => o.status === 'delivered')
+        onConfirm(allServed)
       }
     }
 
@@ -195,7 +205,9 @@ export default function PaymentView({
         }
         // Fermer la session + libérer la table (action admin côté serveur)
         await closeSessionAction(sessionId, tableId)
-        onConfirm()
+        // Tous les plats livrés → pas besoin de TrackingView
+        const allServed = orders.every((o) => (o as any).status === 'delivered')
+        onConfirm(allServed)
       }
     } catch (err) {
       console.error('Erreur paiement:', err)

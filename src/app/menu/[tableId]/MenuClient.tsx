@@ -296,25 +296,37 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   }, [sessionId, cart, restaurantId, tableId])
 
   // ── Paiement confirmé ──────────────────────────────────────────────────────
-  const handlePaymentConfirmed = useCallback(async () => {
+  // allServed=true  → tous les plats sont déjà à table → confirmation directe
+  // allServed=false → paiement anticipé, cuisine encore en train de préparer
+  const handlePaymentConfirmed = useCallback(async (allServed = false) => {
     clearLocal()
     setSessionId(null)
 
-    // Vérifier si la cuisine prépare encore (paiement cash anticipé)
-    // getTableOrdersForTracking ignore le filtre session.status='active'
+    // Paiement post-service : tous les plats déjà livrés → confirmation immédiate
+    if (allServed) {
+      setStep('confirmation')
+      return
+    }
+
+    // Paiement anticipé : vérifier si cuisine encore en prépa
+    // On filtre UNIQUEMENT les commandes récentes (10 min) pour éviter que
+    // de vieilles sessions de test non clôturées déclenchent un faux tracking.
     try {
+      const since10min = new Date(Date.now() - 10 * 60 * 1000).toISOString()
       const orders = await getTableOrdersForTracking(tableId)
-      const stillPreparing = orders.some(
+      const activeOrders = orders.filter(
+        (o: any) => new Date((o as any).created_at) >= new Date(since10min)
+      )
+      const stillPreparing = activeOrders.some(
         (o: any) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status)
       )
       if (stillPreparing) {
-        setTrackingOrders(orders)
+        setTrackingOrders(activeOrders)
         setStep('tracking')
         return
       }
     } catch {}
 
-    // Cuisine a déjà terminé → confirmation classique
     setStep('confirmation')
   }, [clearLocal, tableId])
 

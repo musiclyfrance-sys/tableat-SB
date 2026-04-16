@@ -88,24 +88,26 @@ export async function updateOrderStatusAction(
 }
 
 /**
- * Confirme l'encaissement cash (depuis dashboard serveur ou manager) :
+ * Confirme l'encaissement cash (depuis dashboard serveur ou manager).
+ *
+ * ⚠️ NIVEAU TABLE (pas session) : si 2 personnes sont à la même table et qu'une
+ * paie pour les deux, TOUTES les commandes impayées de la table sont confirmées.
  *
  * Cas A — cuisine a déjà terminé (tous statuts delivered/ready) :
- *   → comportement classique : payment_status='paid', table='libre', session fermée
+ *   → payment_status='paid', table='libre', TOUTES les sessions de la table fermées
  *
  * Cas B — cuisine prépare encore (pending/preparing) :
- *   → on ferme la session pour que le client voie "Paiement confirmé"
- *   → on marque payment_method='cash' pour signaler que l'argent est encaissé
- *   → on NE libère PAS la table et on NE marque PAS payment_status='paid'
- *   → quand la cuisine livre le dernier plat (updateOrderStatusAction 'delivered'),
- *      elle détecte session fermée + payment_status pending → finalise le paiement
+ *   → payment_method='cash' sur toutes les commandes de la table
+ *   → TOUTES les sessions de la table fermées → chaque client voit "Paiement confirmé"
+ *   → table reste occupée pour la cuisine
+ *   → updateOrderStatusAction('delivered') finalise quand le dernier plat est livré
  */
 export async function confirmCashPaymentAction(
   orderId: string
 ): Promise<{ success?: boolean; error?: string }> {
   const admin = createAdminClient() as any
 
-  // Récupère les infos de la commande
+  // 1. Infos de la commande (on a besoin du table_id uniquement)
   const { data: order, error: orderErr } = await admin
     .from('orders')
     .select('table_id, session_id, restaurant_id')
@@ -114,35 +116,38 @@ export async function confirmCashPaymentAction(
 
   if (orderErr || !order) return { error: orderErr?.message ?? 'Commande introuvable' }
 
-  // Toutes les commandes de cette session (avec leur statut)
-  const { data: sessionOrders } = await admin
+  // 2. TOUTES les commandes impayées de la TABLE (pas juste la session)
+  //    → si 2 personnes à table, les 2 sont couvertes par un seul encaissement
+  const { data: tableOrders } = await admin
     .from('orders')
-    .select('id, status')
-    .eq('session_id', order.session_id)
+    .select('id, status, payment_status')
+    .eq('table_id', order.table_id)
+    .eq('payment_status', 'pending')
 
-  const orderIds: string[] = (sessionOrders ?? []).map((o: any) => o.id)
+  const orderIds: string[] = (tableOrders ?? []).map((o: any) => o.id)
 
-  // Cuisine encore en train de préparer ?
-  const stillPreparing = (sessionOrders ?? []).some(
+  // 3. Cuisine encore en train de préparer ?
+  const stillPreparing = (tableOrders ?? []).some(
     (o: any) => ['pending', 'confirmed', 'preparing'].includes(o.status)
   )
 
   if (stillPreparing) {
     // ── Cas B : paiement encaissé avant que la cuisine ait terminé ──
-    // Marquer payment_method='cash' pour que updateOrderStatusAction sache
-    // que l'argent est déjà là quand elle livrera
-    await admin
-      .from('orders')
-      .update({ payment_method: 'cash', updated_at: new Date().toISOString() })
-      .eq('session_id', order.session_id)
-
-    // Fermer la session → client voit "Paiement confirmé"
-    if (order.session_id) {
+    // Marquer toutes les commandes de la table : payment_method='cash'
+    if (orderIds.length > 0) {
       await admin
-        .from('sessions')
-        .update({ status: 'closed', closed_at: new Date().toISOString() })
-        .eq('id', order.session_id)
+        .from('orders')
+        .update({ payment_method: 'cash', updated_at: new Date().toISOString() })
+        .in('id', orderIds)
     }
+
+    // Fermer TOUTES les sessions actives de la table
+    // → chaque client (même si 2 personnes) voit "Paiement confirmé"
+    await admin
+      .from('sessions')
+      .update({ status: 'closed', closed_at: new Date().toISOString() })
+      .eq('table_id', order.table_id)
+      .eq('status', 'active')
 
     // Garder la table active pour que la cuisine continue à travailler
     if (order.table_id) {
@@ -162,7 +167,7 @@ export async function confirmCashPaymentAction(
       .in('order_id', orderIds)
   }
 
-  // 2. Marquer toutes les commandes de la session comme payées
+  // 2. Marquer toutes les commandes impayées de la table comme payées
   const { error: payErr } = await admin
     .from('orders')
     .update({
@@ -170,8 +175,7 @@ export async function confirmCashPaymentAction(
       payment_method: 'cash',
       updated_at: new Date().toISOString(),
     })
-    .eq('session_id', order.session_id)
-    .eq('payment_status', 'pending')
+    .in('id', orderIds)
 
   if (payErr) return { error: payErr.message }
 
@@ -180,13 +184,13 @@ export async function confirmCashPaymentAction(
     await admin.from('tables').update({ status: 'libre' }).eq('id', order.table_id)
   }
 
-  // 4. Fermer la session → le client Realtime détecte le changement et affiche "Paiement confirmé"
-  if (order.session_id) {
-    await admin
-      .from('sessions')
-      .update({ status: 'closed', closed_at: new Date().toISOString() })
-      .eq('id', order.session_id)
-  }
+  // 4. Fermer TOUTES les sessions actives de la table
+  // → tous les clients présents voient "Paiement confirmé" en temps réel
+  await admin
+    .from('sessions')
+    .update({ status: 'closed', closed_at: new Date().toISOString() })
+    .eq('table_id', order.table_id)
+    .eq('status', 'active')
 
   return { success: true }
 }

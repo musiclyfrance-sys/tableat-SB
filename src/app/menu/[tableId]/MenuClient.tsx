@@ -20,11 +20,15 @@ type Step = 'welcome' | 'identify' | 'menu' | 'payment' | 'confirmation' | 'trac
 // ── Overlay animé "Commande envoyée" ─────────────────────────────────────────
 function OrderSentOverlay({ lang, onDone }: { lang: Lang; onDone: () => void }) {
   const [visible, setVisible] = useState(false)
+  // Ref vers onDone : évite que le polling (qui re-render le parent toutes les
+  // 2s) ne relance les timers en boucle et bloque l'overlay.
+  const onDoneRef = useRef(onDone)
+  onDoneRef.current = onDone
   useEffect(() => {
     const t1 = setTimeout(() => setVisible(true), 50)
-    const t2 = setTimeout(() => { setVisible(false); setTimeout(onDone, 350) }, 2600)
+    const t2 = setTimeout(() => { setVisible(false); setTimeout(() => onDoneRef.current(), 350) }, 2600)
     return () => { clearTimeout(t1); clearTimeout(t2) }
-  }, [onDone])
+  }, [])
   return (
     <div className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#111828]/92 backdrop-blur-sm transition-opacity duration-350 ${visible ? 'opacity-100' : 'opacity-0'}`}>
       <div className={`flex flex-col items-center gap-4 transition-all duration-500 ${visible ? 'scale-100 translate-y-0' : 'scale-75 translate-y-10'}`}>

@@ -8,7 +8,7 @@ import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
 import { confirmCashPaymentAction, updateOrderStatusAction, rejectOrderAction } from '@/app/(dashboard)/order-actions'
 import { createBrowserClient } from '@supabase/ssr'
 
-type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'paid'
+type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'paid' | 'unpaid'
 
 type Customer = {
   name: string
@@ -103,8 +103,12 @@ export default function CommandesPage() {
         const items = (o.order_items ?? []).map((i: any) => ({
           name: i.dish_name ?? '—', qty: i.quantity, customer: guestName ?? '',
         }))
+        // Write-off : payment_status='paid' mais payment_method=null
+        // → table libérée manuellement avec addition impayée
+        const isWriteOff = o.payment_status === 'paid' && o.payment_method == null
         return {
-          id: o.id, table: o.tables?.internal_name ?? '—', status: 'paid' as OrderStatus,
+          id: o.id, table: o.tables?.internal_name ?? '—',
+          status: (isWriteOff ? 'unpaid' : 'paid') as OrderStatus,
           paymentMethod: o.payment_method, total: o.total_amount ?? 0,
           createdAt: new Date(o.created_at),
           customers: guestName ? [{ name: guestName, email: guestEmail }] : [],
@@ -133,7 +137,9 @@ export default function CommandesPage() {
       : activeOrders.filter((o) => o.status === filter)
 
   const historyFiltered = historyOrders
-  const historyTotal    = historyFiltered.reduce((s, o) => s + o.total, 0)
+  // Revenue réel : on exclut les write-offs (non-payés) du total encaissé
+  const historyTotal    = historyFiltered.filter((o) => o.status !== 'unpaid').reduce((s, o) => s + o.total, 0)
+  const historyUnpaid   = historyFiltered.filter((o) => o.status === 'unpaid').reduce((s, o) => s + o.total, 0)
 
   return (
     <div className="flex flex-col min-h-full">
@@ -253,6 +259,14 @@ export default function CommandesPage() {
                     <span className="text-sm font-black text-[#111828]">{formatPrice(historyTotal)}</span>
                     <span className="text-xs text-[#99A1AF]">encaissés</span>
                   </div>
+                  {historyUnpaid > 0 && (
+                    <div className="bg-red-50 rounded-xl border border-red-200 px-4 py-3 flex items-center gap-3">
+                      <span className="text-xs text-red-600 font-semibold">💸 Pertes</span>
+                      <span className="w-px h-4 bg-red-200" />
+                      <span className="text-sm font-black text-red-700">{formatPrice(historyUnpaid)}</span>
+                      <span className="text-xs text-red-500">non payés</span>
+                    </div>
+                  )}
                   <p className="text-xs text-[#99A1AF]">
                     Du plus ancien au plus récent · {new Date(historyDate + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                   </p>
@@ -379,6 +393,14 @@ function OrderList({
                       <span className="text-sm">{order.paymentMethod === 'card' ? '💳' : '💵'}</span>
                       <span className="text-xs font-semibold text-[#111828]">
                         {order.paymentMethod === 'card' ? 'Carte bancaire' : 'Cash'}
+                      </span>
+                    </div>
+                  )}
+                  {order.status === 'unpaid' && (
+                    <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                      <span className="text-sm">💸</span>
+                      <span className="text-xs font-semibold text-red-700">
+                        Addition non réglée — table libérée manuellement
                       </span>
                     </div>
                   )}

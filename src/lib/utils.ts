@@ -33,4 +33,6 @@ export const ORDER_STATUS = {
   // Legacy aliases kept for any existing data that might use old statuses
   served:    { label: 'Servie',          color: 'text-[#99A1AF]',   bg: 'bg-[#F7F8FA]' },
   paid:      { label: 'Payée',           color: 'text-[#99A1AF]',   bg: 'bg-[#F7F8FA]' },
+  // Write-off : table libérée manuellement avec addition impayée
+  unpaid:    { label: '💸 Non payé',     color: 'text-red-600',     bg: 'bg-red-50 border border-red-200' },
 } as const

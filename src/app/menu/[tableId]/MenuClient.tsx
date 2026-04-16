@@ -148,8 +148,35 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   useEffect(() => {
     getTableOrders(tableId).then((orders) => {
       setHasUnpaidOrders(orders.length > 0)
+      // Populer confirmedOrders dès le chargement — évite que le bouton "Payer"
+      // disparaisse si realtime rate un event (ex : passage pending → confirmed)
+      setConfirmedOrders(orders)
     }).catch(() => {})
   }, [tableId])
+
+  // ── Refetch périodique de sécurité (au cas où realtime rate un event) ──────
+  // Supabase Realtime rate parfois les events UPDATE/DELETE quand un filtre
+  // est posé → on refait un fetch toutes les 2s sur les steps critiques.
+  useEffect(() => {
+    if (step !== 'menu' && step !== 'tracking') return
+    const interval = setInterval(() => {
+      if (step === 'tracking') {
+        getTableOrdersForTracking(tableId).then((orders) => {
+          setTrackingOrders(orders)
+          // Tous livrés → passer à la confirmation
+          if (orders.length > 0 && orders.every((o: any) => o.status === 'delivered')) {
+            setStep('confirmation')
+          }
+        }).catch(() => {})
+      } else {
+        getTableOrders(tableId).then((orders) => {
+          setHasUnpaidOrders(orders.length > 0)
+          setConfirmedOrders(orders)
+        }).catch(() => {})
+      }
+    }, 2000)
+    return () => clearInterval(interval)
+  }, [step, tableId])
 
   // ── Realtime : écouter les commandes de la table ───────────────────────────
   const realtimeRef = useRef<any>(null)
@@ -160,11 +187,13 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
     const sb = createClient()
     const channel = sb
       .channel(`table-orders-${tableId}`)
+      // Pas de filtre sur table_id : les events DELETE/UPDATE de Supabase
+      // Realtime rateint avec un filtre (sauf si REPLICA IDENTITY FULL).
+      // On filtre côté client via getTableOrders().
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
         table: 'orders',
-        filter: `table_id=eq.${tableId}`,
       }, () => {
         if (stepRef.current === 'tracking') {
           // Tracking post-paiement : session fermée, on interroge sans filtre session
@@ -191,6 +220,20 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
           getTableOrders(tableId).then((orders) => {
             setConfirmedOrders(orders)
             setHasUnpaidOrders(orders.some((o) => o.order_items.some((i: any) => !i.is_paid)))
+          })
+        }
+      })
+      // Écoute les changements de sessions (table libérée manuellement, etc.)
+      // Pas de filtre : Supabase Realtime rate les UPDATE avec filtre.
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'sessions',
+      }, () => {
+        if (stepRef.current !== 'tracking') {
+          getTableOrders(tableId).then((orders) => {
+            setHasUnpaidOrders(orders.length > 0)
+            setConfirmedOrders(orders)
           })
         }
       })

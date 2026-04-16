@@ -102,6 +102,42 @@ export default function PaymentView({
     })
   }
 
+  // ── Listener : session fermée EXTÉRIEUREMENT (manager libère table ou cash confirmé) ──
+  // S'applique quand le client N'A PAS initié le paiement cash (cashWaiting=false).
+  // Ex : l'ami à côté paie pour tout le monde → session se ferme → on redirige.
+  useEffect(() => {
+    if (cashWaiting || !sessionId) return   // cashWaiting a déjà son propre listener
+    const sb = createClient()
+
+    const checkSessionClosed = async () => {
+      const { data } = await (sb as any)
+        .from('sessions')
+        .select('status')
+        .eq('id', sessionId)
+        .maybeSingle()
+      if (data?.status === 'closed') {
+        const { data: ordersData } = await (sb as any)
+          .from('orders')
+          .select('status')
+          .eq('session_id', sessionId)
+        const allServed =
+          (ordersData ?? []).length > 0 &&
+          (ordersData ?? []).every((o: any) => o.status === 'delivered')
+        onConfirm(allServed)
+      }
+    }
+
+    checkSessionClosed()
+
+    const channel = sb
+      .channel(`session-ext-${sessionId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, checkSessionClosed)
+      .subscribe()
+
+    const interval = setInterval(checkSessionClosed, 2000)
+    return () => { sb.removeChannel(channel); clearInterval(interval) }
+  }, [cashWaiting, sessionId, onConfirm])
+
   // ── Listener : quand la session est fermée par le manager (cash confirmé) ───
   // Supabase Realtime rate les UPDATE avec filtre → on enlève le filtre
   // + polling toutes les 2s pour être sûr d'attraper la fermeture de session.
@@ -214,6 +250,53 @@ export default function PaymentView({
     } finally {
       setLoading(false)
     }
+  }
+
+  // ── Écran "Addition réglée !" — quelqu'un d'autre a tout payé ──────────────
+  // Visible quand le client ouvre le PaymentView et que tous les items
+  // sont déjà is_paid=true (payé par carte par un compagnon de table).
+  if (!cashWaiting && orders.length > 0 && allUnpaidItems.length === 0) {
+    const payerName = allPaidItems.find((i: any) => i.paid_by)?.paid_by ?? null
+    return (
+      <div className="min-h-screen bg-[#111828] flex flex-col items-center justify-center px-6">
+        <div className="flex flex-col items-center gap-5 text-center">
+          <div className="relative w-24 h-24">
+            <div className="w-24 h-24 bg-green-500/20 rounded-full animate-ping absolute inset-0" />
+            <div className="w-24 h-24 bg-green-500 rounded-full flex items-center justify-center relative shadow-xl shadow-green-500/30">
+              <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+          </div>
+
+          <div>
+            <h2 className="text-white text-2xl font-bold mb-2">
+              {label('Addition réglée ! 🎉', 'تم دفع الحساب ! 🎉', 'Bill settled! 🎉')}
+            </h2>
+            <p className="text-white/60 text-sm leading-relaxed max-w-xs">
+              {payerName
+                ? label(
+                    `${payerName} a payé pour tout le monde. Merci ! 🙏`,
+                    `${payerName} دفع للجميع. شكراً ! 🙏`,
+                    `${payerName} paid for everyone. Thank you! 🙏`
+                  )
+                : label(
+                    "L'addition a été réglée. Bon appétit !",
+                    'تم تسديد الحساب. شهية طيبة!',
+                    'The bill has been settled. Enjoy your meal!'
+                  )}
+            </p>
+          </div>
+
+          <button
+            onClick={onBack}
+            className="mt-4 px-8 py-3.5 bg-white/10 text-white rounded-2xl font-semibold active:scale-[0.98] transition-transform"
+          >
+            {label('Retour au menu', 'العودة للقائمة', 'Back to menu')}
+          </button>
+        </div>
+      </div>
+    )
   }
 
   // ── Écran "Le serveur arrive" (après paiement cash validé) ──────────────────

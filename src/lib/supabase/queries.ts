@@ -277,7 +277,18 @@ export async function updateOrderStatus(orderId: string, status: Order['status']
   if (error) throw error
 }
 
-/** Marquer des items comme payés + clore la commande si tout est payé */
+/** Marquer des items comme payés + clore la commande si tout est payé
+ *
+ *  ⚠️ RÈGLE CRITIQUE : on ne met payment_status='paid' QUE si la commande est
+ *  déjà 'delivered'. Sinon la cuisine filtre par payment_status='pending' et
+ *  PERD de vue la commande → plats jamais préparés / livrés.
+ *
+ *  Quand la commande n'est pas encore livrée :
+ *  - is_paid=true sur les items (paiement mémorisé)
+ *  - payment_method + tip_amount stockés sur l'order
+ *  - payment_status reste 'pending' → cuisine continue à voir la commande
+ *  - updateOrderStatusAction('delivered') finalisera payment_status='paid'
+ */
 export async function markItemsPaid(params: {
   itemIds: string[]
   paidBy: string
@@ -298,18 +309,42 @@ export async function markItemsPaid(params: {
     .eq('is_paid', false)
 
   if (!remaining || remaining.length === 0) {
-    // Ne PAS forcer status='delivered' — la cuisine gère le statut
-    // On marque juste le paiement comme fait + la méthode + le pourboire
-    const { error: orderErr } = await db()
+    // Tous les items de cette commande sont payés.
+    // On vérifie si la cuisine a déjà livré avant de mettre payment_status='paid'.
+    const { data: orderRow } = await db()
       .from('orders')
-      .update({
-        payment_status: 'paid',
-        payment_method: params.paymentMethod,
-        tip_amount: params.tipAmount,
-        updated_at: new Date().toISOString(),
-      })
+      .select('status')
       .eq('id', params.orderId)
-    if (orderErr) throw orderErr
+      .maybeSingle()
+
+    const isDelivered = orderRow?.status === 'delivered'
+
+    if (isDelivered) {
+      // Cuisine terminée → on peut mettre payment_status='paid' en toute sécurité
+      const { error: orderErr } = await db()
+        .from('orders')
+        .update({
+          payment_status: 'paid',
+          payment_method: params.paymentMethod,
+          tip_amount: params.tipAmount,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', params.orderId)
+      if (orderErr) throw orderErr
+    } else {
+      // Cuisine encore en cours → garder payment_status='pending' pour que la
+      // cuisine continue à voir la commande. On stocke juste la méthode et le tip.
+      // updateOrderStatusAction finalisera payment_status quand la livraison est faite.
+      const { error: orderErr } = await db()
+        .from('orders')
+        .update({
+          payment_method: params.paymentMethod,
+          tip_amount: params.tipAmount,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', params.orderId)
+      if (orderErr) throw orderErr
+    }
   }
 }
 

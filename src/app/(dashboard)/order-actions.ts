@@ -45,6 +45,63 @@ export async function updateOrderStatusAction(
       await admin.from('tables').update({ status: tableStatus }).eq('id', order.table_id)
     }
 
+    // ── Paiement carte anticipé : items pré-payés, session encore active ────────
+    // markItemsPaid garde payment_status='pending' si la commande n'est pas encore
+    // livrée (pour que la cuisine continue à la voir). Quand la cuisine marque
+    // 'delivered', on finalise ici payment_status='paid' et on libère la table
+    // si tout est réglé.
+    if (newStatus === 'delivered') {
+      const { data: items } = await admin
+        .from('order_items')
+        .select('is_paid')
+        .eq('order_id', orderId)
+
+      const allItemsPaid =
+        (items ?? []).length > 0 &&
+        (items ?? []).every((i: any) => i.is_paid === true)
+
+      if (allItemsPaid) {
+        // Finaliser payment_status si nécessaire
+        const { data: curOrder } = await admin
+          .from('orders')
+          .select('payment_status')
+          .eq('id', orderId)
+          .maybeSingle()
+
+        if (curOrder?.payment_status === 'pending') {
+          await admin
+            .from('orders')
+            .update({ payment_status: 'paid', updated_at: new Date().toISOString() })
+            .eq('id', orderId)
+        }
+
+        // Vérifier si TOUTES les commandes de la table sont maintenant livrées+payées
+        const { data: tableOrders } = await admin
+          .from('orders')
+          .select('id, status, payment_status')
+          .eq('table_id', order.table_id)
+          .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
+
+        const allSettled =
+          (tableOrders ?? []).length > 0 &&
+          (tableOrders ?? []).every(
+            (o: any) =>
+              o.id === orderId
+                ? true // cette commande vient d'être livrée+payée
+                : o.status === 'delivered' && o.payment_status === 'paid'
+          )
+
+        if (allSettled) {
+          await admin.from('tables').update({ status: 'libre' }).eq('id', order.table_id)
+          await admin
+            .from('sessions')
+            .update({ status: 'closed', closed_at: new Date().toISOString() })
+            .eq('table_id', order.table_id)
+            .eq('status', 'active')
+        }
+      }
+    }
+
     // ── Paiement anticipé (cash OU carte) : session déjà fermée, cuisine finit de préparer ──
     // → quand le dernier plat est livré, libérer la table
     if (newStatus === 'delivered' && order.session_id) {

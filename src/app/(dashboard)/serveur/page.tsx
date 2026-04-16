@@ -87,19 +87,23 @@ export default function ServeurPage() {
   }
 
   // 3. Cash à encaisser — depuis server_calls
+  // On prend TOUTES les commandes de la table (pas juste la première) :
+  // si 2 personnes commandent, les 2 plats doivent apparaître dans l'alerte.
   for (const sc of serverCalls) {
     if (sc.reason === 'payment_cash') {
-      const order = orders.find((o) => o.table_id === sc.table_id && o.payment_status === 'pending')
-      const dishes = order?.items.map((i) => `×${i.quantity} ${i.dish_name}`) ?? []
+      const tableOrders = orders.filter((o) => o.table_id === sc.table_id && o.payment_status === 'pending')
+      const allDishes   = tableOrders.flatMap((o) => o.items.map((i) => `×${i.quantity} ${i.dish_name}`))
+      const totalAmount = tableOrders.reduce((s, o) => s + o.total_amount, 0)
+      const firstId     = tableOrders[0]?.id ?? ''
       alerts.push({
         key:          `sc-cash-${sc.id}`,
         type:         'cash',
         table:        sc.table_name,
-        orderId:      order?.id ?? '',
+        orderId:      firstId,
         serverCallId: sc.id,
-        message:      order ? `Addition : ${formatPrice(order.total_amount)}` : 'Addition en attente',
+        message:      tableOrders.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
         createdAt:    sc.created_at,
-        dishes,
+        dishes:       allDishes,
       })
     }
   }
@@ -111,16 +115,18 @@ export default function ServeurPage() {
         (sc) => sc.reason === 'payment_cash' && sc.table_id === table.id
       )
       if (!alreadyCovered) {
-        const order = orders.find((o) => o.table_id === table.id && o.payment_status === 'pending')
-        const dishes = order?.items.map((i) => `×${i.quantity} ${i.dish_name}`) ?? []
+        const tableOrders = orders.filter((o) => o.table_id === table.id && o.payment_status === 'pending')
+        const allDishes   = tableOrders.flatMap((o) => o.items.map((i) => `×${i.quantity} ${i.dish_name}`))
+        const totalAmount = tableOrders.reduce((s, o) => s + o.total_amount, 0)
+        const firstId     = tableOrders[0]?.id ?? ''
         alerts.push({
           key:       `cash-${table.id}`,
           type:      'cash',
           table:     table.name,
-          orderId:   order?.id ?? '',
-          message:   order ? `Addition : ${formatPrice(order.total_amount)}` : 'Addition en attente',
-          createdAt: order?.created_at ?? new Date().toISOString(),
-          dishes,
+          orderId:   firstId,
+          message:   tableOrders.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
+          createdAt: tableOrders[0]?.created_at ?? new Date().toISOString(),
+          dishes:    allDishes,
         })
       }
     }

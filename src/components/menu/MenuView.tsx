@@ -340,10 +340,31 @@ export default function MenuView({
   const latestStatus = STATUS_PRIORITY.slice().reverse().find((s) => activeStatuses.includes(s)) ?? null
   const bannerInfo = latestStatus ? (STATUS_INFO[latestStatus] ?? null) : null
 
-  // Y a-t-il une commande livrée et non payée ? → banner "À régler"
+  // Y a-t-il une commande livrée et non payée (items encore unpaid) ? → banner "À régler"
+  // On vérifie les items réels, pas seulement payment_status (qui peut rester
+  // 'pending' pendant que la cuisine prépare un plat pré-payé par carte).
   const hasDeliveredUnpaid = (confirmedOrders ?? []).some(
-    (o: any) => o.status === 'delivered' && o.payment_status === 'pending'
+    (o: any) =>
+      o.status === 'delivered' &&
+      o.payment_status === 'pending' &&
+      (o.order_items ?? []).some((i: any) => !i.is_paid)
   )
+
+  // Tous les items de toutes les commandes actives sont-ils déjà payés
+  // (par quelqu'un d'autre à la même table) ?
+  const allItemsPaidByOther =
+    (confirmedOrders ?? []).length > 0 &&
+    (confirmedOrders ?? []).every(
+      (o: any) =>
+        (o.order_items ?? []).length > 0 &&
+        (o.order_items ?? []).every((i: any) => i.is_paid === true)
+    )
+  // Nom du payeur (depuis paid_by sur les items, uniquement pour carte)
+  const paidByName = allItemsPaidByOther
+    ? ((confirmedOrders ?? [])
+        .flatMap((o: any) => (o.order_items ?? []).map((i: any) => i.paid_by as string | null))
+        .find((n) => !!n) ?? null)
+    : null
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] flex flex-col">
@@ -450,6 +471,29 @@ export default function MenuView({
         </div>
       )}
 
+      {/* ── Bannière "Régalé !" (quelqu'un d'autre a payé pour nous) ── */}
+      {allItemsPaidByOther && (
+        <div className="mx-4 mt-3 px-4 py-3.5 rounded-2xl border-2 border-green-400 bg-green-50 flex items-center gap-3">
+          <span className="text-2xl flex-shrink-0">🎉</span>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold text-green-700">
+              {lang === 'fr' ? 'Addition réglée !'
+                : lang === 'ar' ? 'تم دفع الحساب !'
+                : 'Bill settled!'}
+            </p>
+            <p className="text-xs text-green-600 mt-0.5">
+              {paidByName
+                ? (lang === 'fr' ? `Merci à ${paidByName} qui a tout réglé ! 🙏`
+                  : lang === 'ar' ? `شكراً لـ ${paidByName} الذي دفع الكل ! 🙏`
+                  : `Thanks to ${paidByName} who paid for everyone! 🙏`)
+                : (lang === 'fr' ? "L'addition a été réglée. Bon appétit !"
+                  : lang === 'ar' ? 'تم تسديد الفاتورة. شهية طيبة!'
+                  : 'The bill has been settled. Enjoy your meal!')}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* ── Bannière "À régler" (plat livré, pas encore payé) ── */}
       {hasDeliveredUnpaid && (
         <button
@@ -519,8 +563,8 @@ export default function MenuView({
               </button>
             )}
 
-            {/* Pay button */}
-            {confirmedOrders && confirmedOrders.length > 0 && (
+            {/* Pay button — caché si tout est déjà payé par quelqu'un d'autre */}
+            {confirmedOrders && confirmedOrders.length > 0 && !allItemsPaidByOther && (
               <button
                 onClick={onGoToPayment}
                 className="flex-1 bg-[#C84B31] text-white py-4 rounded-2xl font-bold text-sm active:scale-[0.98] transition-all shadow-xl shadow-[#C84B31]/30 flex items-center justify-center gap-1.5"

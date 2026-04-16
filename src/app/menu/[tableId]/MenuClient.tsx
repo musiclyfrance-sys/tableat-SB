@@ -330,6 +330,42 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
     setStep('confirmation')
   }, [clearLocal, tableId])
 
+  // ── Validité de la session (Bug 4) ────────────────────────────────────────
+  // Quand le manager libère la table manuellement, la session est fermée côté DB.
+  // Sans ce check, le client peut continuer à passer des commandes avec une
+  // session fermée → les commandes ne s'affichent plus dans le dashboard.
+  // Ce check détecte la fermeture externe et réinitialise l'état client.
+  useEffect(() => {
+    // Garder hors des étapes de paiement/suivi (qui ont leur propre logique)
+    if (!sessionId || step === 'payment' || step === 'tracking' || step === 'confirmation') return
+
+    const checkValidity = async () => {
+      try {
+        const sb = createClient()
+        const { data } = await (sb as any)
+          .from('sessions')
+          .select('status')
+          .eq('id', sessionId)
+          .maybeSingle()
+
+        if (!data || data.status !== 'active') {
+          // Session fermée extérieurement (table libérée par manager, ou paiement d'un compagnon)
+          clearLocal()
+          setSessionId(null)
+          setHasUnpaidOrders(false)
+          setConfirmedOrders([])
+          // Retour à l'accueil pour que le client puisse se ré-identifier
+          if (step === 'menu') setStep('welcome')
+        }
+      } catch { /* réseau — on réessaie au prochain tick */ }
+    }
+
+    // Vérification immédiate + toutes les 3 secondes
+    checkValidity()
+    const interval = setInterval(checkValidity, 3000)
+    return () => clearInterval(interval)
+  }, [sessionId, step, clearLocal]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Appel serveur ──────────────────────────────────────────────────────────
   const handleCallServer = useCallback(async (reason: 'call' | 'payment_cash' = 'call') => {
     if (!sessionId) return

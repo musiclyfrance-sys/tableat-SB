@@ -340,6 +340,11 @@ export default function MenuView({
   const latestStatus = STATUS_PRIORITY.slice().reverse().find((s) => activeStatuses.includes(s)) ?? null
   const bannerInfo = latestStatus ? (STATUS_INFO[latestStatus] ?? null) : null
 
+  // Y a-t-il une commande livrée et non payée ? → banner "À régler"
+  const hasDeliveredUnpaid = (confirmedOrders ?? []).some(
+    (o: any) => o.status === 'delivered' && o.payment_status === 'pending'
+  )
+
   return (
     <div className="min-h-screen bg-[#F7F8FA] flex flex-col">
 
@@ -443,6 +448,31 @@ export default function MenuView({
             ))}
           </div>
         </div>
+      )}
+
+      {/* ── Bannière "À régler" (plat livré, pas encore payé) ── */}
+      {hasDeliveredUnpaid && (
+        <button
+          onClick={onGoToPayment}
+          className="mx-4 mt-3 px-4 py-3.5 rounded-2xl border-2 border-[#C84B31] bg-[#C84B31]/5 flex items-center gap-3 w-auto active:scale-[0.98] transition-transform hover:bg-[#C84B31]/10"
+        >
+          <span className="text-2xl flex-shrink-0">💳</span>
+          <div className="flex-1 min-w-0 text-left">
+            <p className="text-sm font-bold text-[#C84B31]">
+              {lang === 'fr' ? 'Prêt à payer ?'
+                : lang === 'ar' ? 'جاهز للدفع ؟'
+                : 'Ready to pay?'}
+            </p>
+            <p className="text-xs text-[#C84B31]/80 mt-0.5">
+              {lang === 'fr' ? 'Cliquez pour régler votre addition'
+                : lang === 'ar' ? 'اضغط لدفع الفاتورة'
+                : 'Tap to settle your bill'}
+            </p>
+          </div>
+          <svg className="w-5 h-5 text-[#C84B31] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d={lang === 'ar' ? 'M15 19l-7-7 7-7' : 'M9 5l7 7-7 7'} />
+          </svg>
+        </button>
       )}
 
       {/* ── Dishes list ── */}

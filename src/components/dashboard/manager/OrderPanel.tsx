@@ -1,9 +1,14 @@
 'use client'
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { cn, formatPrice, formatTimeAgo, ORDER_STATUS } from '@/lib/utils'
 import type { Order, OrderItem } from '@/hooks/useRealtimeOrders'
 import type { Table } from '@/hooks/useRealtimeTables'
-import { confirmCashPaymentAction } from '@/app/(dashboard)/order-actions'
+import {
+  confirmCashPaymentAction,
+  updateOrderStatusAction,
+  rejectOrderAction,
+  freeTableManuallyAction,
+} from '@/app/(dashboard)/order-actions'
 
 type Props = {
   table: Table | null
@@ -13,11 +18,16 @@ type Props = {
 
 export default function OrderPanel({ table, orders, onClose }: Props) {
   const [isPending, startTransition] = useTransition()
+  const [showFreeConfirm, setShowFreeConfirm] = useState(false)
 
   if (!table) return null
 
   // Total global de la table
   const tableTotal = orders.reduce((s, o) => s + (o.total_amount ?? 0), 0)
+  // Total impayé (pour l'alerte de libération de table)
+  const unpaidTotal = orders
+    .filter((o) => o.payment_status === 'pending')
+    .reduce((s, o) => s + (o.total_amount ?? 0), 0)
   // Commande la plus récente (pour l'affichage du statut en header)
   const latestOrder = orders[0] ?? null
   // Commandes cash à encaisser
@@ -185,6 +195,40 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                         {isPending ? '…' : `✓ Cash encaissé — ${formatPrice(order.total_amount)}`}
                       </button>
                     )}
+
+                    {/* Boutons Accepter / Refuser pour les commandes en attente de validation */}
+                    {order.status === 'pending' && (
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <button
+                          disabled={isPending}
+                          onClick={() => startTransition(async () => {
+                            await updateOrderStatusAction(order.id, 'confirmed')
+                          })}
+                          className="py-2.5 rounded-xl text-sm font-semibold bg-green-500 text-white hover:bg-green-600 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                          </svg>
+                          Accepter
+                        </button>
+                        <button
+                          disabled={isPending}
+                          onClick={() => {
+                            if (confirm('Refuser cette commande ? Elle sera supprimée définitivement.')) {
+                              startTransition(async () => {
+                                await rejectOrderAction(order.id)
+                              })
+                            }
+                          }}
+                          className="py-2.5 rounded-xl text-sm font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                          Refuser
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )
               })}
@@ -201,7 +245,72 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
             </div>
           )}
         </div>
+
+        {/* Bouton Libérer la table (affiché si la table est occupée) */}
+        {table.status !== 'libre' && (
+          <div className="px-6 py-4 border-t border-[#F7F8FA] flex-shrink-0">
+            <button
+              disabled={isPending}
+              onClick={() => {
+                if (unpaidTotal > 0) {
+                  setShowFreeConfirm(true)
+                } else {
+                  startTransition(async () => {
+                    await freeTableManuallyAction(table.id)
+                    onClose()
+                  })
+                }
+              }}
+              className="w-full py-2.5 rounded-xl text-sm font-semibold border-2 border-[#99A1AF]/20 text-[#99A1AF] hover:border-[#99A1AF]/40 hover:text-[#111828] hover:bg-[#F7F8FA] disabled:opacity-50 transition-colors"
+            >
+              Libérer la table
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Modal de confirmation : addition non réglée */}
+      {showFreeConfirm && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setShowFreeConfirm(false)}
+          />
+          <div className="relative bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+            <div className="text-center mb-5">
+              <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <svg className="w-7 h-7 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-bold text-[#111828]">Addition non réglée</h3>
+              <p className="text-3xl font-black text-red-600 mt-3">{formatPrice(unpaidTotal)}</p>
+              <p className="text-sm text-[#99A1AF] mt-3 leading-relaxed">
+                Libérer la table quand même ? Les commandes impayées seront enregistrées comme perte.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowFreeConfirm(false)}
+                className="flex-1 py-3 rounded-xl text-sm font-semibold border border-[#E5E7EB] text-[#111828] hover:bg-[#F7F8FA] transition-colors"
+              >
+                Annuler
+              </button>
+              <button
+                disabled={isPending}
+                onClick={() => startTransition(async () => {
+                  await freeTableManuallyAction(table.id)
+                  setShowFreeConfirm(false)
+                  onClose()
+                })}
+                className="flex-1 py-3 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
+              >
+                {isPending ? '…' : 'Confirmer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }

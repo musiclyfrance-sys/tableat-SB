@@ -17,7 +17,7 @@ import { createAdminClient } from '@/lib/supabase/server'
  */
 export async function updateOrderStatusAction(
   orderId: string,
-  newStatus: 'preparing' | 'ready' | 'delivered'
+  newStatus: 'confirmed' | 'preparing' | 'ready' | 'delivered'
 ): Promise<{ success?: boolean; error?: string }> {
   const admin = createAdminClient() as any
 
@@ -36,6 +36,7 @@ export async function updateOrderStatusAction(
 
   if (order?.table_id) {
     let tableStatus: string | null = null
+    if (newStatus === 'confirmed') tableStatus = 'commande_en_cours'
     if (newStatus === 'preparing') tableStatus = 'commande_en_cours'
     if (newStatus === 'ready')     tableStatus = 'servi'
     if (newStatus === 'delivered') tableStatus = 'servi'
@@ -244,4 +245,118 @@ export async function closeSessionAction(
   }
 
   return { success: true }
+}
+
+/**
+ * Refuse une commande qui n'a pas encore été acceptée par le manager.
+ * Supprime la commande + ses items. Si c'était la dernière commande de la table,
+ * la table repasse en 'libre'.
+ * Ne peut être appelée que sur une commande en statut 'pending'.
+ */
+export async function rejectOrderAction(
+  orderId: string
+): Promise<{ success?: boolean; error?: string }> {
+  const admin = createAdminClient() as any
+
+  const { data: order, error: getErr } = await admin
+    .from('orders')
+    .select('id, status, table_id, session_id')
+    .eq('id', orderId)
+    .single()
+
+  if (getErr || !order) return { error: getErr?.message ?? 'Commande introuvable' }
+  if (order.status !== 'pending') {
+    return { error: 'Cette commande ne peut plus être refusée (déjà acceptée)' }
+  }
+
+  // 1. Supprimer les items
+  await admin.from('order_items').delete().eq('order_id', orderId)
+
+  // 2. Supprimer la commande
+  const { error: delErr } = await admin.from('orders').delete().eq('id', orderId)
+  if (delErr) return { error: delErr.message }
+
+  // 3. Vérifier s'il reste des commandes actives pour cette table
+  if (order.table_id) {
+    const { data: remaining } = await admin
+      .from('orders')
+      .select('id')
+      .eq('table_id', order.table_id)
+      .eq('payment_status', 'pending')
+
+    if (!remaining || remaining.length === 0) {
+      // Aucune commande active → libérer la table
+      await admin.from('tables').update({ status: 'libre' }).eq('id', order.table_id)
+      // Fermer la session si elle existe encore
+      if (order.session_id) {
+        await admin
+          .from('sessions')
+          .update({ status: 'closed', closed_at: new Date().toISOString() })
+          .eq('id', order.session_id)
+      }
+    }
+  }
+
+  return { success: true }
+}
+
+/**
+ * Libération manuelle d'une table par le manager.
+ * - Ferme les sessions actives de la table
+ * - Écrase les commandes impayées comme "write-off" (payment_status='paid', payment_method=null)
+ *   → disparaissent du dashboard actif, apparaissent en historique sans méthode
+ * - Met la table en 'libre'
+ * Retourne le montant impayé pour l'alerte côté client.
+ */
+export async function freeTableManuallyAction(
+  tableId: string
+): Promise<{ success?: boolean; error?: string; unpaidAmount?: number }> {
+  const admin = createAdminClient() as any
+
+  // 1. Toutes les commandes impayées de la table
+  const { data: unpaidOrders } = await admin
+    .from('orders')
+    .select('id, total_amount')
+    .eq('table_id', tableId)
+    .eq('payment_status', 'pending')
+
+  const unpaidAmount = (unpaidOrders ?? []).reduce(
+    (s: number, o: any) => s + (o.total_amount ?? 0),
+    0
+  )
+  const unpaidIds = (unpaidOrders ?? []).map((o: any) => o.id)
+
+  // 2. Marquer les commandes impayées comme write-off
+  if (unpaidIds.length > 0) {
+    await admin
+      .from('order_items')
+      .update({ is_paid: true })
+      .in('order_id', unpaidIds)
+
+    await admin
+      .from('orders')
+      .update({
+        payment_status: 'paid',
+        payment_method: null,
+        updated_at: new Date().toISOString(),
+      })
+      .in('id', unpaidIds)
+  }
+
+  // 3. Fermer toutes les sessions actives de la table
+  await admin
+    .from('sessions')
+    .update({ status: 'closed', closed_at: new Date().toISOString() })
+    .eq('table_id', tableId)
+    .eq('status', 'active')
+
+  // 4. Libérer la table
+  const { error: tErr } = await admin
+    .from('tables')
+    .update({ status: 'libre' })
+    .eq('id', tableId)
+
+  if (tErr) return { error: tErr.message }
+
+  return { success: true, unpaidAmount }
 }

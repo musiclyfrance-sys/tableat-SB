@@ -5,7 +5,7 @@ import { getNotesForOrder, subscribe, type ServerNote } from '@/lib/serverNotesS
 import Header from '@/components/dashboard/shell/Header'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
-import { confirmCashPaymentAction } from '@/app/(dashboard)/order-actions'
+import { confirmCashPaymentAction, updateOrderStatusAction, rejectOrderAction } from '@/app/(dashboard)/order-actions'
 import { createBrowserClient } from '@supabase/ssr'
 
 type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'paid'
@@ -59,9 +59,9 @@ function mapOrder(o: import('@/hooks/useRealtimeOrders').Order): OrderRow {
 }
 
 
-const ACTIVE_FILTERS: (OrderStatus | 'all' | 'cash')[] = ['all', 'pending', 'preparing', 'ready', 'delivered', 'cash']
+const ACTIVE_FILTERS: (OrderStatus | 'all' | 'cash')[] = ['all', 'pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cash']
 const FILTER_LABELS: Record<string, string> = {
-  all: 'Toutes', pending: 'Nouvelle', preparing: 'En préparation', ready: 'À servir', delivered: 'En cours', cash: 'Cash',
+  all: 'Toutes', pending: 'À valider', confirmed: 'Confirmée', preparing: 'En préparation', ready: 'À servir', delivered: 'En cours', cash: 'Cash',
 }
 
 export default function CommandesPage() {
@@ -440,6 +440,40 @@ function OrderList({
                   >
                     ✓ Confirmer encaissement — {formatPrice(order.total)}
                   </button>
+                )}
+
+                {/* Boutons Accepter / Refuser pour commandes en attente de validation */}
+                {order.status === 'pending' && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      disabled={isPending}
+                      onClick={() => startTransition(async () => {
+                        await updateOrderStatusAction(order.id, 'confirmed')
+                      })}
+                      className="py-2.5 rounded-xl text-sm font-semibold bg-green-500 text-white hover:bg-green-600 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                      </svg>
+                      Accepter
+                    </button>
+                    <button
+                      disabled={isPending}
+                      onClick={() => {
+                        if (confirm('Refuser cette commande ? Elle sera supprimée définitivement.')) {
+                          startTransition(async () => {
+                            await rejectOrderAction(order.id)
+                          })
+                        }
+                      }}
+                      className="py-2.5 rounded-xl text-sm font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                      Refuser
+                    </button>
+                  </div>
                 )}
               </div>
             )}

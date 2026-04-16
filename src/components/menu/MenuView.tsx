@@ -325,8 +325,8 @@ export default function MenuView({
   // Order status banner — affiche uniquement pour pending / preparing / ready
   // (pas pour 'delivered' : le plat est à table, le bouton "Payer" prend le relais)
   const STATUS_INFO: Record<string, { emoji: string; fr: string; ar: string; en: string; color: string }> = {
-    pending:   { emoji: '✅', fr: 'Commande reçue !',   ar: 'تم استلام الطلب !', en: 'Order received!', color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
-    confirmed: { emoji: '✅', fr: 'Commande confirmée', ar: 'تم تأكيد الطلب',   en: 'Order confirmed', color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
+    pending:   { emoji: '⏳', fr: 'En attente de validation…', ar: 'بانتظار التأكيد…', en: 'Waiting for confirmation…', color: 'bg-amber-500/10 border-amber-400/30 text-amber-700' },
+    confirmed: { emoji: '✅', fr: 'Commande confirmée !',    ar: 'تم تأكيد الطلب !', en: 'Order confirmed!',          color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
     preparing: { emoji: '👨‍🍳', fr: 'En préparation…',  ar: 'جاري التحضير…',   en: 'Preparing…',      color: 'bg-amber-500/10 border-amber-400/30 text-amber-700' },
     ready:     { emoji: '🍽️', fr: 'Prêt à servir !',   ar: 'جاهز للتقديم !',  en: 'Ready to serve!', color: 'bg-green-500/10 border-green-400/30 text-green-700' },
     // 'delivered' est intentionnellement absent : on ne montre pas le banner
@@ -424,9 +424,13 @@ export default function MenuView({
               {lang === 'fr' ? bannerInfo.fr : lang === 'ar' ? bannerInfo.ar : bannerInfo.en}
             </p>
             <p className="text-xs opacity-70 mt-0.5">
-              {lang === 'fr' ? 'Votre commande est en cours…'
-                : lang === 'ar' ? 'طلبك قيد المعالجة…'
-                : 'Your order is being processed…'}
+              {latestStatus === 'pending'
+                ? (lang === 'fr' ? 'Le restaurant valide votre commande…'
+                  : lang === 'ar' ? 'المطعم يؤكد طلبك…'
+                  : 'The restaurant is confirming your order…')
+                : (lang === 'fr' ? 'Votre commande est en cours…'
+                  : lang === 'ar' ? 'طلبك قيد المعالجة…'
+                  : 'Your order is being processed…')}
             </p>
           </div>
           {/* Indicateur animé */}

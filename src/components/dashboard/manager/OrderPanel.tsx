@@ -140,14 +140,25 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                           💵 Cash à encaisser
                         </div>
                       ) : (
-                        <div className={cn(
-                          'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full',
-                          ORDER_STATUS[order.status]?.bg,
-                          ORDER_STATUS[order.status]?.color,
-                        )}>
-                          {ORDER_STATUS[order.status]?.label}
-                          {order.payment_method === 'card' && order.status === 'delivered' && (
-                            <span className="ml-1">💳 En attente paiement</span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <div className={cn(
+                            'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full',
+                            ORDER_STATUS[order.status]?.bg,
+                            ORDER_STATUS[order.status]?.color,
+                          )}>
+                            {ORDER_STATUS[order.status]?.label}
+                          </div>
+                          {/* Indicateur paiement : carte déjà encaissée */}
+                          {order.payment_method === 'card' && (
+                            <div className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">
+                              ✅ 💳 Payé par carte
+                            </div>
+                          )}
+                          {/* Indicateur paiement : cash déjà encaissé mais cuisine prépare */}
+                          {order.payment_method === 'cash' && order.payment_status === 'pending' && order.status !== 'delivered' && (
+                            <div className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">
+                              ✅ 💵 Cash encaissé
+                            </div>
                           )}
                         </div>
                       )}

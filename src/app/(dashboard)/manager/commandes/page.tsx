@@ -343,7 +343,13 @@ function OrderList({
                   <p className="text-sm font-semibold text-[#111828] truncate max-w-[140px] sm:max-w-none">
                     {order.customers.map(c => c.name).join(', ')}
                   </p>
-                  {isCash && <span className="text-[10px] font-bold bg-[#C84B31]/10 text-[#C84B31] px-1.5 py-0.5 rounded-full">💵 Cash</span>}
+                  {isCash && <span className="text-[10px] font-bold bg-[#C84B31]/10 text-[#C84B31] px-1.5 py-0.5 rounded-full">💵 Cash à encaisser</span>}
+                  {!isHistory && order.paymentMethod === 'card' && (
+                    <span className="text-[10px] font-bold bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded-full">✅ 💳 Payé</span>
+                  )}
+                  {!isHistory && order.paymentMethod === 'cash' && !isCash && order.status !== 'delivered' && (
+                    <span className="text-[10px] font-bold bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded-full">✅ 💵 Cash encaissé</span>
+                  )}
                   {notes.length > 0 && (
                     <span className="text-[10px] font-semibold bg-amber-50 text-amber-600 border border-amber-200 px-1.5 py-0.5 rounded-full hidden sm:inline">
                       📝 {notes.length}

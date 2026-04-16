@@ -101,23 +101,45 @@ export default function PaymentView({
   }
 
   // ── Listener : quand la session est fermée par le manager (cash confirmé) ───
+  // Supabase Realtime rate les UPDATE avec filtre → on enlève le filtre
+  // + polling toutes les 2s pour être sûr d'attraper la fermeture de session.
   useEffect(() => {
     if (!cashWaiting || !sessionId) return
     const sb = createClient()
+
+    const checkSessionClosed = async () => {
+      const { data } = await (sb as any)
+        .from('sessions')
+        .select('status')
+        .eq('id', sessionId)
+        .maybeSingle()
+      if (data?.status === 'closed') {
+        onConfirm() // → TrackingView ou ConfirmationView
+      }
+    }
+
+    // Check immédiat (au cas où session est déjà fermée)
+    checkSessionClosed()
+
+    // Realtime sans filtre (sinon UPDATE rate)
     const channel = sb
       .channel(`session-close-${sessionId}`)
       .on('postgres_changes', {
-        event: 'UPDATE',
+        event: '*',
         schema: 'public',
         table: 'sessions',
-        filter: `id=eq.${sessionId}`,
-      }, (payload: any) => {
-        if (payload.new?.status === 'closed') {
-          onConfirm() // → ConfirmationView ("Paiement confirmé !")
-        }
+      }, () => {
+        checkSessionClosed()
       })
       .subscribe()
-    return () => { sb.removeChannel(channel) }
+
+    // Polling de secours toutes les 2s
+    const interval = setInterval(checkSessionClosed, 2000)
+
+    return () => {
+      sb.removeChannel(channel)
+      clearInterval(interval)
+    }
   }, [cashWaiting, sessionId, onConfirm])
 
   // ── Paiement ──────────────────────────────────────────────────────────────

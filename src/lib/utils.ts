@@ -25,8 +25,8 @@ export const TABLE_STATUS = {
 } as const
 
 export const ORDER_STATUS = {
-  pending:   { label: 'À valider',       color: 'text-amber-600',   bg: 'bg-amber-50 border border-amber-200' },
-  confirmed: { label: 'Confirmée',       color: 'text-blue-500',    bg: 'bg-blue-50 border border-blue-100' },
+  pending:   { label: 'Nouvelle',        color: 'text-blue-500',    bg: 'bg-blue-50 border border-blue-100' },
+  confirmed: { label: 'Confirmée',       color: 'text-indigo-500',  bg: 'bg-indigo-50 border border-indigo-100' },
   preparing: { label: 'En préparation',  color: 'text-orange-500',  bg: 'bg-orange-50 border border-orange-100' },
   ready:     { label: 'À servir',         color: 'text-orange-500',  bg: 'bg-orange-50 border border-orange-100' },
   delivered: { label: 'En cours',         color: 'text-green-600',   bg: 'bg-green-50 border border-green-100' },

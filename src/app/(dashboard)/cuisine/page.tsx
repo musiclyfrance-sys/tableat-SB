@@ -5,19 +5,19 @@ import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders, type Order } from '@/hooks/useRealtimeOrders'
 import { updateOrderStatusAction } from '@/app/(dashboard)/order-actions'
 
-type KitchenStatus = 'confirmed' | 'preparing' | 'ready'
+type KitchenStatus = 'pending' | 'preparing' | 'ready'
 
 const STATUS_CONFIG = {
-  confirmed: {
-    label: 'À préparer',
-    labelShort: 'À préparer',
+  pending: {
+    label: 'Nouvelles',
+    labelShort: 'Nouvelle',
     bg: 'bg-blue-500/10 border-blue-400/30',
     badge: 'bg-blue-400/20 text-blue-400',
     sectionColor: 'text-blue-400',
     btn: 'bg-[#111828] text-white hover:bg-[#111828]/80',
     btnLabel: 'Démarrer la préparation',
     nextStatus: 'preparing' as const,
-    anchorId: 'section-confirmed',
+    anchorId: 'section-pending',
   },
   preparing: {
     label: 'En préparation',
@@ -45,7 +45,7 @@ const STATUS_CONFIG = {
   },
 }
 
-const KITCHEN_STATUSES: KitchenStatus[] = ['confirmed', 'preparing', 'ready']
+const KITCHEN_STATUSES: KitchenStatus[] = ['pending', 'preparing', 'ready']
 
 export default function CuisinePage() {
   const { restaurant, loading: loadingRest } = useRestaurant()

@@ -39,8 +39,8 @@ export default function ManagerPage() {
     })),
     ...orders.filter((o) => o.status === 'pending').map((o) => ({
       id:       `order-${o.id}`,
-      emoji:    '⏳',
-      title:    'Commande à valider',
+      emoji:    '🛎️',
+      title:    'Nouvelle commande',
       subtitle: `${o.table_name} — ${o.items.length} plat${o.items.length !== 1 ? 's' : ''} · ${formatPrice(o.total_amount)}`,
     })),
   ]
@@ -52,8 +52,7 @@ export default function ManagerPage() {
     if (t.status === 'cash_a_encaisser') return 'cash'
     if (tOrders.some((o) => o.status === 'ready')) return 'a_servir'
     if (tOrders.some((o) => o.status === 'preparing')) return 'en_preparation'
-    if (tOrders.some((o) => o.status === 'pending')) return 'nouvelle' // à valider par le manager
-    if (tOrders.some((o) => o.status === 'confirmed')) return 'en_preparation' // validée, attend la cuisine
+    if (tOrders.some((o) => o.status === 'pending')) return 'nouvelle'
     return 'en_cours' // delivered — food at table, waiting for payment
   })
 

@@ -36,6 +36,15 @@ const mainNav = [
       </svg>
     ),
   },
+  {
+    href: '/manager/comptabilite',
+    label: 'Comptabilité',
+    icon: (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 7h6m-6 4h6m-6 4h4m-9 4h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" />
+      </svg>
+    ),
+  },
 ]
 
 const roles: { id: Role; label: string; emoji: string; href: string }[] = [

@@ -17,6 +17,8 @@ c'est un bug — quelle que soit la manière dont ça arrive.
 | **R3** | La cuisine voit un plat tant qu'il n'est pas encore marqué "Servi" par le serveur (peu importe le paiement) |
 | **R4** | La vue Serveur "Cash à encaisser" affiche **uniquement** les plats non réglés (jamais les plats déjà payés par carte) |
 | **R5** | Quand un client paye, les autres clients à la même table **ne perdent jamais** l'accès à leurs plats ni à leur propre bouton "Payer" |
+| **R6** | Pourboire carte : intégré dans l'app (5/10/20/libre), s'ajoute au paiement, redistribué équitablement entre serveurs |
+| **R7** | Pourboire cash : **jamais dans l'app**. Le client le donne directement au serveur, c'est pour lui personnellement |
 
 ---
 

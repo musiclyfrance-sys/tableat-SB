@@ -25,7 +25,9 @@ export type ComptaData = {
     ca_ttc: number
     ca_ht: number
     tva: number
-    pourboires: number
+    pourboires: number         // total des pourboires (carte + cash)
+    pourboires_carte: number   // pourboires encaissés par carte (redistribués équitablement)
+    pourboires_cash: number    // pourboires cash (gardés par les serveurs directement)
     carte: number
     cash: number
     perte: number  // write-offs
@@ -46,6 +48,8 @@ export async function getComptabiliteDataAction(
       ca_ht: 0,
       tva: 0,
       pourboires: 0,
+      pourboires_carte: 0,
+      pourboires_cash: 0,
       carte: 0,
       cash: 0,
       perte: 0,
@@ -76,6 +80,8 @@ export async function getComptabiliteDataAction(
   const rows: ComptaOrderRow[] = []
   let ca_ttc = 0
   let pourboires = 0
+  let pourboires_carte = 0
+  let pourboires_cash = 0
   let carte = 0
   let cash = 0
   let perte = 0
@@ -118,9 +124,15 @@ export async function getComptabiliteDataAction(
 
     ca_ttc     += total
     pourboires += tip
-    if (method === 'card')      carte += total
-    else if (method === 'cash') cash  += total
-    else                         perte += total
+    if (method === 'card') {
+      carte += total
+      pourboires_carte += tip  // pourboire encaissé par carte
+    } else if (method === 'cash') {
+      cash += total
+      pourboires_cash += tip   // pourboire cash éventuel (normalement 0 dans la V1)
+    } else {
+      perte += total
+    }
   }
 
   const ca_ht = Math.round((ca_ttc / (1 + TVA_RATE)) * 100) / 100
@@ -134,6 +146,8 @@ export async function getComptabiliteDataAction(
       ca_ht,
       tva,
       pourboires,
+      pourboires_carte,
+      pourboires_cash,
       carte,
       cash,
       perte,

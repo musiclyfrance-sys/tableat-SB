@@ -60,7 +60,8 @@ export default function ComptabilitePage() {
 
   const totals = data?.totaux ?? {
     nb_commandes: 0, ca_ttc: 0, ca_ht: 0, tva: 0,
-    pourboires: 0, carte: 0, cash: 0, perte: 0, couverts: 0,
+    pourboires: 0, pourboires_carte: 0, pourboires_cash: 0,
+    carte: 0, cash: 0, perte: 0, couverts: 0,
   }
   const filteredRows = (data?.rows ?? []).filter(
     (r) => methodFilter === 'tous' || r.mode_paiement === methodFilter,
@@ -85,6 +86,9 @@ export default function ComptabilitePage() {
       ].join(';')),
       '', // ligne vide
       `TOTAL;;;;;${totals.ca_ht.toFixed(2)};${totals.tva.toFixed(2)};${totals.ca_ttc.toFixed(2)};${totals.pourboires.toFixed(2)};`,
+      '', // ligne vide
+      `Pourboires par carte (à redistribuer équitablement);;;;;;;;;${totals.pourboires_carte.toFixed(2)} MAD`,
+      `Pourboires cash (pris directement par les serveurs);;;;;;;;;${totals.pourboires_cash.toFixed(2)} MAD`,
     ]
     const csv = '\ufeff' + csvRows.join('\n') // BOM pour Excel UTF-8
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
@@ -128,7 +132,8 @@ export default function ComptabilitePage() {
       `Chiffre d'affaires TTC : ${totals.ca_ttc.toFixed(2)} MAD`,
       `Chiffre d'affaires HT : ${totals.ca_ht.toFixed(2)} MAD`,
       `TVA collectée (10%) : ${totals.tva.toFixed(2)} MAD`,
-      `Pourboires : ${totals.pourboires.toFixed(2)} MAD`,
+      `Pourboires par carte : ${totals.pourboires_carte.toFixed(2)} MAD  (à redistribuer équitablement)`,
+      `Pourboires total (y compris cash) : ${totals.pourboires.toFixed(2)} MAD`,
       `Encaissé par carte : ${totals.carte.toFixed(2)} MAD`,
       `Encaissé en cash : ${totals.cash.toFixed(2)} MAD`,
       `Pertes (tables libérées impayées) : ${totals.perte.toFixed(2)} MAD`,
@@ -184,6 +189,7 @@ export default function ComptabilitePage() {
     { label: "Chiffre d'affaires TTC", value: formatPrice(totals.ca_ttc), sub: `sur ${totals.nb_commandes} commande${totals.nb_commandes > 1 ? 's' : ''}` },
     { label: 'TVA collectée (10%)',    value: formatPrice(totals.tva),    sub: `dont HT ${formatPrice(totals.ca_ht)}` },
     { label: 'Carte / Cash',           value: `${formatPrice(totals.carte)} / ${formatPrice(totals.cash)}`, sub: 'par mode de paiement' },
+    { label: 'Pourboires',             value: formatPrice(totals.pourboires), sub: `dont ${formatPrice(totals.pourboires_carte)} par carte` },
     { label: 'Pertes',                 value: formatPrice(totals.perte),  sub: 'tables libérées impayées' },
   ]
 
@@ -226,8 +232,8 @@ export default function ComptabilitePage() {
           </div>
         </div>
 
-        {/* KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* KPIs — 5 cartes : 2 colonnes sur mobile, 3 sur tablette, 5 sur desktop */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           {kpis.map((kpi, i) => (
             <div key={i} className="bg-white rounded-2xl px-5 py-4 border border-[#F7F8FA]">
               <p className="text-xs text-[#99A1AF] font-medium mb-1">{kpi.label}</p>

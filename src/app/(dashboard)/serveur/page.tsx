@@ -87,13 +87,15 @@ export default function ServeurPage() {
   }
 
   // 3. Cash à encaisser — depuis server_calls
-  // On prend TOUTES les commandes de la table (pas juste la première) :
-  // si 2 personnes commandent, les 2 plats doivent apparaître dans l'alerte.
+  // On prend TOUTES les commandes de la table, puis on ne garde que les
+  // PLATS non encore payés (au niveau plat, pas commande). Si un plat a
+  // déjà été réglé par carte, il ne doit plus apparaître dans le cash.
   for (const sc of serverCalls) {
     if (sc.reason === 'payment_cash') {
       const tableOrders = orders.filter((o) => o.table_id === sc.table_id && o.payment_status === 'pending')
-      const allDishes   = tableOrders.flatMap((o) => o.items.map((i) => `×${i.quantity} ${i.dish_name}`))
-      const totalAmount = tableOrders.reduce((s, o) => s + o.total_amount, 0)
+      const unpaidItems = tableOrders.flatMap((o) => o.items.filter((i) => !i.is_paid))
+      const allDishes   = unpaidItems.map((i) => `×${i.quantity} ${i.dish_name}`)
+      const totalAmount = unpaidItems.reduce((s, i) => s + i.quantity * i.unit_price, 0)
       const firstId     = tableOrders[0]?.id ?? ''
       alerts.push({
         key:          `sc-cash-${sc.id}`,
@@ -101,7 +103,7 @@ export default function ServeurPage() {
         table:        sc.table_name,
         orderId:      firstId,
         serverCallId: sc.id,
-        message:      tableOrders.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
+        message:      unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
         createdAt:    sc.created_at,
         dishes:       allDishes,
       })
@@ -116,15 +118,16 @@ export default function ServeurPage() {
       )
       if (!alreadyCovered) {
         const tableOrders = orders.filter((o) => o.table_id === table.id && o.payment_status === 'pending')
-        const allDishes   = tableOrders.flatMap((o) => o.items.map((i) => `×${i.quantity} ${i.dish_name}`))
-        const totalAmount = tableOrders.reduce((s, o) => s + o.total_amount, 0)
+        const unpaidItems = tableOrders.flatMap((o) => o.items.filter((i) => !i.is_paid))
+        const allDishes   = unpaidItems.map((i) => `×${i.quantity} ${i.dish_name}`)
+        const totalAmount = unpaidItems.reduce((s, i) => s + i.quantity * i.unit_price, 0)
         const firstId     = tableOrders[0]?.id ?? ''
         alerts.push({
           key:       `cash-${table.id}`,
           type:      'cash',
           table:     table.name,
           orderId:   firstId,
-          message:   tableOrders.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
+          message:   unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
           createdAt: tableOrders[0]?.created_at ?? new Date().toISOString(),
           dishes:    allDishes,
         })

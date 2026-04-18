@@ -284,12 +284,8 @@ export async function closeSessionAction(
   )
 
   if (stillPreparing) {
-    // ── Même comportement que le cash anticipé ──
-    // markItemsPaid (côté client) a déjà mis payment_status='paid'
-    // → le dashboard filtre payment_status='pending' → commandes disparaissent
-    // → on remet payment_status='pending' temporairement pour que le dashboard
-    //   continue à voir les commandes pendant que la cuisine prépare
-    // → updateOrderStatusAction les marquera 'paid' quand tout est livré
+    // ── Mes commandes sont encore en cuisine ──
+    // Remettre payment_status='pending' (markItemsPaid le gère déjà, double sécurité)
     const ids = (sessionOrders ?? [])
       .filter((o: any) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status))
       .map((o: any) => o.id)
@@ -300,9 +296,43 @@ export async function closeSessionAction(
         .in('id', ids)
     }
     await admin.from('tables').update({ status: 'commande_en_cours' }).eq('id', tableId)
-  } else {
-    // Cuisine a terminé → libérer la table normalement
+    return { success: true }
+  }
+
+  // ── Mes commandes sont toutes livrées. Mais avant de libérer la table,
+  //    vérifier qu'AUCUNE autre session active n'est encore là et qu'AUCUNE
+  //    autre commande impayée ne traîne (ex : mon pote n'a pas encore payé).
+  //    Sans ce check, le système libérait la table alors que mon pote
+  //    avait encore 100 MAD à régler → incohérence dashboard + bouton
+  //    "Libérer la table" caché côté manager.
+
+  const { data: otherActiveSessions } = await admin
+    .from('sessions')
+    .select('id')
+    .eq('table_id', tableId)
+    .eq('status', 'active')
+    .neq('id', sessionId)
+
+  const { data: otherUnpaidOrders } = await admin
+    .from('orders')
+    .select('id, status')
+    .eq('table_id', tableId)
+    .eq('payment_status', 'pending')
+
+  const hasOtherActive = (otherActiveSessions ?? []).length > 0
+  const hasOtherUnpaid = (otherUnpaidOrders ?? []).length > 0
+
+  if (!hasOtherActive && !hasOtherUnpaid) {
+    // Rien ni personne d'autre sur la table → vraiment libre
     await admin.from('tables').update({ status: 'libre' }).eq('id', tableId)
+  } else {
+    // Quelqu'un d'autre est encore là ou a encore à payer
+    // → statut 'servi' si cuisine finie, 'commande_en_cours' sinon
+    const kitchenStillWorking = (otherUnpaidOrders ?? []).some(
+      (o: any) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status)
+    )
+    const tableStatus = kitchenStillWorking ? 'commande_en_cours' : 'servi'
+    await admin.from('tables').update({ status: tableStatus }).eq('id', tableId)
   }
 
   return { success: true }

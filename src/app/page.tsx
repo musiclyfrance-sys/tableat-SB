@@ -6,6 +6,7 @@ import DashboardTabs from '@/components/landing/DashboardTabs'
 import TestimonialsSection from '@/components/landing/TestimonialsSection'
 import FAQSection from '@/components/landing/FAQSection'
 import ScrollRevealInit from '@/components/landing/ScrollRevealInit'
+import CountUp from '@/components/landing/CountUp'
 
 export const metadata: Metadata = {
   title: 'Tableat — Menu QR & Paiement à Table au Maroc',
@@ -174,15 +175,15 @@ export default function HomePage() {
 
                 {/* Headline */}
                 <h1 className="animate-fade-in delay-100 font-playfair text-5xl sm:text-6xl lg:text-7xl font-bold text-white leading-[1.04] tracking-tight mb-6">
-                  L'addition<br />
-                  <em className="text-[#C84B31] not-italic">en 30 secondes.</em>
+                  Le QR code<br />
+                  <em className="text-[#C84B31] not-italic">qui remplit l'addition.</em>
                 </h1>
 
                 {/* Sub */}
                 <p className="animate-fade-in delay-200 text-white/55 text-lg leading-relaxed mb-10 max-w-md font-light">
-                  Vos clients scannent le QR code, commandent et paient depuis leur téléphone.
-                  Votre équipe gère tout en temps réel, sur un seul écran.
-                  <strong className="text-white/80 font-medium"> Aucune application à télécharger.</strong>
+                  Tableat connecte votre salle, votre cuisine et votre caisse en une seule plateforme.
+                  Du menu digital à l'addition,
+                  <strong className="text-white/80 font-medium"> vos clients vivent une expérience soignée et vous encaissez plus vite.</strong>
                 </p>
 
                 {/* CTAs */}
@@ -204,31 +205,6 @@ export default function HomePage() {
                   </Link>
                 </div>
 
-                {/* Micro social proof */}
-                <div className="animate-fade-in delay-400 flex items-center gap-6">
-                  <div className="flex items-center gap-2">
-                    <div className="flex -space-x-2">
-                      {['KB', 'NA', 'YM'].map((init, i) => (
-                        <div
-                          key={i}
-                          className="w-8 h-8 rounded-full bg-[#C84B31] border-2 border-[#111828] flex items-center justify-center text-white text-[10px] font-bold"
-                        >
-                          {init}
-                        </div>
-                      ))}
-                    </div>
-                    <span className="text-white/40 text-xs">Restaurants en test</span>
-                  </div>
-                  <div className="h-4 w-px bg-white/10" aria-hidden="true" />
-                  <div className="flex items-center gap-1.5">
-                    {[...Array(5)].map((_, i) => (
-                      <svg key={i} className="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                      </svg>
-                    ))}
-                    <span className="text-white/40 text-xs ml-0.5">5/5</span>
-                  </div>
-                </div>
               </div>
 
               {/* Right — Mockup téléphone */}
@@ -244,7 +220,7 @@ export default function HomePage() {
                       {/* Header */}
                       <div className="px-5 pb-4 border-b border-white/[0.06]">
                         <div className="flex items-center justify-between mb-1">
-                          <p className="text-white text-sm font-bold">Restaurant La Sqala</p>
+                          <p className="text-white text-sm font-bold">Votre Restaurant</p>
                           <div className="flex gap-1">
                             {['🇫🇷','🇲🇦','🇬🇧'].map((flag) => (
                               <span key={flag} className="text-xs">{flag}</span>
@@ -292,7 +268,7 @@ export default function HomePage() {
 
                       {/* Cart bar */}
                       <div className="absolute bottom-0 left-0 right-0 px-5 pb-8 pt-4 bg-gradient-to-t from-[#111828] to-transparent">
-                        <div className="bg-[#C84B31] rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-xl shadow-[#C84B31]/40">
+                        <div className="bg-[#C84B31] rounded-2xl px-5 py-3.5 flex items-center justify-between">
                           <div>
                             <p className="text-white text-[10px] font-semibold">1 article sélectionné</p>
                             <p className="text-white/80 text-[10px]">145 MAD</p>
@@ -340,15 +316,16 @@ export default function HomePage() {
         {/* ═══════════════════════════════════
             CHIFFRE CLÉ — Impact visuel
         ═══════════════════════════════════ */}
-        <section className="py-20 px-5 sm:px-8 bg-white border-b border-[#F7F8FA]" aria-label="Chiffre clé Tableat">
+        <section className="py-20 px-5 sm:px-8 bg-white border-b border-[#F7F8FA]" aria-label="Notre valeur ajoutée">
           <div className="max-w-4xl mx-auto text-center">
             <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-6">
-              La différence Tableat
+              Notre Valeur ajoutée
             </p>
-            <div className="reveal delay-100 font-playfair text-[80px] sm:text-[120px] lg:text-[160px] font-bold text-[#111828] leading-none mb-4">
-              30<span className="text-[#C84B31]">s</span>
+            <div className="reveal delay-100 font-playfair text-[80px] sm:text-[120px] lg:text-[160px] font-bold leading-none mb-4">
+              <CountUp end={30} className="text-[#111828]" />
+              <span className="text-[#C84B31] text-[0.5em] font-normal italic align-baseline ml-3 sm:ml-4">secondes</span>
             </div>
-            <p className="reveal delay-200 font-playfair text-xl sm:text-2xl text-[#111828] font-normal italic mb-4 max-w-xl mx-auto">
+            <p className="reveal delay-200 text-lg sm:text-xl text-[#111828] font-normal mb-4 max-w-xl mx-auto leading-relaxed">
               C'est le temps qu'il faut à un client pour régler son addition avec Tableat.
             </p>
             <p className="reveal delay-300 text-[#99A1AF] text-base max-w-lg mx-auto leading-relaxed">
@@ -638,41 +615,41 @@ export default function HomePage() {
 
 
         {/* ═══════════════════════════════════
-            CTA FINAL — Night, Playfair
+            CTA FINAL — Terracotta (différent du footer navy)
         ═══════════════════════════════════ */}
-        <section className="py-28 px-5 sm:px-8 bg-[#111828] relative overflow-hidden" aria-label="Appel à l'action final">
+        <section className="py-28 px-5 sm:px-8 bg-[#C84B31] relative overflow-hidden" aria-label="Appel à l'action final">
           <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-            <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-[#C84B31] opacity-[0.05] blur-3xl" />
-            <div className="absolute bottom-0 left-1/3 w-72 h-72 rounded-full bg-[#C84B31] opacity-[0.04] blur-3xl" />
+            <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-white opacity-[0.06] blur-3xl" />
+            <div className="absolute bottom-0 left-1/3 w-72 h-72 rounded-full bg-white opacity-[0.04] blur-3xl" />
           </div>
 
           <div className="max-w-3xl mx-auto text-center relative z-10">
-            <div className="reveal section-divider mx-auto mb-8" />
+            <div className="reveal mx-auto mb-8 h-[3px] w-12 rounded-full bg-white/60" />
             <h2 className="reveal delay-100 font-playfair text-4xl sm:text-5xl lg:text-6xl font-normal italic text-white leading-tight mb-6">
-              "Votre restaurant<br />mérite mieux."
+              &ldquo;Votre restaurant<br />mérite mieux.&rdquo;
             </h2>
-            <p className="reveal delay-200 text-white/45 text-base sm:text-lg leading-relaxed mb-10 max-w-lg mx-auto">
+            <p className="reveal delay-200 text-white/85 text-base sm:text-lg leading-relaxed mb-10 max-w-lg mx-auto">
               Rejoignez les restaurants marocains qui ont déjà fait le choix de la simplicité et de la modernité.
               La démo est gratuite, sans engagement.
             </p>
             <div className="reveal delay-300 flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/demo"
-                className="btn-terra btn-arrow inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl text-base font-semibold"
+                className="btn-arrow inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl text-base font-semibold bg-white text-[#C84B31] hover:bg-[#FBE8E4] transition-all duration-200"
               >
                 Demander une démo gratuite
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                 </svg>
               </Link>
-              <a
-                href="mailto:contact@tableat.ma"
+              <Link
+                href="/contact"
                 className="btn-outline-white inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-base font-medium"
               >
-                Envoyer un email
-              </a>
+                Nous contacter
+              </Link>
             </div>
-            <p className="reveal delay-400 mt-6 text-white/25 text-xs">
+            <p className="reveal delay-400 mt-6 text-white/70 text-xs">
               Nous vous rappelons dans les 24 heures · Aucun engagement · Installation en 20 minutes
             </p>
           </div>

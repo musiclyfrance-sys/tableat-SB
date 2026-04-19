@@ -12,7 +12,7 @@ const IGNORED_SUBDOMAINS = new Set(['www', 'preprod'])
 // Pages marketing publiques : pas besoin de session Supabase → on saute pour
 // gagner en vitesse de chargement (et donc en SEO).
 const PUBLIC_PATHS = new Set([
-  '/', '/fonctionnalites', '/tarifs', '/demo', '/a-propos', '/blog',
+  '/', '/fonctionnalites', '/tarifs', '/demo', '/a-propos', '/blog', '/contact',
   '/mentions-legales', '/politique-de-confidentialite', '/cgv',
 ])
 

@@ -6,6 +6,7 @@ const FOOTER_LINKS = {
     { href: '/tarifs',          label: 'Tarifs' },
     { href: '/a-propos',        label: 'Comment ça marche' },
     { href: '/demo',            label: 'Demander une démo' },
+    { href: '/contact',         label: 'Contact' },
     { href: '/blog',            label: 'Blog' },
   ],
   legal: [
@@ -25,8 +26,9 @@ export default function Footer() {
 
           {/* Brand */}
           <div className="lg:col-span-2">
-            <Link href="/" className="inline-block text-2xl font-bold text-white mb-4" aria-label="Tableat">
-              table<span className="text-[#C84B31]">at</span>
+            <Link href="/" className="inline-block mb-5 transition-opacity hover:opacity-85" aria-label="Tableat">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo-white.svg" alt="Tableat" className="h-9 w-auto" />
             </Link>
             <p className="text-sm leading-relaxed max-w-xs mb-6">
               La solution de commande et paiement à table pour les restaurants marocains.

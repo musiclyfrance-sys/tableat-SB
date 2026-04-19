@@ -7,7 +7,7 @@ const NAV_LINKS = [
   { href: '/fonctionnalites', label: 'Fonctionnalités' },
   { href: '/tarifs',          label: 'Tarifs' },
   { href: '/a-propos',        label: 'À propos' },
-  { href: '/blog',            label: 'Blog' },
+  { href: '/contact',         label: 'Contact' },
 ]
 
 export default function Navbar() {
@@ -29,8 +29,8 @@ export default function Navbar() {
     : 'bg-white/95 backdrop-blur-md border-b border-[#F7F8FA] shadow-[0_1px_16px_rgba(17,24,40,0.05)]'
 
   const linkColor = isDark && !scrolled ? 'text-white/70 hover:text-white' : 'text-[#99A1AF] hover:text-[#111828]'
-  const logoColor = isDark && !scrolled ? 'text-white' : 'text-[#111828]'
   const burgerColor = isDark && !scrolled ? 'bg-white' : 'bg-[#111828]'
+  const logoSrc = isDark && !scrolled ? '/logo-white.svg' : '/logo-dark.svg'
 
   return (
     <header
@@ -39,13 +39,18 @@ export default function Navbar() {
     >
       <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
 
-        {/* Logo */}
+        {/* Logo image (s'adapte clair/sombre) */}
         <Link
           href="/"
-          className={`text-xl font-bold tracking-tight transition-colors ${logoColor}`}
+          className="transition-opacity hover:opacity-85 inline-flex items-center"
           aria-label="Tableat — Accueil"
         >
-          table<span className="text-[#C84B31]">at</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={logoSrc}
+            alt="Tableat"
+            className="h-7 w-auto md:h-8"
+          />
         </Link>
 
         {/* Nav desktop */}

@@ -637,19 +637,22 @@ export default function FonctionnalitesPage() {
           </div>
         </section>
 
-        {/* ── 6. Final CTA ─────────────────────────── */}
-        <section className="bg-night py-24 px-6">
-          <div className="max-w-3xl mx-auto text-center">
+        {/* ── 6. Final CTA (terracotta — distinct du footer navy) ─────── */}
+        <section className="bg-[#C84B31] py-24 px-6 relative overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+            <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-white opacity-[0.06] blur-3xl" />
+          </div>
+          <div className="max-w-3xl mx-auto text-center relative z-10">
             <h2 className="reveal font-playfair text-3xl md:text-4xl lg:text-5xl font-bold italic text-white leading-tight mb-6">
               Prêt à transformer votre service ?
             </h2>
-            <p className="reveal text-white/60 text-lg mb-10" data-delay="100">
+            <p className="reveal text-white/85 text-lg mb-10" data-delay="100">
               Rejoignez les restaurants qui ont choisi de travailler plus simplement, et de servir mieux.
             </p>
             <div className="reveal flex flex-col sm:flex-row gap-4 justify-center" data-delay="200">
               <Link
                 href="/demo"
-                className="btn-terra inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-base font-semibold"
+                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-base font-semibold bg-white text-[#C84B31] hover:bg-[#FBE8E4] transition-all duration-200"
               >
                 Demander une démo gratuite
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -280,16 +280,19 @@ export default function AProposPage() {
           </div>
         </section>
 
-        {/* ── 6. CTA final ─────────────────────────── */}
-        <section className="bg-[#111828] py-24 px-6">
-          <div className="max-w-3xl mx-auto text-center">
+        {/* ── 6. CTA final (terracotta — distinct du footer navy) ─────── */}
+        <section className="bg-[#C84B31] py-24 px-6 relative overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+            <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-white opacity-[0.06] blur-3xl" />
+          </div>
+          <div className="max-w-3xl mx-auto text-center relative z-10">
             <h2
               className="reveal font-playfair text-3xl md:text-4xl lg:text-5xl font-bold italic text-white leading-tight mb-6"
             >
               Envie de nous parler ?
             </h2>
             <p
-              className="reveal text-white/60 text-lg mb-10"
+              className="reveal text-white/85 text-lg mb-10"
               data-delay="100"
             >
               Demandez une démo — 30 minutes pour voir si Tableat correspond à votre restaurant.
@@ -300,7 +303,7 @@ export default function AProposPage() {
             >
               <Link
                 href="/demo"
-                className="btn-terra inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-base font-semibold"
+                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-base font-semibold bg-white text-[#C84B31] hover:bg-[#FBE8E4] transition-all duration-200"
               >
                 Demander une démo
                 <svg

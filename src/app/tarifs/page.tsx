@@ -403,28 +403,29 @@ export default function TarifsPage() {
 
 
         {/* ═══════════════════════════════════
-            CTA FINAL — Night bg
+            CTA FINAL — Terracotta (distinct du footer navy)
         ═══════════════════════════════════ */}
-        <section className="bg-[#111828] py-28 px-5 sm:px-8 relative overflow-hidden" aria-label="Appel à l'action">
-          {/* Decorative orbs */}
-          <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-[#C84B31] opacity-[0.05] blur-3xl pointer-events-none" aria-hidden="true" />
-          <div className="absolute bottom-0 left-1/3 w-72 h-72 rounded-full bg-[#C84B31] opacity-[0.04] blur-3xl pointer-events-none" aria-hidden="true" />
+        <section className="bg-[#C84B31] py-28 px-5 sm:px-8 relative overflow-hidden" aria-label="Appel à l'action">
+          <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+            <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-white opacity-[0.06] blur-3xl" />
+            <div className="absolute bottom-0 left-1/3 w-72 h-72 rounded-full bg-white opacity-[0.04] blur-3xl" />
+          </div>
 
           <div className="max-w-3xl mx-auto text-center relative z-10">
-            <div className="reveal section-divider mx-auto mb-8" />
+            <div className="reveal mx-auto mb-8 h-[3px] w-12 rounded-full bg-white/60" />
 
             <h2 className="reveal delay-100 font-playfair text-4xl sm:text-5xl font-normal italic text-white leading-tight mb-6">
               Pas encore sûr du bon pack ?
             </h2>
 
-            <p className="reveal delay-200 text-white/45 text-base sm:text-lg leading-relaxed mb-10 max-w-xl mx-auto">
+            <p className="reveal delay-200 text-white/85 text-base sm:text-lg leading-relaxed mb-10 max-w-xl mx-auto">
               On vous aide à choisir. Demandez une démo gratuite — 30 minutes suffisent pour voir lequel correspond à votre restaurant.
             </p>
 
             <div className="reveal delay-300">
               <Link
                 href="/demo"
-                className="btn-terra btn-arrow inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl text-base font-semibold"
+                className="btn-arrow inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl text-base font-semibold bg-white text-[#C84B31] hover:bg-[#FBE8E4] transition-all duration-200"
               >
                 Parler à un expert
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -433,7 +434,7 @@ export default function TarifsPage() {
               </Link>
             </div>
 
-            <p className="reveal delay-400 mt-6 text-white/25 text-xs">
+            <p className="reveal delay-400 mt-6 text-white/70 text-xs">
               Démo gratuite · Sans engagement · Premier mois offert
             </p>
           </div>

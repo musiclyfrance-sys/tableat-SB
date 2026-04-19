@@ -36,13 +36,19 @@ export default function DemoForm() {
       <section id="demo" className="py-24 px-6 bg-white">
         <div className="max-w-2xl mx-auto text-center animate-fade-in-up">
           <div className="w-20 h-20 bg-[#C84B31]/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <svg className="w-10 h-10 text-[#C84B31]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-10 h-10 text-[#C84B31]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-3xl font-bold text-[#111828] mb-4">Demande envoyée ✓</h2>
-          <p className="text-[#99A1AF] text-lg">
-            On vous recontacte dans les 24h pour organiser votre démo personnalisée.
+          <h2 className="font-playfair text-3xl font-bold text-[#111828] mb-4">
+            Bien reçu !
+          </h2>
+          <p className="text-[#99A1AF] text-lg leading-relaxed max-w-lg mx-auto">
+            Nous vous rappelons d&apos;ici 24 heures.
+            <br />
+            <br />
+            Tableat permet aux gens de payer en seulement <strong className="text-[#111828]">20 secondes chrono</strong>.
+            Malheureusement, notre équipe ne sera pas en mesure de revenir aussi rapidement 😁
           </p>
         </div>
       </section>

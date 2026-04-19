@@ -150,14 +150,14 @@ export default function HomePage() {
             HERO — Dark, impact immédiat
         ═══════════════════════════════════ */}
         <section
-          className="relative min-h-screen bg-[#111828] flex flex-col justify-center overflow-hidden"
+          className="relative bg-[#111828] flex flex-col justify-start lg:min-h-screen lg:justify-center overflow-hidden"
           aria-label="Présentation Tableat"
         >
           {/* Orbes décoratifs */}
           <div className="absolute top-1/4 right-0 w-96 h-96 rounded-full bg-[#C84B31] opacity-[0.06] blur-3xl pointer-events-none" aria-hidden="true" />
           <div className="absolute bottom-0 left-1/4 w-72 h-72 rounded-full bg-[#C84B31] opacity-[0.04] blur-3xl pointer-events-none" aria-hidden="true" />
 
-          <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-28 pb-20">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-28 pb-6 lg:pb-20">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center">
 
               {/* Left — Copy */}
@@ -327,8 +327,8 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Scroll indicator MOBILE — affiché sous le téléphone (en flow), pour ne pas le chevaucher */}
-          <div className="lg:hidden mt-12 mb-4 flex flex-col items-center gap-2 animate-fade-in delay-800 relative">
+          {/* Scroll indicator MOBILE — juste sous le téléphone, espace équilibré */}
+          <div className="lg:hidden mt-2 mb-12 flex flex-col items-center gap-2 animate-fade-in delay-800 relative">
             <span className="text-white/30 text-[10px] uppercase tracking-widest font-medium">Découvrir</span>
             <div className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center pt-1.5">
               <div className="w-1 h-2 bg-white/40 rounded-full animate-bounce" />

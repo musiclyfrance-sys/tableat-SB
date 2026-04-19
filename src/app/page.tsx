@@ -303,8 +303,8 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Floating card — commande envoyée (visible partout, offset adapté) */}
-                  <div className="absolute -right-2 sm:-right-6 lg:-right-8 top-1/4 bg-white rounded-2xl shadow-2xl px-3 py-2.5 sm:px-4 sm:py-3 w-36 sm:w-40 lg:w-44 animate-float">
+                  {/* Floating card — commande envoyée (poussée plus à droite sur mobile pour voir le téléphone) */}
+                  <div className="absolute -right-10 sm:-right-8 lg:-right-8 top-1/4 bg-white rounded-2xl shadow-2xl px-3 py-2.5 sm:px-4 sm:py-3 w-32 sm:w-40 lg:w-44 animate-float">
                     <div className="flex items-center gap-2.5 mb-1.5">
                       <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
                         <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -316,8 +316,8 @@ export default function HomePage() {
                     <p className="text-[#99A1AF] text-[10px]">La cuisine s'en occupe 🍳</p>
                   </div>
 
-                  {/* Floating card — paiement (visible partout, offset adapté) */}
-                  <div className="absolute -left-2 sm:-left-6 lg:-left-10 bottom-1/4 bg-white rounded-2xl shadow-2xl px-3 py-2.5 sm:px-4 sm:py-3 w-32 sm:w-36 lg:w-40" style={{ animationDelay: '2s' }}>
+                  {/* Floating card — paiement (poussée plus à gauche sur mobile pour voir le téléphone) */}
+                  <div className="absolute -left-10 sm:-left-8 lg:-left-10 bottom-1/4 bg-white rounded-2xl shadow-2xl px-3 py-2.5 sm:px-4 sm:py-3 w-28 sm:w-36 lg:w-40" style={{ animationDelay: '2s' }}>
                     <p className="text-[#111828] text-[11px] font-bold mb-1">⚡ Paiement reçu</p>
                     <p className="text-[#C84B31] text-sm font-black">145 MAD</p>
                     <p className="text-[#99A1AF] text-[10px]">Carte · Table 4</p>
@@ -327,8 +327,16 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Scroll indicator */}
-          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-fade-in delay-800">
+          {/* Scroll indicator MOBILE — affiché sous le téléphone (en flow), pour ne pas le chevaucher */}
+          <div className="lg:hidden mt-12 mb-4 flex flex-col items-center gap-2 animate-fade-in delay-800 relative">
+            <span className="text-white/30 text-[10px] uppercase tracking-widest font-medium">Découvrir</span>
+            <div className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center pt-1.5">
+              <div className="w-1 h-2 bg-white/40 rounded-full animate-bounce" />
+            </div>
+          </div>
+
+          {/* Scroll indicator DESKTOP — fixé en bas du hero */}
+          <div className="hidden lg:flex absolute bottom-10 left-1/2 -translate-x-1/2 flex-col items-center gap-2 animate-fade-in delay-800">
             <span className="text-white/25 text-[10px] uppercase tracking-widest font-medium">Découvrir</span>
             <div className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center pt-1.5">
               <div className="w-1 h-2 bg-white/40 rounded-full animate-bounce" />

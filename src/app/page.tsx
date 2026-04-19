@@ -207,11 +207,11 @@ export default function HomePage() {
 
               </div>
 
-              {/* Right — Mockup téléphone */}
-              <div className="hidden lg:flex justify-center items-center animate-fade-in delay-400">
+              {/* Right — Mockup téléphone (visible aussi sur mobile) */}
+              <div className="flex justify-center items-center animate-fade-in delay-400 mt-4 lg:mt-0">
                 <div className="relative animate-float-slow">
                   {/* Phone frame */}
-                  <div className="relative w-[280px] bg-[#0d1420] rounded-[2.5rem] border border-white/10 shadow-[0_40px_80px_rgba(0,0,0,0.6)] overflow-hidden">
+                  <div className="relative w-[240px] sm:w-[260px] lg:w-[280px] bg-[#0d1420] rounded-[2.5rem] border border-white/10 shadow-[0_40px_80px_rgba(0,0,0,0.6)] overflow-hidden">
                     {/* Notch */}
                     <div className="absolute top-4 left-1/2 -translate-x-1/2 w-24 h-5 bg-[#0d1420] rounded-full z-20" />
 
@@ -279,8 +279,8 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Floating card — commande envoyée */}
-                  <div className="absolute -right-8 top-1/4 bg-white rounded-2xl shadow-2xl px-4 py-3 w-44 animate-float">
+                  {/* Floating card — commande envoyée (masquée sur mobile pour éviter le débordement) */}
+                  <div className="hidden md:block absolute -right-8 top-1/4 bg-white rounded-2xl shadow-2xl px-4 py-3 w-44 animate-float">
                     <div className="flex items-center gap-2.5 mb-1.5">
                       <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
                         <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -292,8 +292,8 @@ export default function HomePage() {
                     <p className="text-[#99A1AF] text-[10px]">La cuisine s'en occupe 🍳</p>
                   </div>
 
-                  {/* Floating card — paiement */}
-                  <div className="absolute -left-10 bottom-1/4 bg-white rounded-2xl shadow-2xl px-4 py-3 w-40" style={{ animationDelay: '2s' }}>
+                  {/* Floating card — paiement (masquée sur mobile pour éviter le débordement) */}
+                  <div className="hidden md:block absolute -left-10 bottom-1/4 bg-white rounded-2xl shadow-2xl px-4 py-3 w-40" style={{ animationDelay: '2s' }}>
                     <p className="text-[#111828] text-[11px] font-bold mb-1">⚡ Paiement reçu</p>
                     <p className="text-[#C84B31] text-sm font-black">145 MAD</p>
                     <p className="text-[#99A1AF] text-[10px]">Carte · Table 4</p>
@@ -316,13 +316,13 @@ export default function HomePage() {
         {/* ═══════════════════════════════════
             CHIFFRE CLÉ — Impact visuel
         ═══════════════════════════════════ */}
-        <section className="py-20 px-5 sm:px-8 bg-white border-b border-[#F7F8FA]" aria-label="Notre valeur ajoutée">
+        <section className="pt-10 pb-20 sm:pt-12 sm:pb-24 px-5 sm:px-8 bg-white border-b border-[#F7F8FA]" aria-label="Notre valeur ajoutée">
           <div className="max-w-4xl mx-auto text-center">
-            <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-6">
+            <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-4">
               Notre Valeur ajoutée
             </p>
             <div className="reveal delay-100 font-playfair text-[80px] sm:text-[120px] lg:text-[160px] font-bold leading-none mb-4">
-              <CountUp end={30} className="text-[#111828]" />
+              <CountUp end={30} duration={2600} className="text-[#111828]" />
               <span className="text-[#C84B31] text-[0.5em] font-normal italic align-baseline ml-3 sm:ml-4">secondes</span>
             </div>
             <p className="reveal delay-200 text-lg sm:text-xl text-[#111828] font-normal mb-4 max-w-xl mx-auto leading-relaxed">

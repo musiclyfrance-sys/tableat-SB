@@ -158,7 +158,7 @@ export default function HomePage() {
           <div className="absolute bottom-0 left-1/4 w-72 h-72 rounded-full bg-[#C84B31] opacity-[0.04] blur-3xl pointer-events-none" aria-hidden="true" />
 
           <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-28 pb-20">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center">
 
               {/* Left — Copy */}
               <div>
@@ -205,18 +205,42 @@ export default function HomePage() {
                   </Link>
                 </div>
 
+                {/* Social proof : avatars + étoiles (sans texte "Restaurants en test") */}
+                <div className="animate-fade-in delay-500 flex items-center gap-5 mt-6">
+                  <div className="flex -space-x-2">
+                    {['KB', 'NA', 'YM'].map((init) => (
+                      <div
+                        key={init}
+                        className="w-8 h-8 rounded-full bg-[#C84B31] border-2 border-[#111828] flex items-center justify-center text-white text-[10px] font-bold"
+                        aria-hidden="true"
+                      >
+                        {init}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="h-4 w-px bg-white/15" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5">
+                    {[...Array(5)].map((_, i) => (
+                      <svg key={i} className="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                    ))}
+                    <span className="text-white/55 text-xs ml-1 font-medium">5/5</span>
+                  </div>
+                </div>
+
               </div>
 
               {/* Right — Mockup téléphone (visible aussi sur mobile) */}
-              <div className="flex justify-center items-center animate-fade-in delay-400 mt-4 lg:mt-0">
+              <div className="flex justify-center items-center animate-fade-in delay-400 mt-2 lg:mt-0">
                 <div className="relative animate-float-slow">
                   {/* Phone frame */}
                   <div className="relative w-[240px] sm:w-[260px] lg:w-[280px] bg-[#0d1420] rounded-[2.5rem] border border-white/10 shadow-[0_40px_80px_rgba(0,0,0,0.6)] overflow-hidden">
                     {/* Notch */}
                     <div className="absolute top-4 left-1/2 -translate-x-1/2 w-24 h-5 bg-[#0d1420] rounded-full z-20" />
 
-                    {/* Screen content — Menu client */}
-                    <div className="pt-12 pb-6 px-0 min-h-[560px] bg-[#111828]">
+                    {/* Screen content — Menu client (hauteur réduite sur mobile pour gagner de l'espace) */}
+                    <div className="pt-12 pb-6 px-0 min-h-[480px] lg:min-h-[560px] bg-[#111828]">
                       {/* Header */}
                       <div className="px-5 pb-4 border-b border-white/[0.06]">
                         <div className="flex items-center justify-between mb-1">
@@ -279,8 +303,8 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Floating card — commande envoyée (masquée sur mobile pour éviter le débordement) */}
-                  <div className="hidden md:block absolute -right-8 top-1/4 bg-white rounded-2xl shadow-2xl px-4 py-3 w-44 animate-float">
+                  {/* Floating card — commande envoyée (visible partout, offset adapté) */}
+                  <div className="absolute -right-2 sm:-right-6 lg:-right-8 top-1/4 bg-white rounded-2xl shadow-2xl px-3 py-2.5 sm:px-4 sm:py-3 w-36 sm:w-40 lg:w-44 animate-float">
                     <div className="flex items-center gap-2.5 mb-1.5">
                       <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
                         <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -292,8 +316,8 @@ export default function HomePage() {
                     <p className="text-[#99A1AF] text-[10px]">La cuisine s'en occupe 🍳</p>
                   </div>
 
-                  {/* Floating card — paiement (masquée sur mobile pour éviter le débordement) */}
-                  <div className="hidden md:block absolute -left-10 bottom-1/4 bg-white rounded-2xl shadow-2xl px-4 py-3 w-40" style={{ animationDelay: '2s' }}>
+                  {/* Floating card — paiement (visible partout, offset adapté) */}
+                  <div className="absolute -left-2 sm:-left-6 lg:-left-10 bottom-1/4 bg-white rounded-2xl shadow-2xl px-3 py-2.5 sm:px-4 sm:py-3 w-32 sm:w-36 lg:w-40" style={{ animationDelay: '2s' }}>
                     <p className="text-[#111828] text-[11px] font-bold mb-1">⚡ Paiement reçu</p>
                     <p className="text-[#C84B31] text-sm font-black">145 MAD</p>
                     <p className="text-[#99A1AF] text-[10px]">Carte · Table 4</p>
@@ -316,16 +340,20 @@ export default function HomePage() {
         {/* ═══════════════════════════════════
             CHIFFRE CLÉ — Impact visuel
         ═══════════════════════════════════ */}
-        <section className="pt-10 pb-20 sm:pt-12 sm:pb-24 px-5 sm:px-8 bg-white border-b border-[#F7F8FA]" aria-label="Notre valeur ajoutée">
+        <section className="py-24 px-5 sm:px-8 bg-white border-b border-[#F7F8FA]" aria-label="Notre valeur ajoutée">
           <div className="max-w-4xl mx-auto text-center">
-            <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-4">
+            <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
               Notre Valeur ajoutée
             </p>
-            <div className="reveal delay-100 font-playfair text-[80px] sm:text-[120px] lg:text-[160px] font-bold leading-none mb-4">
-              <CountUp end={30} duration={2600} className="text-[#111828]" />
-              <span className="text-[#C84B31] text-[0.5em] font-normal italic align-baseline ml-3 sm:ml-4">secondes</span>
-            </div>
-            <p className="reveal delay-200 text-lg sm:text-xl text-[#111828] font-normal mb-4 max-w-xl mx-auto leading-relaxed">
+            <h2 className="reveal delay-100 mb-6 leading-tight">
+              <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-3xl sm:text-4xl lg:text-5xl">
+                <CountUp end={30} duration={2600} />
+              </span>
+              <span className="font-playfair text-[#C84B31] text-3xl sm:text-4xl lg:text-5xl font-normal italic ml-2 sm:ml-3">
+                secondes
+              </span>
+            </h2>
+            <p className="reveal delay-200 text-lg sm:text-xl text-[#111828] font-normal mb-6 max-w-xl mx-auto leading-relaxed">
               C'est le temps qu'il faut à un client pour régler son addition avec Tableat.
             </p>
             <p className="reveal delay-300 text-[#99A1AF] text-base max-w-lg mx-auto leading-relaxed">

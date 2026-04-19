@@ -1,64 +1,150 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import { usePathname } from 'next/navigation'
+
+const NAV_LINKS = [
+  { href: '/fonctionnalites', label: 'Fonctionnalités' },
+  { href: '/tarifs',          label: 'Tarifs' },
+  { href: '/a-propos',        label: 'À propos' },
+  { href: '/blog',            label: 'Blog' },
+]
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled]  = useState(false)
+  const pathname = usePathname()
+  const isDark = pathname === '/' // hero sombre sur la home → départ transparent
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => { setMenuOpen(false) }, [pathname])
+
+  const navBg = isDark && !scrolled
+    ? 'bg-transparent'
+    : 'bg-white/95 backdrop-blur-md border-b border-[#F7F8FA] shadow-[0_1px_16px_rgba(17,24,40,0.05)]'
+
+  const linkColor = isDark && !scrolled ? 'text-white/70 hover:text-white' : 'text-[#99A1AF] hover:text-[#111828]'
+  const logoColor = isDark && !scrolled ? 'text-white' : 'text-[#111828]'
+  const burgerColor = isDark && !scrolled ? 'bg-white' : 'bg-[#111828]'
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#F7F8FA]">
-      <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${navBg}`}
+      role="banner"
+    >
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+
         {/* Logo */}
-        <Link href="/" className="flex items-center">
-          <Image src="/logo-dark.svg" alt="Tableat" width={120} height={33} priority />
+        <Link
+          href="/"
+          className={`text-xl font-bold tracking-tight transition-colors ${logoColor}`}
+          aria-label="Tableat — Accueil"
+        >
+          table<span className="text-[#C84B31]">at</span>
         </Link>
 
         {/* Nav desktop */}
-        <nav className="hidden md:flex items-center gap-8 text-sm text-[#99A1AF]">
-          <a href="#comment-ca-marche" className="hover:text-[#111828] transition-colors">Comment ça marche</a>
-          <a href="#fonctionnalites" className="hover:text-[#111828] transition-colors">Fonctionnalités</a>
-          <a href="#tarifs" className="hover:text-[#111828] transition-colors">Tarifs</a>
+        <nav className="hidden lg:flex items-center gap-1" aria-label="Navigation principale">
+          {NAV_LINKS.map(({ href, label }) => {
+            const active = pathname === href
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${
+                  active
+                    ? 'text-[#C84B31] bg-[#FBE8E4]'
+                    : linkColor
+                }`}
+                aria-current={active ? 'page' : undefined}
+              >
+                {label}
+              </Link>
+            )
+          })}
         </nav>
 
-        {/* CTA desktop */}
-        <div className="hidden md:flex items-center gap-4">
-          <Link href="/login" className="text-sm text-[#99A1AF] hover:text-[#111828] transition-colors">
-            Connexion
-          </Link>
+        {/* CTAs desktop — "Se connecter" envoie vers app.tableat.ma (le dashboard) */}
+        <div className="hidden lg:flex items-center gap-3">
           <a
-            href="#demo"
-            className="text-sm bg-[#C84B31] text-white px-5 py-2.5 rounded-lg hover:bg-[#a83a23] transition-colors font-medium"
+            href="https://app.tableat.ma"
+            className={`text-sm font-medium px-3 py-2 rounded-lg whitespace-nowrap transition-all duration-200 ${linkColor}`}
+          >
+            Se connecter
+          </a>
+          <Link
+            href="/demo"
+            className="btn-terra text-sm font-semibold px-4 py-2.5 rounded-xl inline-flex items-center gap-2 whitespace-nowrap"
           >
             Demander une démo
-          </a>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            </svg>
+          </Link>
         </div>
 
         {/* Burger mobile */}
-        <button className="md:hidden p-2" onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">
-          <div className="w-5 h-0.5 bg-[#111828] mb-1.5" />
-          <div className="w-5 h-0.5 bg-[#111828] mb-1.5" />
-          <div className="w-5 h-0.5 bg-[#111828]" />
+        <button
+          className="lg:hidden p-2 -mr-1 rounded-lg"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+          aria-expanded={menuOpen}
+        >
+          <span className="flex flex-col gap-[5px] w-5">
+            <span className={`h-0.5 rounded-full transition-all duration-250 ${burgerColor} ${menuOpen ? 'rotate-45 translate-y-[7px]' : ''}`} />
+            <span className={`h-0.5 rounded-full transition-all duration-250 ${burgerColor} ${menuOpen ? 'opacity-0 scale-x-0' : ''}`} />
+            <span className={`h-0.5 rounded-full transition-all duration-250 ${burgerColor} ${menuOpen ? '-rotate-45 -translate-y-[7px]' : ''}`} />
+          </span>
         </button>
       </div>
 
       {/* Menu mobile */}
-      {menuOpen && (
-        <div className="md:hidden bg-white border-t border-[#F7F8FA] px-6 py-5 flex flex-col gap-4 text-sm">
-          <a href="#comment-ca-marche" onClick={() => setMenuOpen(false)} className="text-[#99A1AF]">Comment ça marche</a>
-          <a href="#fonctionnalites" onClick={() => setMenuOpen(false)} className="text-[#99A1AF]">Fonctionnalités</a>
-          <a href="#tarifs" onClick={() => setMenuOpen(false)} className="text-[#99A1AF]">Tarifs</a>
-          <hr className="border-[#F7F8FA]" />
-          <Link href="/login" className="text-[#99A1AF]">Connexion</Link>
+      <div
+        className={`lg:hidden overflow-hidden transition-all duration-300 ease-in-out ${
+          menuOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+        } bg-white border-t border-[#F7F8FA]`}
+        aria-hidden={!menuOpen}
+      >
+        <nav className="px-5 py-4 flex flex-col gap-1" aria-label="Navigation mobile">
+          {NAV_LINKS.map(({ href, label }) => {
+            const active = pathname === href
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
+                  active ? 'bg-[#FBE8E4] text-[#C84B31]' : 'text-[#99A1AF] hover:text-[#111828] hover:bg-[#F7F8FA]'
+                }`}
+              >
+                {label}
+              </Link>
+            )
+          })}
+
+          <hr className="border-[#F7F8FA] my-2" />
+
           <a
-            href="#demo"
-            onClick={() => setMenuOpen(false)}
-            className="bg-[#C84B31] text-white text-center px-4 py-3 rounded-lg font-medium"
+            href="https://app.tableat.ma"
+            className="px-4 py-3 rounded-xl text-sm font-medium text-[#99A1AF] hover:text-[#111828] hover:bg-[#F7F8FA] transition-colors"
+          >
+            Se connecter
+          </a>
+          <Link
+            href="/demo"
+            className="btn-terra mt-1 px-5 py-3.5 rounded-xl text-sm font-semibold text-center inline-flex items-center justify-center gap-2"
           >
             Demander une démo
-          </a>
-        </div>
-      )}
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            </svg>
+          </Link>
+        </nav>
+      </div>
     </header>
   )
 }

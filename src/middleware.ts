@@ -6,7 +6,15 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 const ADMIN_SUBDOMAIN    = 'admin'
+const APP_SUBDOMAIN      = 'app'
 const IGNORED_SUBDOMAINS = new Set(['www', 'preprod'])
+
+// Pages marketing publiques : pas besoin de session Supabase → on saute pour
+// gagner en vitesse de chargement (et donc en SEO).
+const PUBLIC_PATHS = new Set([
+  '/', '/fonctionnalites', '/tarifs', '/demo', '/a-propos', '/blog',
+  '/mentions-legales', '/politique-de-confidentialite', '/cgv',
+])
 
 /** Extrait le sous-domaine depuis le hostname */
 function getSubdomain(hostname: string): string | null {
@@ -35,10 +43,21 @@ export async function middleware(request: NextRequest) {
   // Initialise la réponse (sera mutée par Supabase SSR pour rafraîchir le token)
   let response = NextResponse.next({ request })
 
+  // ── Optimisation : pages marketing publiques sur tableat.ma ──
+  // Si on est sur le domaine principal (pas de subdomain) ET sur une page
+  // publique → on saute Supabase entièrement = chargement plus rapide + SEO.
+  const supabaseUrl  = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey  = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const isPublicPage = !subdomain && PUBLIC_PATHS.has(pathname)
+
+  if (!supabaseUrl || !supabaseKey || isPublicPage) {
+    return response
+  }
+
   // Rafraîchit la session Supabase sur chaque requête
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseUrl,
+    supabaseKey,
     {
       cookies: {
         getAll() { return request.cookies.getAll() },
@@ -74,13 +93,26 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
-  // ── 2. Sous-domaines ignorés (www, preprod) ────────────────────────────────
+  // ── 2. APP subdomain (app.tableat.ma) → dashboard manager ──────────────────
+  if (subdomain === APP_SUBDOMAIN) {
+    // Racine du sous-domaine app → redirige vers le manager (ou login si non connecté)
+    if (pathname === '/') {
+      const url = request.nextUrl.clone()
+      url.pathname = user ? '/manager' : '/login'
+      return NextResponse.redirect(url)
+    }
+    // Sinon laisse passer normalement (auth checks plus bas)
+    // Continue vers la section 4 (logique domaine principal)
+  }
+
+  // ── 3. Sous-domaines ignorés (www, preprod) ────────────────────────────────
   if (subdomain && IGNORED_SUBDOMAINS.has(subdomain)) {
     return response
   }
 
-  // ── 3. Sous-domaine restaurant  (leriad.tableat.ma) ───────────────────────
-  if (subdomain) {
+  // ── 4. Sous-domaine restaurant  (leriad.tableat.ma) ───────────────────────
+  // Exclure 'app' qui est traité plus haut (section 2)
+  if (subdomain && subdomain !== APP_SUBDOMAIN) {
     const url = request.nextUrl.clone()
 
     // /table/T1  →  /menu/T1  (le serveur page retrouve le restaurant via qr_token)
@@ -104,7 +136,7 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
-  // ── 4. Domaine principal (tableat.ma) ──────────────────────────────────────
+  // ── 5. Domaine principal (tableat.ma) ──────────────────────────────────────
   const isDashboard = pathname.startsWith('/manager') ||
                       pathname.startsWith('/cuisine') ||
                       pathname.startsWith('/serveur')

@@ -1,21 +1,685 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
 import Navbar from '@/components/landing/Navbar'
-import Hero from '@/components/landing/Hero'
-import HowItWorks from '@/components/landing/HowItWorks'
-import Features from '@/components/landing/Features'
-import Pricing from '@/components/landing/Pricing'
-import DemoForm from '@/components/landing/DemoForm'
 import Footer from '@/components/landing/Footer'
+import DashboardTabs from '@/components/landing/DashboardTabs'
+import TestimonialsSection from '@/components/landing/TestimonialsSection'
+import FAQSection from '@/components/landing/FAQSection'
+import ScrollRevealInit from '@/components/landing/ScrollRevealInit'
 
-export default function LandingPage() {
+export const metadata: Metadata = {
+  title: 'Tableat — Menu QR & Paiement à Table au Maroc',
+  description:
+    'Tableat digitalise votre restaurant : menu QR trilingue (FR/AR/EN), commandes depuis la table et paiement en 30 secondes. Sans application à télécharger. Disponible à Casablanca, Marrakech, Rabat, Agadir.',
+  alternates: { canonical: 'https://tableat.ma' },
+}
+
+const STEPS = [
+  {
+    num: '01',
+    title: 'Le client scanne',
+    desc: "Le QR code est posé sur la table. Un coup de caméra suffit — pas d'app, pas de compte, pas de mot de passe. Le client choisit ensuite sa langue : français, arabe ou anglais.",
+    visual: "Visuel : QR code sur une table, téléphone qui scanne",
+    icon: 'M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.243m-4.243 0l-4.243-4.243M9.343 9.343L5.1 5.1m4.243 4.243L5.1 13.757M12 12l4.243 4.243m0 0l4.243-4.243',
+  },
+  {
+    num: '02',
+    title: 'Il commande',
+    desc: "Il voit le menu avec les photos HD, les descriptions, les tags végétarien et épicé. Il ajoute ce qu'il veut à son panier et valide. La cuisine reçoit la commande en temps réel, instantanément.",
+    visual: '[Visuel : écran de téléphone affichant le menu Tableat avec photos de plats et bouton "Ajouter"]',
+    icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01',
+  },
+  {
+    num: '03',
+    title: 'Il paye en 30 secondes',
+    desc: "Carte ou espèces, chacun paye sa part ou l'addition entière. En 30 secondes, c'est réglé. Votre serveur n'a plus à faire la tournée des tables pour encaisser.",
+    visual: '[Visuel : écran de téléphone sur la page paiement Tableat, avec les options "Carte" et "Cash" et le total]',
+    icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z',
+  },
+]
+
+const FEATURES_BLOCKS = [
+  {
+    eyebrow: 'Pour vos clients',
+    title: 'Une expérience qui étonne, sans effort',
+    desc: "Vos clients n'ont rien à installer. Ils scannent, voient un beau menu avec des vraies photos, commandent en français, en arabe ou en anglais, et paient comme ils veulent. Tout ça depuis leur téléphone, en moins d'une minute.",
+    features: [
+      { icon: '🌍', text: 'Menu trilingue FR / عر / EN' },
+      { icon: '📸', text: 'Photos HD pour chaque plat' },
+      { icon: '🔔', text: 'Appel serveur en un clic' },
+      { icon: '💳', text: 'Partage d\'addition entre convives' },
+    ],
+    visual: "Visuel : menu Tableat avec photos de tajines et couscous",
+    flip: false,
+  },
+  {
+    eyebrow: 'Pour votre équipe',
+    title: 'Manager, serveur, cuisine : chacun a son écran',
+    desc: "Votre manager voit le plan de salle en temps réel. Votre serveur reçoit les alertes instantanément — appel, cash à encaisser, plat prêt. La cuisine voit la file de préparation et avance commande par commande.",
+    features: [
+      { icon: '🗺️', text: 'Plan de salle avec statuts en direct' },
+      { icon: '👨‍🍳', text: 'Vue cuisine dédiée avec file de prépa' },
+      { icon: '🔔', text: 'Alertes serveur en temps réel' },
+      { icon: '✏️', text: 'Menu modifiable en direct depuis le dashboard' },
+    ],
+    visual: '[Visuel : dashboard manager sur tablette, plan de salle coloré avec tables en différents statuts, ambiance sombre et professionnelle]',
+    flip: true,
+  },
+  {
+    eyebrow: 'Pour vous, le gérant',
+    title: 'Vos chiffres. Toujours. Sur la plage horaire que vous voulez.',
+    desc: "CA du jour, heures de pointe, plats les plus commandés, répartition carte vs cash — tout est là, filtrable par période. Le rapport de caisse se génère automatiquement chaque soir. Vous n'avez plus à calculer quoi que ce soit.",
+    features: [
+      { icon: '📊', text: 'Analytics complets avec graphiques' },
+      { icon: '📄', text: 'Rapport de caisse quotidien auto' },
+      { icon: '📅', text: 'Filtrage par date, semaine, mois' },
+      { icon: '📤', text: 'Export CSV/Excel pour votre comptable' },
+    ],
+    visual: "Visuel : analytics Tableat avec graphique CA et KPIs",
+    flip: false,
+  },
+]
+
+const PRICING_PLANS = [
+  {
+    name: 'Essentiel',
+    price: '299',
+    tagline: 'Pour démarrer et digitaliser votre menu.',
+    sub: '15 tables · 60 plats max',
+    features: [
+      'Menu digital QR trilingue (FR/AR/EN)',
+      'Commandes depuis la table',
+      'Paiement cash + partage d\'addition',
+      'Dashboard manager + serveur + cuisine',
+      'Plan de salle temps réel',
+      'QR code generator PDF',
+      'Rapport de caisse quotidien',
+      'Analytics de base',
+    ],
+    popular: false,
+    cta: 'Demander une démo',
+  },
+  {
+    name: 'Business',
+    price: '699',
+    tagline: 'Pour les restaurants qui veulent tout maîtriser.',
+    sub: 'Tables et plats illimités',
+    features: [
+      'Tout le Pack Essentiel',
+      'Suivi commande temps réel côté client',
+      'Tables et plats illimités',
+      'Export comptable CSV/Excel',
+      'Ventilation carte/cash (graphique 30j)',
+      'Analytics complets + heures de pointe',
+      'Historique client par email',
+      'Badge "Nouveau" sur les plats',
+      'Pop-up avis Google My Business',
+      'Support chat prioritaire',
+    ],
+    popular: true,
+    cta: 'Demander une démo',
+  },
+  {
+    name: 'Premium',
+    price: '899',
+    tagline: 'L\'expérience complète avec accompagnement.',
+    sub: 'Tout inclus + services dédiés',
+    features: [
+      'Tout le Pack Business',
+      'Séance photo menu HD offerte (~3 000 MAD)',
+      'Setup complet fait par Tableat',
+      'Design personnalisé (couleurs + logo)',
+      'Account manager dédié',
+      'Support 7j/7 prioritaire',
+      'Accès early-access aux nouvelles fonctions',
+    ],
+    popular: false,
+    cta: 'Demander une démo',
+  },
+]
+
+export default function HomePage() {
   return (
-    <main className="bg-white text-gray-900">
+    <>
+      <ScrollRevealInit />
       <Navbar />
-      <Hero />
-      <HowItWorks />
-      <Features />
-      <Pricing />
-      <DemoForm />
+
+      <main>
+        {/* ═══════════════════════════════════
+            HERO — Dark, impact immédiat
+        ═══════════════════════════════════ */}
+        <section
+          className="relative min-h-screen bg-[#111828] flex flex-col justify-center overflow-hidden"
+          aria-label="Présentation Tableat"
+        >
+          {/* Orbes décoratifs */}
+          <div className="absolute top-1/4 right-0 w-96 h-96 rounded-full bg-[#C84B31] opacity-[0.06] blur-3xl pointer-events-none" aria-hidden="true" />
+          <div className="absolute bottom-0 left-1/4 w-72 h-72 rounded-full bg-[#C84B31] opacity-[0.04] blur-3xl pointer-events-none" aria-hidden="true" />
+
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-28 pb-20">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+              {/* Left — Copy */}
+              <div>
+                {/* Badge live */}
+                <div className="animate-fade-in inline-flex items-center gap-2.5 bg-white/[0.06] border border-white/10 rounded-full px-4 py-2 mb-8">
+                  <span className="relative flex w-2 h-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C84B31] opacity-60" />
+                    <span className="relative inline-flex rounded-full w-2 h-2 bg-[#C84B31]" />
+                  </span>
+                  <span className="text-white/60 text-xs font-medium">
+                    Disponible au Maroc · Casablanca, Marrakech, Rabat, Agadir
+                  </span>
+                </div>
+
+                {/* Headline */}
+                <h1 className="animate-fade-in delay-100 font-playfair text-5xl sm:text-6xl lg:text-7xl font-bold text-white leading-[1.04] tracking-tight mb-6">
+                  L'addition<br />
+                  <em className="text-[#C84B31] not-italic">en 30 secondes.</em>
+                </h1>
+
+                {/* Sub */}
+                <p className="animate-fade-in delay-200 text-white/55 text-lg leading-relaxed mb-10 max-w-md font-light">
+                  Vos clients scannent le QR code, commandent et paient depuis leur téléphone.
+                  Votre équipe gère tout en temps réel, sur un seul écran.
+                  <strong className="text-white/80 font-medium"> Aucune application à télécharger.</strong>
+                </p>
+
+                {/* CTAs */}
+                <div className="animate-fade-in delay-300 flex flex-col sm:flex-row gap-3 mb-12">
+                  <Link
+                    href="/demo"
+                    className="btn-terra btn-arrow inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold whitespace-nowrap"
+                  >
+                    Démo gratuite
+                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                    </svg>
+                  </Link>
+                  <Link
+                    href="/fonctionnalites"
+                    className="btn-outline-white inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-medium whitespace-nowrap"
+                  >
+                    Voir les fonctionnalités
+                  </Link>
+                </div>
+
+                {/* Micro social proof */}
+                <div className="animate-fade-in delay-400 flex items-center gap-6">
+                  <div className="flex items-center gap-2">
+                    <div className="flex -space-x-2">
+                      {['KB', 'NA', 'YM'].map((init, i) => (
+                        <div
+                          key={i}
+                          className="w-8 h-8 rounded-full bg-[#C84B31] border-2 border-[#111828] flex items-center justify-center text-white text-[10px] font-bold"
+                        >
+                          {init}
+                        </div>
+                      ))}
+                    </div>
+                    <span className="text-white/40 text-xs">Restaurants en test</span>
+                  </div>
+                  <div className="h-4 w-px bg-white/10" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5">
+                    {[...Array(5)].map((_, i) => (
+                      <svg key={i} className="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                    ))}
+                    <span className="text-white/40 text-xs ml-0.5">5/5</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right — Mockup téléphone */}
+              <div className="hidden lg:flex justify-center items-center animate-fade-in delay-400">
+                <div className="relative animate-float-slow">
+                  {/* Phone frame */}
+                  <div className="relative w-[280px] bg-[#0d1420] rounded-[2.5rem] border border-white/10 shadow-[0_40px_80px_rgba(0,0,0,0.6)] overflow-hidden">
+                    {/* Notch */}
+                    <div className="absolute top-4 left-1/2 -translate-x-1/2 w-24 h-5 bg-[#0d1420] rounded-full z-20" />
+
+                    {/* Screen content — Menu client */}
+                    <div className="pt-12 pb-6 px-0 min-h-[560px] bg-[#111828]">
+                      {/* Header */}
+                      <div className="px-5 pb-4 border-b border-white/[0.06]">
+                        <div className="flex items-center justify-between mb-1">
+                          <p className="text-white text-sm font-bold">Restaurant La Sqala</p>
+                          <div className="flex gap-1">
+                            {['🇫🇷','🇲🇦','🇬🇧'].map((flag) => (
+                              <span key={flag} className="text-xs">{flag}</span>
+                            ))}
+                          </div>
+                        </div>
+                        <p className="text-[#99A1AF] text-[10px]">Table 4 · Karim</p>
+                      </div>
+
+                      {/* Category tabs */}
+                      <div className="flex gap-2 px-5 pt-4 pb-3 overflow-x-auto scrollbar-none">
+                        {['Entrées', 'Plats', 'Desserts', 'Boissons'].map((cat, i) => (
+                          <span key={cat} className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[10px] font-semibold ${i === 1 ? 'bg-[#C84B31] text-white' : 'bg-white/10 text-[#99A1AF]'}`}>
+                            {cat}
+                          </span>
+                        ))}
+                      </div>
+
+                      {/* Menu items */}
+                      <div className="flex flex-col px-5 gap-3">
+                        {[
+                          { name: 'Tajine Agneau Pruneaux', price: '145 MAD', tag: '🔥', new: true },
+                          { name: 'Couscous Royal',         price: '165 MAD', tag: '🌿', new: false },
+                          { name: 'Pastilla Poulet',        price: '95 MAD',  tag: '',   new: false },
+                        ].map((item, i) => (
+                          <div key={i} className="flex items-center gap-3 bg-white/[0.04] rounded-xl p-3">
+                            <div className="w-12 h-12 rounded-xl bg-white/10 flex-shrink-0 flex items-center justify-center text-lg">
+                              {i === 0 ? '🫕' : i === 1 ? '🍲' : '🥐'}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5 mb-0.5">
+                                <p className="text-white text-[11px] font-semibold leading-tight truncate">{item.name}</p>
+                                {item.new && <span className="flex-shrink-0 bg-[#C84B31] text-white text-[8px] px-1.5 py-0.5 rounded font-bold">NEW</span>}
+                              </div>
+                              <p className="text-[#C84B31] text-xs font-bold">{item.price}</p>
+                            </div>
+                            <button className="w-7 h-7 bg-[#C84B31] rounded-lg flex items-center justify-center flex-shrink-0">
+                              <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+                              </svg>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Cart bar */}
+                      <div className="absolute bottom-0 left-0 right-0 px-5 pb-8 pt-4 bg-gradient-to-t from-[#111828] to-transparent">
+                        <div className="bg-[#C84B31] rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-xl shadow-[#C84B31]/40">
+                          <div>
+                            <p className="text-white text-[10px] font-semibold">1 article sélectionné</p>
+                            <p className="text-white/80 text-[10px]">145 MAD</p>
+                          </div>
+                          <p className="text-white text-xs font-bold">Voir le panier →</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Floating card — commande envoyée */}
+                  <div className="absolute -right-8 top-1/4 bg-white rounded-2xl shadow-2xl px-4 py-3 w-44 animate-float">
+                    <div className="flex items-center gap-2.5 mb-1.5">
+                      <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <p className="text-[#111828] text-[11px] font-bold">Commande envoyée</p>
+                    </div>
+                    <p className="text-[#99A1AF] text-[10px]">La cuisine s'en occupe 🍳</p>
+                  </div>
+
+                  {/* Floating card — paiement */}
+                  <div className="absolute -left-10 bottom-1/4 bg-white rounded-2xl shadow-2xl px-4 py-3 w-40" style={{ animationDelay: '2s' }}>
+                    <p className="text-[#111828] text-[11px] font-bold mb-1">⚡ Paiement reçu</p>
+                    <p className="text-[#C84B31] text-sm font-black">145 MAD</p>
+                    <p className="text-[#99A1AF] text-[10px]">Carte · Table 4</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Scroll indicator */}
+          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-fade-in delay-800">
+            <span className="text-white/25 text-[10px] uppercase tracking-widest font-medium">Découvrir</span>
+            <div className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center pt-1.5">
+              <div className="w-1 h-2 bg-white/40 rounded-full animate-bounce" />
+            </div>
+          </div>
+        </section>
+
+
+        {/* ═══════════════════════════════════
+            CHIFFRE CLÉ — Impact visuel
+        ═══════════════════════════════════ */}
+        <section className="py-20 px-5 sm:px-8 bg-white border-b border-[#F7F8FA]" aria-label="Chiffre clé Tableat">
+          <div className="max-w-4xl mx-auto text-center">
+            <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-6">
+              La différence Tableat
+            </p>
+            <div className="reveal delay-100 font-playfair text-[80px] sm:text-[120px] lg:text-[160px] font-bold text-[#111828] leading-none mb-4">
+              30<span className="text-[#C84B31]">s</span>
+            </div>
+            <p className="reveal delay-200 font-playfair text-xl sm:text-2xl text-[#111828] font-normal italic mb-4 max-w-xl mx-auto">
+              C'est le temps qu'il faut à un client pour régler son addition avec Tableat.
+            </p>
+            <p className="reveal delay-300 text-[#99A1AF] text-base max-w-lg mx-auto leading-relaxed">
+              Pas de machine à carte qui met du temps à fonctionner. Pas de serveur qui court pour rendre la monnaie.
+              Pas d'attente inutile. Juste 30 secondes, et c'est fait.
+            </p>
+          </div>
+        </section>
+
+
+        {/* ═══════════════════════════════════
+            COMMENT ÇA MARCHE — 3 étapes
+        ═══════════════════════════════════ */}
+        <section
+          className="py-24 px-5 sm:px-8 bg-[#F7F8FA]"
+          aria-label="Comment fonctionne Tableat"
+          id="comment-ca-marche"
+        >
+          <div className="max-w-6xl mx-auto">
+            <div className="text-center mb-16">
+              <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
+                Comment ça marche
+              </p>
+              <h2 className="reveal delay-100 font-playfair text-3xl sm:text-4xl lg:text-5xl font-bold text-[#111828] leading-tight">
+                Simple pour le client.<br />
+                <span className="text-[#99A1AF] font-normal italic">Puissant pour vous.</span>
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {STEPS.map((step, i) => (
+                <div key={i} className="reveal" data-delay={`${i * 150}`}>
+                  <div className="bg-white rounded-2xl p-8 h-full card-lift border border-[#F7F8FA] relative overflow-hidden">
+                    {/* Number */}
+                    <div className="absolute top-6 right-6 font-playfair text-6xl font-bold text-[#F7F8FA] leading-none select-none" aria-hidden="true">
+                      {step.num}
+                    </div>
+
+                    {/* Icon */}
+                    <div className="w-12 h-12 bg-[#FBE8E4] rounded-xl flex items-center justify-center mb-6 relative z-10">
+                      <svg className="w-6 h-6 text-[#C84B31]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={step.icon} />
+                      </svg>
+                    </div>
+
+                    <h3 className="text-[#111828] text-xl font-bold mb-3 relative z-10">{step.title}</h3>
+                    <p className="text-[#99A1AF] text-sm leading-relaxed mb-6 relative z-10">{step.desc}</p>
+
+                    {/* Visual placeholder */}
+                    <div className="bg-[#F7F8FA] rounded-xl p-4 text-[10px] text-[#99A1AF] italic leading-relaxed border border-dashed border-[#99A1AF]/20">
+                      {step.visual}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-12 text-center">
+              <Link
+                href="/a-propos"
+                className="inline-flex items-center gap-2 text-[#C84B31] font-semibold text-sm hover:underline"
+              >
+                En savoir plus sur le fonctionnement
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+
+        {/* ═══════════════════════════════════
+            FONCTIONNALITÉS — 3 blocs
+        ═══════════════════════════════════ */}
+        <section className="py-24 bg-white" aria-label="Fonctionnalités Tableat">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8">
+            <div className="text-center mb-20">
+              <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
+                Fonctionnalités
+              </p>
+              <h2 className="reveal delay-100 font-playfair text-3xl sm:text-4xl lg:text-5xl font-bold text-[#111828] leading-tight">
+                Tout ce dont votre restaurant a besoin.
+              </h2>
+            </div>
+
+            <div className="flex flex-col gap-28">
+              {FEATURES_BLOCKS.map((block, i) => (
+                <div
+                  key={i}
+                  className={`grid grid-cols-1 lg:grid-cols-2 gap-12 items-center ${block.flip ? 'lg:[&>*:first-child]:order-2' : ''}`}
+                >
+                  {/* Text */}
+                  <div className="reveal" data-delay="0">
+                    <p className="text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">{block.eyebrow}</p>
+                    <h3 className="font-playfair text-2xl sm:text-3xl font-bold text-[#111828] leading-tight mb-5">
+                      {block.title}
+                    </h3>
+                    <p className="text-[#99A1AF] text-base leading-relaxed mb-8">{block.desc}</p>
+
+                    <ul className="flex flex-col gap-3.5 mb-8">
+                      {block.features.map((f, fi) => (
+                        <li key={fi} className="flex items-center gap-3">
+                          <span className="text-xl flex-shrink-0">{f.icon}</span>
+                          <span className="text-[#111828] text-sm font-medium">{f.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <Link
+                      href="/fonctionnalites"
+                      className="inline-flex items-center gap-2 text-[#C84B31] font-semibold text-sm hover:underline"
+                    >
+                      Voir toutes les fonctionnalités
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                      </svg>
+                    </Link>
+                  </div>
+
+                  {/* Visual */}
+                  <div className="reveal" data-delay="100">
+                    <div className="bg-[#F7F8FA] rounded-2xl p-6 sm:p-8 border border-[#F7F8FA] min-h-[280px] flex items-center justify-center">
+                      <p className="text-[#99A1AF] text-sm italic text-center leading-relaxed">
+                        {block.visual}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+
+        {/* ═══════════════════════════════════
+            DASHBOARD MOCKUP — Interactive
+        ═══════════════════════════════════ */}
+        <section className="py-24 px-5 sm:px-8 bg-[#111828]" aria-label="Dashboard restaurant Tableat">
+          <div className="max-w-6xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <div>
+                <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
+                  Le dashboard
+                </p>
+                <h2 className="reveal delay-100 font-playfair text-3xl sm:text-4xl font-bold text-white leading-tight mb-6">
+                  Tout votre restaurant sur un seul écran.{' '}
+                  <em className="text-[#C84B31]">En temps réel.</em>
+                </h2>
+                <p className="reveal delay-200 text-white/50 text-base leading-relaxed mb-8">
+                  Plan de salle, commandes en cours, alertes serveur, file cuisine et analytics — tout est synchronisé en direct. Vous n'avez pas besoin de courir dans tous les sens pour savoir ce qui se passe.
+                </p>
+
+                <div className="reveal delay-300 flex flex-col gap-4">
+                  {[
+                    { icon: '⚡', label: 'Mise à jour instantanée', desc: 'Chaque commande, chaque paiement — en temps réel.' },
+                    { icon: '📱', label: 'Sur téléphone ou tablette', desc: 'Adapté à tous les appareils de votre équipe.' },
+                    { icon: '🔒', label: 'Accès sécurisé par rôle', desc: 'Manager, serveur, cuisine — chacun voit ce qu\'il doit voir.' },
+                  ].map((item, i) => (
+                    <div key={i} className="flex items-start gap-4 bg-white/[0.04] rounded-xl p-4 border border-white/[0.06]">
+                      <span className="text-xl flex-shrink-0">{item.icon}</span>
+                      <div>
+                        <p className="text-white text-sm font-semibold mb-0.5">{item.label}</p>
+                        <p className="text-white/40 text-xs">{item.desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="reveal" data-delay="200">
+                <DashboardTabs />
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        {/* ═══════════════════════════════════
+            TESTIMONIALS
+        ═══════════════════════════════════ */}
+        <TestimonialsSection />
+
+
+        {/* ═══════════════════════════════════
+            TARIFS — Aperçu
+        ═══════════════════════════════════ */}
+        <section className="py-24 px-5 sm:px-8 bg-white" aria-label="Tarifs Tableat">
+          <div className="max-w-6xl mx-auto">
+            <div className="text-center mb-14">
+              <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">Tarifs</p>
+              <h2 className="reveal delay-100 font-playfair text-3xl sm:text-4xl font-bold text-[#111828] leading-tight mb-4">
+                Un prix clair. Pas de surprise.
+              </h2>
+              <p className="reveal delay-200 text-[#99A1AF] text-base max-w-md mx-auto">
+                Choisissez le plan adapté à votre restaurant. Changez quand vous voulez.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+              {PRICING_PLANS.map((plan, i) => (
+                <div
+                  key={i}
+                  className={`reveal pricing-card rounded-2xl overflow-hidden ${
+                    plan.popular
+                      ? 'bg-[#111828] pricing-popular ring-2 ring-[#C84B31]'
+                      : 'bg-white border border-[#F7F8FA]'
+                  }`}
+                  data-delay={`${i * 100}`}
+                >
+                  {plan.popular && (
+                    <div className="bg-[#C84B31] text-white text-center text-xs font-bold py-2.5 uppercase tracking-widest">
+                      ● Le plus populaire
+                    </div>
+                  )}
+
+                  <div className="p-8">
+                    <h3 className={`text-xl font-bold mb-1.5 ${plan.popular ? 'text-white' : 'text-[#111828]'}`}>
+                      {plan.name}
+                    </h3>
+                    <p className={`text-sm mb-6 ${plan.popular ? 'text-white/50' : 'text-[#99A1AF]'}`}>
+                      {plan.tagline}
+                    </p>
+
+                    <div className="mb-1">
+                      <span className={`text-5xl font-black ${plan.popular ? 'text-white' : 'text-[#111828]'}`}>
+                        {plan.price}
+                      </span>
+                      <span className={`text-sm font-medium ml-1 ${plan.popular ? 'text-white/50' : 'text-[#99A1AF]'}`}>
+                        MAD/mois
+                      </span>
+                    </div>
+                    <p className={`text-xs mb-8 ${plan.popular ? 'text-white/40' : 'text-[#99A1AF]'}`}>
+                      {plan.sub}
+                    </p>
+
+                    <Link
+                      href="/demo"
+                      className={`inline-flex w-full items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold mb-8 transition-all ${
+                        plan.popular
+                          ? 'bg-[#C84B31] text-white hover:bg-[#A83A24]'
+                          : 'bg-[#111828] text-white hover:bg-[#1C2C44]'
+                      }`}
+                    >
+                      {plan.cta} →
+                    </Link>
+
+                    <ul className="flex flex-col gap-3">
+                      {plan.features.slice(0, 5).map((f, fi) => (
+                        <li key={fi} className="flex items-start gap-2.5">
+                          <svg className="w-4 h-4 text-[#C84B31] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className={`text-sm ${plan.popular ? 'text-white/70' : 'text-[#99A1AF]'}`}>{f}</span>
+                        </li>
+                      ))}
+                      {plan.features.length > 5 && (
+                        <li className={`text-xs font-medium mt-1 ${plan.popular ? 'text-[#C84B31]' : 'text-[#C84B31]'}`}>
+                          + {plan.features.length - 5} fonctionnalité{plan.features.length - 5 > 1 ? 's' : ''} supplémentaire{plan.features.length - 5 > 1 ? 's' : ''}
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-10 text-center">
+              <Link
+                href="/tarifs"
+                className="inline-flex items-center gap-2 text-[#111828] font-semibold text-sm border border-[#F7F8FA] bg-[#F7F8FA] px-6 py-3 rounded-xl hover:bg-[#111828] hover:text-white hover:border-[#111828] transition-all"
+              >
+                Comparer tous les plans en détail
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+
+        {/* ═══════════════════════════════════
+            FAQ
+        ═══════════════════════════════════ */}
+        <FAQSection />
+
+
+        {/* ═══════════════════════════════════
+            CTA FINAL — Night, Playfair
+        ═══════════════════════════════════ */}
+        <section className="py-28 px-5 sm:px-8 bg-[#111828] relative overflow-hidden" aria-label="Appel à l'action final">
+          <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+            <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-[#C84B31] opacity-[0.05] blur-3xl" />
+            <div className="absolute bottom-0 left-1/3 w-72 h-72 rounded-full bg-[#C84B31] opacity-[0.04] blur-3xl" />
+          </div>
+
+          <div className="max-w-3xl mx-auto text-center relative z-10">
+            <div className="reveal section-divider mx-auto mb-8" />
+            <h2 className="reveal delay-100 font-playfair text-4xl sm:text-5xl lg:text-6xl font-normal italic text-white leading-tight mb-6">
+              "Votre restaurant<br />mérite mieux."
+            </h2>
+            <p className="reveal delay-200 text-white/45 text-base sm:text-lg leading-relaxed mb-10 max-w-lg mx-auto">
+              Rejoignez les restaurants marocains qui ont déjà fait le choix de la simplicité et de la modernité.
+              La démo est gratuite, sans engagement.
+            </p>
+            <div className="reveal delay-300 flex flex-col sm:flex-row gap-4 justify-center">
+              <Link
+                href="/demo"
+                className="btn-terra btn-arrow inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl text-base font-semibold"
+              >
+                Demander une démo gratuite
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </Link>
+              <a
+                href="mailto:contact@tableat.ma"
+                className="btn-outline-white inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-base font-medium"
+              >
+                Envoyer un email
+              </a>
+            </div>
+            <p className="reveal delay-400 mt-6 text-white/25 text-xs">
+              Nous vous rappelons dans les 24 heures · Aucun engagement · Installation en 20 minutes
+            </p>
+          </div>
+        </section>
+      </main>
+
       <Footer />
-    </main>
+    </>
   )
 }

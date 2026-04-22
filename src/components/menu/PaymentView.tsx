@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { cn, formatPrice } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import { createClient } from '@/lib/supabase/client'
@@ -50,6 +50,8 @@ export default function PaymentView({
   const [cashWaiting, setCashWaiting] = useState(false)
   // En mode "select" : set des item IDs que JE veux payer
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set())
+  // Ref vers le recap pour scroll automatique quand l'utilisateur active le mode sélection
+  const recapRef = useRef<HTMLDivElement>(null)
 
   const label = (fr: string, ar: string, en: string) =>
     lang === 'fr' ? fr : lang === 'ar' ? ar : en
@@ -362,11 +364,38 @@ export default function PaymentView({
       <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4 pb-10">
 
         {/* ── Recap de la table ── */}
-        <div className="bg-white rounded-2xl shadow-[0_2px_12px_rgba(17,24,40,0.06)] overflow-hidden">
+        <div ref={recapRef} className="bg-white rounded-2xl shadow-[0_2px_12px_rgba(17,24,40,0.06)] overflow-hidden">
           <div className="px-4 pt-4 pb-2">
             <p className="text-xs font-bold text-[#99A1AF] uppercase tracking-widest mb-3">
               {label('Commandes de la table', 'طلبات الطاولة', 'Table orders')}
             </p>
+
+            {/* ── Instruction claire en mode sélection ── */}
+            {splitMode === 'select' && orders.length > 0 && allUnpaidItems.length > 0 && (
+              <div className="mb-4 bg-[#C84B31]/8 border-2 border-[#C84B31]/25 rounded-xl px-4 py-3 flex items-start gap-3">
+                <div className="w-7 h-7 rounded-lg bg-[#C84B31] flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-[#111828] leading-snug mb-0.5">
+                    {label(
+                      'Cochez les plats que vous voulez payer',
+                      'ضع علامة على الأطباق التي تريد دفعها',
+                      'Check the dishes you want to pay for',
+                    )}
+                  </p>
+                  <p className="text-xs text-[#111828]/70 leading-relaxed">
+                    {label(
+                      'Touchez chaque case à gauche du plat pour le sélectionner.',
+                      'المس المربع على يسار كل طبق لتحديده.',
+                      'Tap the box on the left of each dish to select it.',
+                    )}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {orders.length === 0 ? (
               <p className="text-sm text-[#99A1AF] text-center py-4">
@@ -384,50 +413,66 @@ export default function PaymentView({
                         </svg>
                         {guestName}
                       </p>
-                      {(order.order_items as any[]).map((item) => (
-                        <div key={item.id} className={cn(
-                          'flex items-center gap-3 py-1.5',
-                          item.is_paid && 'opacity-40'
-                        )}>
-                          {splitMode === 'select' && !item.is_paid && (
-                            <button
-                              onClick={() => toggleItem(item.id)}
-                              className={cn(
-                                'w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all',
-                                selectedItemIds.has(item.id)
-                                  ? 'bg-[#C84B31] border-[#C84B31]'
-                                  : 'border-[#99A1AF]/40'
-                              )}
-                            >
-                              {selectedItemIds.has(item.id) && (
-                                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                                </svg>
-                              )}
-                            </button>
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className={cn(
-                              'text-sm font-medium',
-                              item.is_paid ? 'line-through text-[#99A1AF]' : 'text-[#111828]'
-                            )}>
-                              <span className="text-[#C84B31] text-xs font-bold mr-1">{item.quantity}×</span>
-                              {item.dish_name}
-                            </p>
-                            {item.is_paid && item.paid_by && (
-                              <p className="text-[10px] text-green-500 mt-0.5">
-                                ✓ {label('Payé par', 'دفع من قِبل', 'Paid by')} {item.paid_by}
-                              </p>
+                      {(order.order_items as any[]).map((item) => {
+                        const isSelectable = splitMode === 'select' && !item.is_paid
+                        const isSelected = selectedItemIds.has(item.id)
+                        // En mode sélection : toute la ligne devient cliquable (plus simple à utiliser)
+                        const RowTag: any = isSelectable ? 'button' : 'div'
+                        return (
+                          <RowTag
+                            key={item.id}
+                            {...(isSelectable ? {
+                              onClick: () => toggleItem(item.id),
+                              type: 'button',
+                              'aria-pressed': isSelected,
+                            } : {})}
+                            className={cn(
+                              'w-full flex items-center gap-3 py-2 text-left transition-all',
+                              isSelectable && 'rounded-lg px-2 -mx-2 active:bg-[#C84B31]/5',
+                              isSelectable && isSelected && 'bg-[#C84B31]/5',
+                              item.is_paid && 'opacity-40'
                             )}
-                          </div>
-                          <span className={cn(
-                            'text-sm font-bold flex-shrink-0',
-                            item.is_paid ? 'text-[#99A1AF] line-through' : 'text-[#111828]'
-                          )}>
-                            {formatPrice(item.dish_price * item.quantity)}
-                          </span>
-                        </div>
-                      ))}
+                          >
+                            {isSelectable && (
+                              <span
+                                className={cn(
+                                  'w-7 h-7 rounded-lg border-2 flex items-center justify-center flex-shrink-0 transition-all',
+                                  isSelected
+                                    ? 'bg-[#C84B31] border-[#C84B31] shadow-sm'
+                                    : 'border-[#99A1AF]/50 bg-white'
+                                )}
+                                aria-hidden="true"
+                              >
+                                {isSelected && (
+                                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                )}
+                              </span>
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <p className={cn(
+                                'text-sm font-medium',
+                                item.is_paid ? 'line-through text-[#99A1AF]' : 'text-[#111828]'
+                              )}>
+                                <span className="text-[#C84B31] text-xs font-bold mr-1">{item.quantity}×</span>
+                                {item.dish_name}
+                              </p>
+                              {item.is_paid && item.paid_by && (
+                                <p className="text-[10px] text-green-500 mt-0.5">
+                                  ✓ {label('Payé par', 'دفع من قِبل', 'Paid by')} {item.paid_by}
+                                </p>
+                              )}
+                            </div>
+                            <span className={cn(
+                              'text-sm font-bold flex-shrink-0',
+                              item.is_paid ? 'text-[#99A1AF] line-through' : 'text-[#111828]'
+                            )}>
+                              {formatPrice(item.dish_price * item.quantity)}
+                            </span>
+                          </RowTag>
+                        )
+                      })}
                     </div>
                   )
                 })}
@@ -476,18 +521,25 @@ export default function PaymentView({
               </button>
 
               <button
-                onClick={() => { setSplitMode('select'); setSelectedItemIds(new Set()) }}
+                onClick={() => {
+                  setSplitMode('select')
+                  setSelectedItemIds(new Set())
+                  // Scroll vers le recap pour que l'utilisateur voie immédiatement les cases à cocher
+                  setTimeout(() => {
+                    recapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }, 50)
+                }}
                 className={cn(
                   'bg-white rounded-2xl p-4 text-left transition-all duration-150 active:scale-[0.98] shadow-[0_2px_8px_rgba(17,24,40,0.05)]',
                   splitMode === 'select' ? 'ring-2 ring-[#C84B31]' : ''
                 )}
               >
-                <span className="text-xl mb-2 block">✋</span>
+                <span className="text-xl mb-2 block">✅</span>
                 <p className="text-sm font-bold text-[#111828] leading-tight">
-                  {label('Mes plats seulement', 'أطباقي فقط', 'My dishes only')}
+                  {label('Je choisis mes plats', 'أختار أطباقي', 'I pick my dishes')}
                 </p>
                 <p className="text-xs text-[#99A1AF] mt-0.5">
-                  {label('Je sélectionne ci-dessus', 'أختار من الأعلى', 'I select above')}
+                  {label('Je coche ce que je paye', 'أحدد ما أدفعه', 'I tick what I pay')}
                 </p>
               </button>
             </div>

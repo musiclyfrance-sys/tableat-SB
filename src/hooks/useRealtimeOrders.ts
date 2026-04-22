@@ -2,6 +2,19 @@
 import { useEffect, useState, useCallback } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 
+export type ItemStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered'
+
+/**
+ * Modifier sélectionné sur un item (migration 011).
+ * Snapshot historique : on garde les noms et prix même si la config
+ * du plat change après coup côté manager.
+ */
+export type OrderItemModifier = {
+  group_name: string
+  option_name: string
+  price_delta: number
+}
+
 export type OrderItem = {
   id: string
   dish_name: string
@@ -9,6 +22,17 @@ export type OrderItem = {
   unit_price: number   // maps from dish_price in DB
   notes: string | null
   is_paid: boolean
+  /**
+   * Statut cuisine par plat (migration 010).
+   * Peut être différent de l'order parent : ex. entrée 'ready' / plat 'preparing'.
+   * Le statut de la commande = min des statuts d'items (trigger DB).
+   */
+  status: ItemStatus
+  /**
+   * Choix de personnalisation du client (migration 011).
+   * Vide = plat sans options / aucune sélection.
+   */
+  modifiers: OrderItemModifier[]
 }
 
 export type Order = {
@@ -43,7 +67,7 @@ export function useRealtimeOrders(restaurantId: string) {
       .select(`
         id, table_id, session_id, status, payment_method, payment_status, total_amount, created_at,
         tables!inner(internal_name, restaurant_id),
-        order_items(id, dish_name, dish_price, quantity, note, is_paid),
+        order_items(id, dish_name, dish_price, quantity, note, is_paid, status, order_item_modifiers(group_name, option_name, price_delta)),
         sessions(guest_name, guest_email)
       `)
       .eq('tables.restaurant_id', restaurantId)
@@ -73,6 +97,13 @@ export function useRealtimeOrders(restaurantId: string) {
           unit_price: i.dish_price ?? 0,
           notes:      i.note ?? null,
           is_paid:    i.is_paid ?? false,
+          status:     (i.status ?? o.status ?? 'confirmed') as OrderItem['status'],
+          // migration 011 — liste facultative, vide si le plat n'a pas de groupes
+          modifiers:  ((i.order_item_modifiers ?? []) as any[]).map((m) => ({
+            group_name:  m.group_name ?? '',
+            option_name: m.option_name ?? '',
+            price_delta: Number(m.price_delta ?? 0),
+          })),
         })),
       }))
       setOrders(mapped)
@@ -88,6 +119,10 @@ export function useRealtimeOrders(restaurantId: string) {
       .channel(`orders-${restaurantId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, fetchOrders)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, fetchOrders)
+      // migration 011 — les modifiers arrivent après l'insert du parent.
+      // On écoute aussi pour rafraîchir la liste si un modifier est ajouté
+      // ou supprimé a posteriori.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_item_modifiers' }, fetchOrders)
       .subscribe()
 
     return () => { supabase.removeChannel(channel) }

@@ -248,19 +248,21 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   }, [tableId]) // eslint-disable-line
 
   // ── Identification ─────────────────────────────────────────────────────────
-  const handleIdentify = async (name: string, email: string) => {
+  // Email retiré de l'écran initial (friction inutile côté client peu digital).
+  // Il sera collecté en option sur l'écran "Paiement confirmé" pour l'envoi facture.
+  const handleIdentify = async (name: string) => {
     try {
       const session = await createSession({
         restaurantId,
         tableId,
         guestName: name,
-        guestEmail: email,
+        guestEmail: null,
         language: lang,
       })
       setCustomerName(name)
-      setCustomerEmail(email)
+      setCustomerEmail('')
       setSessionId(session.id)
-      saveLocal({ sessionId: session.id, customerName: name, customerEmail: email, lang })
+      saveLocal({ sessionId: session.id, customerName: name, customerEmail: '', lang })
       setStep('menu')
     } catch (err) {
       console.error('Erreur création session:', err)
@@ -278,9 +280,16 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         items: cart.map((i) => ({
           dishId: i.dish.id,
           dishName: i.dish.name,
-          dishPrice: i.dish.price,
+          dishPrice: i.dish.price,       // prix de base du plat (sans extras)
           quantity: i.qty,
           note: i.note,
+          modifiers: i.selectedModifiers.map((m) => ({
+            groupId:    m.groupId,
+            optionId:   m.optionId,
+            groupName:  m.groupName,
+            optionName: m.optionName,
+            priceDelta: m.priceDelta,
+          })),
         })),
       })
       setCart([])
@@ -298,9 +307,12 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   // ── Paiement confirmé ──────────────────────────────────────────────────────
   // allServed=true  → tous les plats sont déjà à table → confirmation directe
   // allServed=false → paiement anticipé, cuisine encore en train de préparer
+  //
+  // NB : on NE remet PAS setSessionId(null) ici — la ConfirmationView en a besoin
+  // pour le flow "Recevoir la facture par mail" (appelle updateSessionEmailAction).
+  // Le sessionId est nettoyé dans le onDone de la ConfirmationView (retour accueil).
   const handlePaymentConfirmed = useCallback(async (allServed = false) => {
     clearLocal()
-    setSessionId(null)
 
     // Paiement post-service : tous les plats déjà livrés → confirmation immédiate
     if (allServed) {
@@ -422,7 +434,6 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
           restaurantName={restaurantName}
           onSubmit={handleIdentify}
           defaultName={customerName}
-          defaultEmail={customerEmail}
         />
       </div>
     )
@@ -465,6 +476,11 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         lang={lang}
         customerName={customerName}
         customerEmail={customerEmail}
+        sessionId={sessionId}
+        onEmailSaved={(email) => {
+          // Persiste le choix localement pour les sessions suivantes
+          setCustomerEmail(email)
+        }}
         gmbUrl={gmbUrl}
         onDone={() => {
           setCart([])
@@ -498,6 +514,26 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
       ],
       isNew: d.is_new,
       available: d.is_available,
+      // Modifiers (migration 011). undefined si la migration n'a pas été passée
+      // ou si le plat n'a pas de personnalisation — MenuView se comporte alors
+      // comme avant (bouton + direct, pas de picker).
+      modifierGroups: Array.isArray(d.dish_modifier_groups) && d.dish_modifier_groups.length > 0
+        ? (d.dish_modifier_groups as any[]).map((g: any) => ({
+            id: g.id,
+            name: g.name_fr ?? '',
+            subtitle: g.subtitle_fr ?? null,
+            selectionMode: (g.selection_mode ?? 'single') as 'single' | 'multi',
+            isRequired: !!g.is_required,
+            minSelect: g.min_select ?? 0,
+            maxSelect: g.max_select ?? null,
+            options: ((g.dish_modifier_options ?? []) as any[]).map((o: any) => ({
+              id: o.id,
+              name: o.name_fr ?? '',
+              priceDelta: Number(o.price_delta ?? 0),
+              isAvailable: o.is_available !== false,
+            })),
+          }))
+        : undefined,
     })),
   }))
 

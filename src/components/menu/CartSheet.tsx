@@ -4,6 +4,7 @@ import { cn, formatPrice } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import { translations } from '@/lib/menuTranslations'
 import type { CartItem } from './MenuView'
+import { cartLineUnitPrice } from './MenuView'
 
 export default function CartSheet({
   cart, lang,
@@ -21,19 +22,25 @@ export default function CartSheet({
   const [sendError, setSendError] = useState<string | null>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
 
-  const subtotal = cart.reduce((s, i) => s + i.qty * i.dish.price, 0)
+  // Total panier = somme des (prix unitaire ligne × qty). Le prix unitaire ligne
+  // inclut déjà les suppléments modifiers (via cartLineUnitPrice).
+  const subtotal   = cart.reduce((s, i) => s + i.qty * cartLineUnitPrice(i), 0)
   const totalItems = cart.reduce((s, i) => s + i.qty, 0)
 
-  // Helpers pour modifier le panier
-  const onIncrease = (dishId: string) => {
-    onCartChange(cart.map((i) => i.dish.id === dishId ? { ...i, qty: i.qty + 1 } : i))
+  // Helpers pour modifier le panier — indexés par lineId (unique par combo de
+  // modifiers, pas par dish.id — sinon deux variantes d'un même plat seraient
+  // fusionnées).
+  const onIncrease = (lineId: string) => {
+    onCartChange(cart.map((i) => i.lineId === lineId ? { ...i, qty: i.qty + 1 } : i))
   }
-  const onDecrease = (dishId: string) => {
-    const next = cart.map((i) => i.dish.id === dishId ? { ...i, qty: i.qty - 1 } : i).filter((i) => i.qty > 0)
+  const onDecrease = (lineId: string) => {
+    const next = cart
+      .map((i) => i.lineId === lineId ? { ...i, qty: i.qty - 1 } : i)
+      .filter((i) => i.qty > 0)
     onCartChange(next)
   }
-  const onNoteChange = (dishId: string, note: string) => {
-    onCartChange(cart.map((i) => i.dish.id === dishId ? { ...i, note } : i))
+  const onNoteChange = (lineId: string, note: string) => {
+    onCartChange(cart.map((i) => i.lineId === lineId ? { ...i, note } : i))
   }
 
   const handleSend = async () => {
@@ -108,9 +115,10 @@ export default function CartSheet({
         {/* Items — scrollable */}
         <div className="flex-1 overflow-y-auto px-5 py-3 flex flex-col gap-3" style={{ overscrollBehavior: 'contain' }}>
           {cart.map((item) => {
-            const isNoteOpen = noteOpen === item.dish.id
+            const isNoteOpen = noteOpen === item.lineId
+            const unitPrice = cartLineUnitPrice(item)
             return (
-              <div key={item.dish.id} className="bg-[#F7F8FA] rounded-2xl p-4 transition-all">
+              <div key={item.lineId} className="bg-[#F7F8FA] rounded-2xl p-4 transition-all">
                 <div className={cn('flex items-center gap-3', lang === 'ar' && 'flex-row-reverse')}>
                   {/* Photo */}
                   <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
@@ -127,19 +135,19 @@ export default function CartSheet({
                   {/* Info */}
                   <div className={cn('flex-1 min-w-0', lang === 'ar' && 'text-right')}>
                     <p className="text-[#111828] font-semibold text-sm leading-snug line-clamp-1">{item.dish.name}</p>
-                    <p className="text-[#C84B31] font-black text-sm mt-0.5">{formatPrice(item.dish.price * item.qty)}</p>
+                    <p className="text-[#C84B31] font-black text-sm mt-0.5">{formatPrice(unitPrice * item.qty)}</p>
                   </div>
 
                   {/* Qty */}
                   <div className="flex items-center gap-2 bg-[#111828] rounded-full px-1 py-1 flex-shrink-0">
-                    <button onClick={() => onDecrease(item.dish.id)}
+                    <button onClick={() => onDecrease(item.lineId)}
                       className="w-7 h-7 flex items-center justify-center text-white active:scale-90 transition-transform">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M20 12H4" />
                       </svg>
                     </button>
                     <span className="text-white text-sm font-bold w-4 text-center">{item.qty}</span>
-                    <button onClick={() => onIncrease(item.dish.id)}
+                    <button onClick={() => onIncrease(item.lineId)}
                       className="w-7 h-7 flex items-center justify-center text-white active:scale-90 transition-transform">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -148,6 +156,29 @@ export default function CartSheet({
                   </div>
                 </div>
 
+                {/* Modifiers choisis (affichage compact) */}
+                {item.selectedModifiers.length > 0 && (
+                  <div className={cn('mt-3 flex flex-wrap gap-1.5', lang === 'ar' && 'justify-end')}>
+                    {item.selectedModifiers.map((m, idx) => (
+                      <span
+                        key={`${item.lineId}-mod-${idx}`}
+                        className="inline-flex items-center gap-1 bg-white border border-[#E5E7EB] rounded-full px-2 py-0.5 text-[10px] font-semibold text-[#111828]"
+                      >
+                        <span className="text-[#99A1AF] uppercase tracking-wide text-[9px]">
+                          {m.groupName}
+                        </span>
+                        <span>·</span>
+                        <span>{m.optionName}</span>
+                        {m.priceDelta !== 0 && (
+                          <span className={cn('ml-0.5 font-black', m.priceDelta > 0 ? 'text-[#C84B31]' : 'text-green-600')}>
+                            {m.priceDelta > 0 ? '+' : ''}{formatPrice(m.priceDelta)}
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {/* Note */}
                 {isNoteOpen ? (
                   <div className="mt-3">
@@ -155,7 +186,7 @@ export default function CartSheet({
                       autoFocus
                       type="text"
                       value={item.note}
-                      onChange={(e) => onNoteChange(item.dish.id, e.target.value)}
+                      onChange={(e) => onNoteChange(item.lineId, e.target.value)}
                       placeholder={tr.notePlaceholder}
                       className={cn(
                         'w-full px-3 py-2.5 text-sm text-[#111828] placeholder-[#99A1AF]/70',
@@ -170,7 +201,7 @@ export default function CartSheet({
                   </div>
                 ) : (
                   <button
-                    onClick={() => setNoteOpen(item.dish.id)}
+                    onClick={() => setNoteOpen(item.lineId)}
                     className={cn(
                       'mt-2.5 flex items-center gap-1.5 text-xs transition-colors',
                       item.note ? 'text-[#111828]' : 'text-[#99A1AF] hover:text-[#111828]',
@@ -181,7 +212,7 @@ export default function CartSheet({
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
                     {item.note
-                      ? <span className="italic">"{item.note}"</span>
+                      ? <span className="italic">&quot;{item.note}&quot;</span>
                       : <span>{tr.notePlaceholder}</span>
                     }
                   </button>

@@ -1,9 +1,9 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { cn, formatPrice } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import { translations } from '@/lib/menuTranslations'
-import type { CartItem } from './MenuView'
+import { updateSessionEmailAction } from '@/app/(dashboard)/order-actions'
 
 function StarReview({ gmbUrl, lang }: { gmbUrl: string; lang: Lang }) {
   const [hovered, setHovered] = useState(0)
@@ -65,17 +65,158 @@ function StarReview({ gmbUrl, lang }: { gmbUrl: string; lang: Lang }) {
   )
 }
 
+// ── Bloc d'envoi facture par email (affiché si aucun email connu) ───────────
+// Flow : bouton primaire → input email → envoi → confirmation verte "Facture envoyée"
+function EmailReceiptBlock({
+  lang,
+  sessionId,
+  initialEmail,
+  onSaved,
+}: {
+  lang: Lang
+  sessionId: string
+  initialEmail?: string | null
+  onSaved?: (email: string) => void
+}) {
+  const tr = translations[lang]
+  type Phase = 'idle' | 'form' | 'sending' | 'sent' | 'error'
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [email, setEmail] = useState(initialEmail ?? '')
+  const [finalEmail, setFinalEmail] = useState<string | null>(null)
+  const [error, setError] = useState('')
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  const isValid = emailRegex.test(email.trim())
+
+  async function handleSubmit(e?: React.FormEvent) {
+    e?.preventDefault()
+    if (!isValid || phase === 'sending') return
+    setError('')
+    setPhase('sending')
+    const clean = email.trim().toLowerCase()
+    try {
+      const res = await updateSessionEmailAction(sessionId, clean)
+      if (res?.error) {
+        setError(tr.invalidEmail)
+        setPhase('form')
+        return
+      }
+      setFinalEmail(clean)
+      setPhase('sent')
+      onSaved?.(clean)
+    } catch {
+      setError(tr.invalidEmail)
+      setPhase('form')
+    }
+  }
+
+  // ── Confirmation verte "Facture envoyée" ──
+  if (phase === 'sent' && finalEmail) {
+    return (
+      <div
+        className="mt-6 w-full rounded-2xl bg-green-50 border-2 border-green-500/30 px-5 py-4 flex items-center gap-3"
+        dir={lang === 'ar' ? 'rtl' : 'ltr'}
+      >
+        <div className="w-9 h-9 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0 shadow-sm">
+          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div className={cn('flex-1 min-w-0', lang === 'ar' && 'text-right')}>
+          <p className="text-sm font-bold text-green-700">{tr.billSent}</p>
+          <p className="text-xs text-green-700/70 truncate">{finalEmail}</p>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Bouton primaire : invite à déclencher le form ──
+  if (phase === 'idle') {
+    return (
+      <button
+        onClick={() => setPhase('form')}
+        className={cn(
+          'mt-6 w-full rounded-2xl bg-white border-2 border-[#111828]/10 px-5 py-4',
+          'flex items-center justify-center gap-3 text-sm font-semibold text-[#111828]',
+          'active:scale-[0.98] transition-all shadow-sm hover:border-[#111828]/20'
+        )}
+      >
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+        {tr.receiveBillEmail}
+      </button>
+    )
+  }
+
+  // ── Formulaire email ──
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="mt-6 w-full rounded-2xl bg-white border-2 border-[#C84B31]/25 p-4"
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
+    >
+      <p className={cn(
+        'text-xs font-semibold text-[#111828] mb-2',
+        lang === 'ar' && 'text-right'
+      )}>
+        {tr.billEmailPrompt}
+      </p>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input
+          autoFocus
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={tr.emailPlaceholder}
+          className={cn(
+            'flex-1 px-4 py-3 rounded-xl text-sm text-[#111828] placeholder-[#99A1AF]/60',
+            'border border-[#99A1AF]/25 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30 focus:border-[#C84B31]/40',
+            'bg-white transition-all duration-200'
+          )}
+          dir="ltr"
+        />
+        <button
+          type="submit"
+          disabled={!isValid || phase === 'sending'}
+          className={cn(
+            'px-5 py-3 rounded-xl text-sm font-bold text-white',
+            'bg-[#C84B31] hover:bg-[#C84B31]/90 active:scale-[0.98]',
+            'transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed',
+            'flex items-center justify-center gap-2 min-w-[110px]'
+          )}
+        >
+          {phase === 'sending' ? (
+            <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+          ) : (
+            tr.sendBillEmail
+          )}
+        </button>
+      </div>
+      {error && (
+        <p className={cn('text-[#C84B31] text-xs mt-2', lang === 'ar' && 'text-right')}>{error}</p>
+      )}
+    </form>
+  )
+}
+
 export default function ConfirmationView({
-  lang, customerName, customerEmail, gmbUrl,
-  onDone,
+  lang, customerName, customerEmail, sessionId, gmbUrl,
+  onDone, onEmailSaved,
 }: {
   lang: Lang
   customerName: string
   customerEmail: string
+  sessionId: string | null
   gmbUrl?: string | null
   onDone: () => void
+  onEmailSaved?: (email: string) => void
 }) {
-  const tr = translations[lang]
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -85,7 +226,7 @@ export default function ConfirmationView({
 
   return (
     <div
-      className="min-h-screen bg-[#F7F8FA] flex flex-col items-center justify-center px-6 text-center"
+      className="min-h-screen bg-[#F7F8FA] flex flex-col items-center justify-center px-6 py-10 text-center"
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
     >
       {/* Checkmark animé */}
@@ -104,7 +245,7 @@ export default function ConfirmationView({
 
       <div
         className={cn(
-          'transition-all duration-700 delay-200 ease-out',
+          'w-full max-w-md transition-all duration-700 delay-200 ease-out',
           visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
         )}
       >
@@ -115,8 +256,12 @@ export default function ConfirmationView({
           {lang === 'fr' ? `Merci ${customerName}, à très bientôt !` : lang === 'ar' ? `شكراً ${customerName}، إلى اللقاء!` : `Thank you ${customerName}, see you soon!`}
         </p>
 
-        {/* Email receipt */}
-        {customerEmail && (
+        {/* Email : 3 cas
+            1. customerEmail déjà renseigné (legacy) → afficher "Reçu envoyé à XXX"
+            2. Pas d'email ET on a un sessionId → bouton "Recevoir la facture par mail"
+            3. Pas d'email ET pas de sessionId → rien (cas edge : session déjà clear)
+        */}
+        {customerEmail ? (
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[#99A1AF]">
             <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -126,7 +271,13 @@ export default function ConfirmationView({
               <strong className="text-[#111828]">{customerEmail}</strong>
             </span>
           </div>
-        )}
+        ) : sessionId ? (
+          <EmailReceiptBlock
+            lang={lang}
+            sessionId={sessionId}
+            onSaved={onEmailSaved}
+          />
+        ) : null}
 
         {/* CTA Google My Business */}
         {gmbUrl && <StarReview gmbUrl={gmbUrl} lang={lang} />}

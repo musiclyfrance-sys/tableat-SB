@@ -145,9 +145,17 @@ export type Database = {
           quantity: number
           note: string | null
           paid_by_email: string | null
+          /**
+           * Statut cuisine par plat (migration 010).
+           * Permet au chef de cocher chaque plat individuellement — par exemple
+           * l'entrée passe en 'ready' pendant que le plat reste 'preparing'.
+           * Un trigger DB recalcule orders.status = min(items.status) pour garder
+           * la compatibilité ascendante avec le reste de l'app.
+           */
+          status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered'
           created_at: string
         }
-        Insert: Omit<Database['public']['Tables']['order_items']['Row'], 'id' | 'created_at'>
+        Insert: Omit<Database['public']['Tables']['order_items']['Row'], 'id' | 'created_at' | 'status'> & { status?: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' }
         Update: Partial<Database['public']['Tables']['order_items']['Insert']>
       }
       server_calls: {
@@ -182,6 +190,59 @@ export type Database = {
         }
         Insert: Omit<Database['public']['Tables']['daily_reports']['Row'], 'id' | 'created_at'>
         Update: Partial<Database['public']['Tables']['daily_reports']['Insert']>
+      }
+      // Migration 011 — add-ons / personnalisation plat
+      dish_modifier_groups: {
+        Row: {
+          id: string
+          dish_id: string
+          name_fr: string
+          name_ar: string | null
+          name_en: string | null
+          subtitle_fr: string | null
+          subtitle_ar: string | null
+          subtitle_en: string | null
+          selection_mode: 'single' | 'multi'
+          is_required: boolean
+          min_select: number
+          max_select: number | null
+          display_order: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['dish_modifier_groups']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['dish_modifier_groups']['Insert']>
+      }
+      dish_modifier_options: {
+        Row: {
+          id: string
+          group_id: string
+          name_fr: string
+          name_ar: string | null
+          name_en: string | null
+          price_delta: number
+          display_order: number
+          is_available: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['dish_modifier_options']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['dish_modifier_options']['Insert']>
+      }
+      order_item_modifiers: {
+        Row: {
+          id: string
+          order_item_id: string
+          group_id: string | null
+          option_id: string | null
+          group_name: string
+          option_name: string
+          price_delta: number
+          display_order: number
+          created_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['order_item_modifiers']['Row'], 'id' | 'created_at'>
+        Update: Partial<Database['public']['Tables']['order_item_modifiers']['Insert']>
       }
       demo_requests: {
         Row: {
@@ -234,6 +295,9 @@ export type Order = Database['public']['Tables']['orders']['Row']
 export type OrderItem = Database['public']['Tables']['order_items']['Row']
 export type ServerCall = Database['public']['Tables']['server_calls']['Row']
 export type DailyReport = Database['public']['Tables']['daily_reports']['Row']
+export type DishModifierGroup  = Database['public']['Tables']['dish_modifier_groups']['Row']
+export type DishModifierOption = Database['public']['Tables']['dish_modifier_options']['Row']
+export type OrderItemModifier  = Database['public']['Tables']['order_item_modifiers']['Row']
 
 // Types utilitaires
 export type OrderWithItems = Order & { order_items: OrderItem[] }

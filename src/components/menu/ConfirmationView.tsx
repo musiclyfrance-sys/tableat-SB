@@ -172,7 +172,8 @@ function EmailReceiptBlock({
           onChange={(e) => setEmail(e.target.value)}
           placeholder={tr.emailPlaceholder}
           className={cn(
-            'flex-1 px-4 py-3 rounded-xl text-sm text-[#111828] placeholder-[#99A1AF]/60',
+            // text-base (16px) obligatoire : iOS Safari zoome automatiquement sur tout input < 16px
+            'flex-1 px-4 py-3 rounded-xl text-base text-[#111828] placeholder-[#99A1AF]/60',
             'border border-[#99A1AF]/25 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30 focus:border-[#C84B31]/40',
             'bg-white transition-all duration-200'
           )}

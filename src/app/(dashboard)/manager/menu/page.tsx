@@ -14,6 +14,7 @@ import {
   updateCategoryAction,
 } from './actions'
 import { uploadDishPhotoAction } from './storage-actions'
+import DishModifiersDrawer from './DishModifiersDrawer'
 
 type Tag = 'vege' | 'spicy'
 
@@ -336,6 +337,7 @@ function DishDrawer({ dish, catId, onSave, onClose }: {
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [modifiersOpen, setModifiersOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleFile = useCallback((file: File) => {
@@ -477,6 +479,33 @@ function DishDrawer({ dish, catId, onSave, onClose }: {
               </div>
             ))}
           </div>
+
+          {/* Personnalisation du plat — ouvre le drawer modifiers */}
+          <div>
+            <label className="block text-sm font-semibold text-[#111828] mb-2">Personnalisation du plat</label>
+            <button
+              type="button"
+              onClick={() => setModifiersOpen(true)}
+              disabled={!dish.id}
+              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 border-dashed border-[#99A1AF]/30 hover:border-[#C84B31]/50 hover:bg-[#C84B31]/[0.02] transition-all text-left disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#C84B31]/10 flex items-center justify-center flex-shrink-0">
+                <svg className="w-4 h-4 text-[#C84B31]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-[#111828]">Groupes de choix</p>
+                <p className="text-xs text-[#99A1AF] mt-0.5">Cuisson, accompagnement, extras avec supplément…</p>
+              </div>
+              <svg className="w-4 h-4 text-[#99A1AF] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+            {!dish.id && (
+              <p className="text-[10px] text-[#99A1AF] mt-1.5">Enregistrez d'abord le plat pour pouvoir ajouter des options.</p>
+            )}
+          </div>
         </div>
 
         <div className="px-6 py-5 border-t border-[#F7F8FA] flex gap-3 bg-white">
@@ -490,6 +519,15 @@ function DishDrawer({ dish, catId, onSave, onClose }: {
           </button>
         </div>
       </div>
+
+      {/* Drawer modifiers — overlay au-dessus du DishDrawer (z-[60]/z-[70]) */}
+      {modifiersOpen && dish.id && (
+        <DishModifiersDrawer
+          dishId={dish.id}
+          dishName={form.name || dish.name}
+          onClose={() => setModifiersOpen(false)}
+        />
+      )}
     </>
   )
 }

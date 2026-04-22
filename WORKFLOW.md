@@ -19,6 +19,9 @@ c'est un bug — quelle que soit la manière dont ça arrive.
 | **R5** | Quand un client paye, les autres clients à la même table **ne perdent jamais** l'accès à leurs plats ni à leur propre bouton "Payer" |
 | **R6** | Pourboire carte : intégré dans l'app (5/10/20/libre), s'ajoute au paiement, redistribué équitablement entre serveurs |
 | **R7** | Pourboire cash : **jamais dans l'app**. Le client le donne directement au serveur, c'est pour lui personnellement |
+| **R8** | Le **manager est le seul à confirmer le cash encaissé** (depuis le panneau de la table dans le plan de salle). La Vue Serveur affiche l'info en lecture seule. |
+| **R9** | En cuisine, **chaque plat a son propre statut** (confirmed / preparing / ready). Le statut de la commande = min des statuts de ses plats. Quand un plat passe "Prête", il déclenche une alerte serveur **pour ce plat uniquement** — les autres peuvent rester en prépa. |
+| **R10** | Les choix de personnalisation du client (cuisson, accompagnement, extras, etc.) sont **affichés sous chaque plat** dans toutes les vues restaurant (cuisine, serveur, panneau manager) et figés au moment de la commande (snapshot des noms et prix). |
 
 ---
 
@@ -33,7 +36,7 @@ c'est un bug — quelle que soit la manière dont ça arrive.
 
 ---
 
-## 3. Les 10 scénarios de test
+## 3. Les 12 scénarios de test
 
 **Utilisation** : après chaque déploiement, on teste ces 10 cas dans l'ordre.
 Si l'un casse → on sait exactement où chercher.
@@ -50,6 +53,8 @@ Si l'un casse → on sait exactement où chercher.
 | **S8** | Manager **libère la table** manuellement (client parti sans payer) | Session expirée → retour à l'accueil automatique (3 secondes max) | Table passe Libre, addition impayée notée en "Pertes" dans l'historique |
 | **S9** | Cuisine marque un plat **"Épuisé"** pendant le service | Le plat disparaît du menu en temps réel | Bouton "Épuisé" dans Menu côté manager |
 | **S10** | **2 clients même commande** (1 téléphone), A paye son plat carte, B veut payer son plat cash | A : "Régalé !" sur son plat, B : bouton "Payer" toujours visible pour son plat | Serveur voit uniquement le plat de B (pas celui de A déjà payé) avec le bon montant |
+| **S11** | 1 client commande une **entrecôte avec cuisson "Saignant" + accompagnement "Frites"** (plat avec groupes de choix) | Picker s'ouvre au "+" → sélection cuisson (requis) + accompagnement → ajout au panier → modifiers affichés dans le panier | Cuisine voit `↳ Cuisson : Saignant` et `↳ Accompagnement : Frites` sous le plat. Serveur idem dans l'alerte "ready". OrderPanel manager idem. |
+| **S12** | **2 clients même commande**, chacun commande la **même entrecôte mais avec une cuisson différente** (1 Saignant, 1 Bien cuit) | Panier affiche **2 lignes distinctes** (même plat, mais lineId différents) — chacune avec son badge de cuisson | Cuisine affiche les 2 plats séparément avec la bonne cuisson. Serveur idem. Le paiement split affiche les 2 lignes indépendamment. |
 
 ---
 
@@ -84,19 +89,49 @@ Si l'un casse → on sait exactement où chercher.
 ### Vue Serveur (épurée, mobile)
 - Alertes en liste :
   - 🔔 Appel serveur (client a cliqué "Appeler")
-  - 🍽️ Commande prête (cuisine a fini)
-  - 💵 Cash à encaisser (**uniquement le montant réellement à régler**)
-- Bouton "Pris en charge" / "Cash encaissé" avec annulation 8s
+  - 🍽️ **Plats prêts à servir** (par plat — voir R9) — affiche le nom et les choix de personnalisation (cuisson, etc.) sous chaque plat
+  - 💵 Cash à encaisser (**uniquement le montant réellement à régler** — lecture seule, voir R8)
+- Bouton "Pris en charge" / "Servi" avec annulation 8s
+- ⚠️ **Plus de bouton "Cash encaissé" côté serveur** — seulement le manager peut confirmer (depuis le plan de salle)
 
 ### Vue Cuisine (tablette fixe)
-- 3 colonnes : À préparer | En préparation | Prêtes
-- Boutons pour avancer chaque commande
-- Quand "Prête" → alerte automatique dans Vue Serveur
-- Les commandes **ne disparaissent pas** tant qu'elles ne sont pas livrées (même si déjà payées)
+- **1 carte par table** (refonte avril 2026, règle R9) — chaque plat a son propre statut et son propre bouton d'avancement
+- Chaque plat passe indépendamment : À préparer → En prépa → Prête
+- Les choix de personnalisation du client (cuisson, accompagnement…) sont affichés **sous le nom du plat** pour que le chef sache exactement quoi cuisiner
+- Quand un plat passe "Prête" → alerte automatique dans Vue Serveur (uniquement pour ce plat)
+- Les plats **ne disparaissent pas** tant qu'ils ne sont pas livrés (même si la commande est déjà payée)
 
 ---
 
-## 6. Méthode de travail pour éviter les régressions
+## 6. Personnalisation des plats (groupes de choix)
+
+Les plats peuvent avoir **0 à N groupes de choix** que le client sélectionne
+avant d'ajouter le plat au panier. Retours terrain qui ont guidé le design :
+
+- **Entrecôte** → groupe "Cuisson" (single, requis) : Saignant, À point, Bien cuit
+- **Burger** → groupe "Accompagnement" (single, requis) : Frites (+0), Patate douce (+10 MAD)
+- **Pizza** → groupe "Extras" (multi, max 3) : Champignons +5, Olives +5, Fromage +10
+
+### Règles
+- Un groupe peut être `single` (radio) ou `multi` (checkboxes)
+- Un groupe peut être **requis** (le client doit choisir) ou optionnel
+- Pour `multi` : on peut définir `min_select` et `max_select`
+- Chaque option a un `price_delta` (peut être 0, positif, ou négatif pour un rabais)
+- Les options peuvent être désactivées individuellement (rupture d'un ingrédient par exemple)
+
+### Côté client
+- Un plat **sans** groupe → ajout direct au panier au clic sur "+"
+- Un plat **avec** groupes → picker s'ouvre, le client choisit, valide → ligne panier créée
+- Deux plats identiques mais avec des choix différents → **2 lignes de panier distinctes** (voir S12)
+
+### Côté restaurant
+- Le manager configure les groupes depuis le drawer "Modifier le plat" → bouton "Personnalisation du plat"
+- Les choix du client sont affichés dans toutes les vues opérationnelles (cuisine, serveur, panneau manager)
+- À la commande, un **snapshot** des noms et prix est figé dans `order_item_modifiers` — modifier un groupe après coup ne change PAS l'historique
+
+---
+
+## 7. Méthode de travail pour éviter les régressions
 
 1. **Avant chaque fix**, je liste explicitement les scénarios impactés.
    Exemple : *"Ce fix touche S3, S5 et S10. Voici ce qui se passe dans chaque cas..."*
@@ -115,4 +150,4 @@ Si l'un casse → on sait exactement où chercher.
 
 ---
 
-*Dernière mise à jour : 18 avril 2026*
+*Dernière mise à jour : 22 avril 2026 — refonte avril 2026 (règles R8/R9/R10 + scénarios S11/S12 : cash manager-only, status par plat, personnalisation).*

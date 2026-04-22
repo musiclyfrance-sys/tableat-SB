@@ -28,10 +28,24 @@ async function getData(qrToken: string) {
   const restaurant = restaurantData as RestaurantRow | null
   if (!restaurant) return null
 
-  // Essai 1 : avec sort_order
+  // Migration 011 : on charge aussi les groupes de modifiers et leurs options.
+  // Si les tables n'existent pas encore (migration pas exécutée), on fallback
+  // en silence — dishes.modifier_groups sera simplement undefined.
+  const SELECT_WITH_MODS = `
+    *,
+    dishes (
+      *,
+      dish_modifier_groups (
+        *,
+        dish_modifier_options (*)
+      )
+    )
+  `
+
+  // Essai 1 : avec modifiers + sort_order
   let { data: categories, error: catError } = await sb
     .from('categories')
-    .select('*, dishes(*)')
+    .select(SELECT_WITH_MODS)
     .eq('restaurant_id', restaurant.id)
     .order('sort_order', { ascending: true })
 
@@ -39,16 +53,36 @@ async function getData(qrToken: string) {
   if (catError || !categories) {
     const fallback = await sb
       .from('categories')
-      .select('*, dishes(*)')
+      .select(SELECT_WITH_MODS)
       .eq('restaurant_id', restaurant.id)
-    categories = fallback.data ?? []
+    if (fallback.data) {
+      categories = fallback.data
+    } else {
+      // Essai 3 : sans modifiers (migration 011 pas encore exécutée)
+      const legacy = await sb
+        .from('categories')
+        .select('*, dishes(*)')
+        .eq('restaurant_id', restaurant.id)
+      categories = legacy.data ?? []
+    }
   }
 
   const menu = (categories ?? []).map((cat: any) => ({
     ...cat,
-    dishes: (cat.dishes ?? []).sort((a: any, b: any) =>
-      (a.sort_order ?? a.display_order ?? 0) - (b.sort_order ?? b.display_order ?? 0)
-    ),
+    dishes: ((cat.dishes ?? []) as any[])
+      .sort((a: any, b: any) =>
+        (a.sort_order ?? a.display_order ?? 0) - (b.sort_order ?? b.display_order ?? 0)
+      )
+      .map((d: any) => ({
+        ...d,
+        dish_modifier_groups: ((d.dish_modifier_groups ?? []) as any[])
+          .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
+          .map((g: any) => ({
+            ...g,
+            dish_modifier_options: ((g.dish_modifier_options ?? []) as any[])
+              .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0)),
+          })),
+      })),
   }))
 
   return { restaurant, table, menu }

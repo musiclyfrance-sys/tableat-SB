@@ -7,9 +7,15 @@ import { useRealtimeTables } from '@/hooks/useRealtimeTables'
 import { useRealtimeServerCalls } from '@/hooks/useRealtimeServerCalls'
 import { useServeurCountdown, type ServerAlert } from '@/contexts/ServeurCountdownContext'
 
+// ─ Les alertes 'cash' sont désormais en lecture seule côté Serveur ─
+// Depuis avril 2026 (retour terrain), c'est UNIQUEMENT le manager qui
+// confirme l'encaissement cash depuis le plan de salle (OrderPanel).
+// La Vue Serveur affiche l'info pour que le serveur sache où aller apporter
+// l'addition au client, mais ne propose plus de bouton "Cash encaissé".
 const TYPE_CONFIG: Record<ServerAlert['type'], {
   emoji: string; label: string
   bg: string; btn: string; btnLabel: string
+  readOnly?: boolean  // true = pas de bouton d'action
 }> = {
   call: {
     emoji: '🔔', label: 'Appel serveur',
@@ -26,8 +32,9 @@ const TYPE_CONFIG: Record<ServerAlert['type'], {
   cash: {
     emoji: '💵', label: 'Cash à encaisser',
     bg: 'bg-[#C84B31]/10 border-[#C84B31]/30',
-    btn: 'bg-[#C84B31] text-white hover:bg-[#C84B31]/90',
-    btnLabel: '✓ Cash encaissé',
+    btn: '',
+    btnLabel: '',
+    readOnly: true,
   },
 }
 
@@ -70,20 +77,37 @@ export default function ServeurPage() {
     }
   }
 
-  // 2. Commandes prêtes (status='ready')
+  // 2. Plats prêts — par plat (migration 010).
+  //    Une alerte par commande, mais on ne liste QUE les plats effectivement
+  //    en status='ready' (pas encore livrés, pas encore terminés par la cuisine).
+  //    Tant qu'au moins un plat d'une commande est prêt, la table reste visible.
+  //    Quand le serveur valide, seuls ces plats-là passent en 'delivered' —
+  //    les autres restent en cuisine si la prépa continue.
   for (const order of orders) {
-    if (order.status === 'ready') {
-      const dishes = order.items.map((i) => `×${i.quantity} ${i.dish_name}`)
-      alerts.push({
-        key:       `ready-${order.id}`,
-        type:      'ready',
-        table:     order.table_name,
-        orderId:   order.id,
-        message:   order.guest_name ? `Commande de ${order.guest_name}` : 'Commande prête',
-        createdAt: order.created_at,
-        dishes,
-      })
-    }
+    const readyItems = order.items.filter((i) => i.status === 'ready')
+    if (readyItems.length === 0) continue
+    const dishes  = readyItems.map((i) => `×${i.quantity} ${i.dish_name}`)
+    const dishLines = readyItems.map((i) => ({
+      label: `×${i.quantity} ${i.dish_name}`,
+      modifiers: (i.modifiers ?? []).map((m) => `${m.group_name} : ${m.option_name}`),
+    }))
+    const itemIds = readyItems.map((i) => i.id)
+    const hasMoreInKitchen = order.items.some(
+      (i) => i.status === 'confirmed' || i.status === 'preparing'
+    )
+    alerts.push({
+      key:       `ready-${order.id}`,
+      type:      'ready',
+      table:     order.table_name,
+      orderId:   order.id,
+      itemIds,
+      message:   hasMoreInKitchen
+        ? `${readyItems.length} plat${readyItems.length > 1 ? 's' : ''} prêt${readyItems.length > 1 ? 's' : ''} · reste en cuisine`
+        : (order.guest_name ? `Commande de ${order.guest_name}` : 'Commande prête'),
+      createdAt: order.created_at,
+      dishes,
+      dishLines,
+    })
   }
 
   // 3. Cash à encaisser — depuis server_calls
@@ -95,6 +119,10 @@ export default function ServeurPage() {
       const tableOrders = orders.filter((o) => o.table_id === sc.table_id && o.payment_status === 'pending')
       const unpaidItems = tableOrders.flatMap((o) => o.items.filter((i) => !i.is_paid))
       const allDishes   = unpaidItems.map((i) => `×${i.quantity} ${i.dish_name}`)
+      const allDishLines = unpaidItems.map((i) => ({
+        label: `×${i.quantity} ${i.dish_name}`,
+        modifiers: (i.modifiers ?? []).map((m) => `${m.group_name} : ${m.option_name}`),
+      }))
       const totalAmount = unpaidItems.reduce((s, i) => s + i.quantity * i.unit_price, 0)
       const firstId     = tableOrders[0]?.id ?? ''
       alerts.push({
@@ -106,6 +134,7 @@ export default function ServeurPage() {
         message:      unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
         createdAt:    sc.created_at,
         dishes:       allDishes,
+        dishLines:    allDishLines,
       })
     }
   }
@@ -120,6 +149,10 @@ export default function ServeurPage() {
         const tableOrders = orders.filter((o) => o.table_id === table.id && o.payment_status === 'pending')
         const unpaidItems = tableOrders.flatMap((o) => o.items.filter((i) => !i.is_paid))
         const allDishes   = unpaidItems.map((i) => `×${i.quantity} ${i.dish_name}`)
+        const allDishLines = unpaidItems.map((i) => ({
+          label: `×${i.quantity} ${i.dish_name}`,
+          modifiers: (i.modifiers ?? []).map((m) => `${m.group_name} : ${m.option_name}`),
+        }))
         const totalAmount = unpaidItems.reduce((s, i) => s + i.quantity * i.unit_price, 0)
         const firstId     = tableOrders[0]?.id ?? ''
         alerts.push({
@@ -130,6 +163,7 @@ export default function ServeurPage() {
           message:   unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
           createdAt: tableOrders[0]?.created_at ?? new Date().toISOString(),
           dishes:    allDishes,
+          dishLines: allDishLines,
         })
       }
     }
@@ -216,17 +250,51 @@ export default function ServeurPage() {
                     </div>
                   </div>
 
-                  {/* Plats détaillés */}
-                  {alert.dishes && alert.dishes.length > 0 && (
+                  {/* Plats détaillés — format riche (migration 011) ou legacy texte */}
+                  {alert.dishLines && alert.dishLines.length > 0 ? (
+                    <div className="mb-3 bg-[#F7F8FA] rounded-xl px-3 py-2.5 flex flex-col gap-1.5">
+                      {alert.dishLines.map((line, i) => (
+                        <div key={i} className="flex flex-col">
+                          <p className="text-xs text-[#111828] font-medium">{line.label}</p>
+                          {line.modifiers.length > 0 && (
+                            <ul className="mt-0.5 flex flex-col gap-0.5">
+                              {line.modifiers.map((m, j) => (
+                                <li key={j} className="text-[11px] text-[#99A1AF] leading-tight pl-3">
+                                  ↳ {m}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : alert.dishes && alert.dishes.length > 0 ? (
                     <div className="mb-3 bg-[#F7F8FA] rounded-xl px-3 py-2.5 flex flex-col gap-1">
                       {alert.dishes.map((d, i) => (
                         <p key={i} className="text-xs text-[#111828] font-medium">{d}</p>
                       ))}
                     </div>
-                  )}
+                  ) : null}
 
-                  {/* Bouton action ou Undo */}
-                  {isTaken ? (
+                  {/* Bouton action ou Undo (sauf alertes cash, qui sont read-only) */}
+                  {cfg.readOnly ? (
+                    <div className="mt-1 bg-white/60 rounded-xl px-4 py-3 flex items-center gap-3 border border-[#C84B31]/15">
+                      <div className="w-8 h-8 rounded-full bg-[#C84B31]/10 flex items-center justify-center flex-shrink-0">
+                        <svg className="w-4 h-4 text-[#C84B31]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-[#111828]">
+                          Le manager encaisse le cash
+                        </p>
+                        <p className="text-xs text-[#99A1AF] mt-0.5 leading-snug">
+                          Apportez l&apos;addition au client et prévenez le manager.
+                          L&apos;alerte disparaîtra dès confirmation.
+                        </p>
+                      </div>
+                    </div>
+                  ) : isTaken ? (
                     <div className="flex items-center gap-2">
                       {/* Barre de progression 8s */}
                       <div className="flex-1 relative">

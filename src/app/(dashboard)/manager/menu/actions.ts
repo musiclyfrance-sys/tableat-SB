@@ -210,3 +210,149 @@ export async function deleteCategoryAction(categoryId: string) {
   const { error } = await admin.from('categories').delete().eq('id', categoryId)
   return error ? { error: error.message } : { success: true }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Modifiers / add-ons (migration 011)
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Forme simplifiée pour l'UI — le manager voit groupes + options ensemble
+export type ManagerModifierOption = {
+  id?: string           // présent = update, absent = create
+  name: string
+  priceDelta: number
+  displayOrder?: number
+  isAvailable?: boolean
+}
+
+export type ManagerModifierGroup = {
+  id?: string
+  name: string
+  subtitle?: string | null
+  selectionMode: 'single' | 'multi'
+  isRequired: boolean
+  minSelect?: number
+  maxSelect?: number | null
+  displayOrder?: number
+  options: ManagerModifierOption[]
+}
+
+// ── Récupère tous les groupes + options d'un plat ─────────────────────────
+export async function getDishModifiersAction(dishId: string): Promise<
+  { groups: Array<ManagerModifierGroup & { id: string; options: Array<ManagerModifierOption & { id: string }> }> }
+  | { error: string }
+> {
+  const admin = createAdminClient() as any
+  const { data: groups, error: gErr } = await admin
+    .from('dish_modifier_groups')
+    .select('*, dish_modifier_options(*)')
+    .eq('dish_id', dishId)
+    .order('display_order', { ascending: true })
+
+  if (gErr) return { error: gErr.message }
+
+  const mapped = ((groups ?? []) as any[]).map((g) => ({
+    id: g.id as string,
+    name: (g.name_fr ?? '') as string,
+    subtitle: (g.subtitle_fr ?? null) as string | null,
+    selectionMode: (g.selection_mode ?? 'single') as 'single' | 'multi',
+    isRequired: !!g.is_required,
+    minSelect: (g.min_select ?? 0) as number,
+    maxSelect: (g.max_select ?? null) as number | null,
+    displayOrder: (g.display_order ?? 0) as number,
+    options: ((g.dish_modifier_options ?? []) as any[])
+      .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
+      .map((o: any) => ({
+        id: o.id as string,
+        name: (o.name_fr ?? '') as string,
+        priceDelta: Number(o.price_delta ?? 0),
+        displayOrder: (o.display_order ?? 0) as number,
+        isAvailable: o.is_available !== false,
+      })),
+  }))
+
+  return { groups: mapped }
+}
+
+// ── Upsert d'un groupe + ses options (full replace pour les options) ──────
+// Pratique pour l'UI manager : le formulaire envoie l'état complet du groupe.
+export async function upsertModifierGroupAction(
+  dishId: string,
+  group: ManagerModifierGroup
+): Promise<{ success?: boolean; error?: string; groupId?: string }> {
+  const admin = createAdminClient() as any
+
+  // Garde-fous : min/max cohérents
+  const minSelect = Math.max(0, group.minSelect ?? 0)
+  const maxSelect = group.selectionMode === 'single'
+    ? 1
+    : (group.maxSelect ?? null)
+
+  const payload = {
+    dish_id: dishId,
+    name_fr: group.name,
+    subtitle_fr: group.subtitle ?? null,
+    selection_mode: group.selectionMode,
+    is_required: !!group.isRequired,
+    min_select: group.selectionMode === 'single' ? (group.isRequired ? 1 : 0) : minSelect,
+    max_select: maxSelect,
+    display_order: group.displayOrder ?? 0,
+    updated_at: new Date().toISOString(),
+  }
+
+  let groupId: string | undefined = group.id
+
+  if (groupId) {
+    const { error } = await admin
+      .from('dish_modifier_groups')
+      .update(payload)
+      .eq('id', groupId)
+    if (error) return { error: error.message }
+  } else {
+    const { data, error } = await admin
+      .from('dish_modifier_groups')
+      .insert(payload)
+      .select('id')
+      .single()
+    if (error || !data?.id) return { error: error?.message ?? 'insert failed' }
+    groupId = data.id as string
+  }
+
+  // Options : replace-all par simplicité d'UX. On supprime les options absentes
+  // du payload, on upsert le reste.
+  const keptIds = group.options.map((o) => o.id).filter(Boolean) as string[]
+  if (keptIds.length > 0) {
+    await admin
+      .from('dish_modifier_options')
+      .delete()
+      .eq('group_id', groupId)
+      .not('id', 'in', `(${keptIds.join(',')})`)
+  } else {
+    await admin.from('dish_modifier_options').delete().eq('group_id', groupId)
+  }
+
+  for (let i = 0; i < group.options.length; i++) {
+    const opt = group.options[i]
+    const optPayload = {
+      group_id: groupId,
+      name_fr: opt.name,
+      price_delta: opt.priceDelta ?? 0,
+      display_order: opt.displayOrder ?? i,
+      is_available: opt.isAvailable !== false,
+      updated_at: new Date().toISOString(),
+    }
+    if (opt.id) {
+      await admin.from('dish_modifier_options').update(optPayload).eq('id', opt.id)
+    } else {
+      await admin.from('dish_modifier_options').insert(optPayload)
+    }
+  }
+
+  return { success: true, groupId }
+}
+
+// ── Supprimer un groupe (cascade sur options) ─────────────────────────────
+export async function deleteModifierGroupAction(groupId: string): Promise<{ success?: boolean; error?: string }> {
+  const admin = createAdminClient() as any
+  const { error } = await admin.from('dish_modifier_groups').delete().eq('id', groupId)
+  return error ? { error: error.message } : { success: true }
+}

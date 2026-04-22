@@ -176,6 +176,28 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                                 <span className="text-[#C84B31] font-bold">×{item.quantity}</span>{' '}
                                 {item.dish_name}
                               </p>
+                              {/* Modifiers (migration 011) — affichés juste sous le plat */}
+                              {item.modifiers.length > 0 && (
+                                <ul className="mt-0.5 flex flex-col gap-0.5">
+                                  {item.modifiers.map((m, idx) => (
+                                    <li
+                                      key={`${item.id}-mod-${idx}`}
+                                      className="text-[11px] text-[#99A1AF] leading-tight pl-3"
+                                    >
+                                      ↳ <span className="font-medium text-[#6B7280]">{m.group_name} :</span>{' '}
+                                      {m.option_name}
+                                      {m.price_delta !== 0 && (
+                                        <span className={cn(
+                                          'ml-1 font-semibold',
+                                          m.price_delta > 0 ? 'text-[#C84B31]' : 'text-green-600'
+                                        )}>
+                                          ({m.price_delta > 0 ? '+' : ''}{formatPrice(m.price_delta)})
+                                        </span>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
                               {item.notes && (
                                 <p className="text-xs text-[#99A1AF] italic mt-0.5">📝 {item.notes}</p>
                               )}

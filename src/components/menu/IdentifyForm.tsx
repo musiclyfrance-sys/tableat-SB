@@ -4,26 +4,26 @@ import { cn } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import { translations } from '@/lib/menuTranslations'
 
+// Identification simplifiée (avril 2026, retour terrain) :
+// - Prénom seulement → friction minimale au scan
+// - Email déplacé post-paiement (ConfirmationView) en optionnel
 export default function IdentifyForm({
   lang,
   restaurantName,
   onSubmit,
   defaultName,
-  defaultEmail,
 }: {
   lang: Lang
   restaurantName: string
-  onSubmit: (name: string, email: string) => Promise<void>
+  onSubmit: (name: string) => Promise<void>
   defaultName?: string
-  defaultEmail?: string
 }) {
   const tr = translations[lang]
   const [name, setName] = useState(defaultName ?? '')
-  const [email, setEmail] = useState(defaultEmail ?? '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const isValid = name.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  const isValid = name.trim().length >= 2
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -31,19 +31,16 @@ export default function IdentifyForm({
     setLoading(true)
     setError('')
     try {
-      await onSubmit(name.trim(), email.trim().toLowerCase())
+      await onSubmit(name.trim())
     } catch {
-      setError('Une erreur est survenue. Réessayez.')
+      setError(
+        lang === 'fr' ? 'Une erreur est survenue. Réessayez.'
+        : lang === 'ar' ? 'حدث خطأ. حاول مرة أخرى.'
+        : 'Something went wrong. Try again.',
+      )
       setLoading(false)
     }
   }
-
-  const inputClass = cn(
-    'w-full px-4 py-4 rounded-2xl text-base text-[#111828] placeholder-[#99A1AF]/60',
-    'border border-[#99A1AF]/20 focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30 focus:border-[#C84B31]/40',
-    'bg-white transition-all duration-200',
-    lang === 'ar' && 'text-right'
-  )
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-[#F7F8FA]">
@@ -54,49 +51,38 @@ export default function IdentifyForm({
           {tr.welcome} 👋
         </h1>
         <p className="text-[#99A1AF] text-sm mt-2">
-          {lang === 'fr' && 'Entrez vos infos pour commencer à commander'}
-          {lang === 'ar' && 'أدخل معلوماتك للبدء في الطلب'}
-          {lang === 'en' && 'Enter your details to start ordering'}
+          {tr.identifyPrompt}
         </p>
       </div>
 
       {/* Form */}
-      <div className="flex-1 px-6 py-8">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="flex-1 px-6 py-10">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div>
-            <label className={cn('block text-sm font-semibold text-[#111828] mb-2', lang === 'ar' && 'text-right')}>
+            <label className={cn(
+              'block text-base font-semibold text-[#111828] mb-3',
+              lang === 'ar' && 'text-right'
+            )}>
               {tr.firstName}
             </label>
             <input
               type="text"
               inputMode="text"
               autoComplete="given-name"
-              autoFocus={false}
+              autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={tr.firstNamePlaceholder}
-              className={inputClass}
+              className={cn(
+                // Input volumineux, lisibilité maximale pour personnes peu à l'aise avec le digital
+                'w-full px-5 py-5 rounded-2xl text-xl font-semibold text-[#111828] placeholder-[#99A1AF]/50',
+                'border-2 border-[#99A1AF]/15 focus:outline-none focus:ring-4 focus:ring-[#C84B31]/20 focus:border-[#C84B31]',
+                'bg-white transition-all duration-200 shadow-sm',
+                lang === 'ar' && 'text-right'
+              )}
               dir={lang === 'ar' ? 'rtl' : 'ltr'}
+              maxLength={40}
             />
-          </div>
-
-          <div>
-            <label className={cn('block text-sm font-semibold text-[#111828] mb-2', lang === 'ar' && 'text-right')}>
-              {tr.email}
-            </label>
-            <input
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={tr.emailPlaceholder}
-              className={inputClass}
-              dir="ltr"
-            />
-            <p className={cn('text-xs text-[#99A1AF] mt-2', lang === 'ar' && 'text-right')}>
-              {tr.emailInfo}
-            </p>
           </div>
 
           {error && (
@@ -107,10 +93,10 @@ export default function IdentifyForm({
             type="submit"
             disabled={!isValid || loading}
             className={cn(
-              'w-full py-4 rounded-2xl text-base font-bold text-white mt-2',
+              'w-full py-5 rounded-2xl text-lg font-bold text-white mt-2',
               'bg-[#C84B31] hover:bg-[#C84B31]/90 active:scale-[0.98]',
               'transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed',
-              'flex items-center justify-center gap-2'
+              'flex items-center justify-center gap-2 shadow-lg shadow-[#C84B31]/25'
             )}
           >
             {loading ? (
@@ -130,13 +116,10 @@ export default function IdentifyForm({
         </form>
 
         {/* Reassurance */}
-        <div className="mt-8 flex flex-col gap-2">
-          {[
-            lang === 'fr' ? '🔒 Aucun mot de passe, aucune application' : lang === 'ar' ? '🔒 لا كلمة مرور، لا تطبيق' : '🔒 No password, no app',
-            lang === 'fr' ? '📧 Reçu envoyé par email après paiement' : lang === 'ar' ? '📧 إيصال يُرسل بالبريد بعد الدفع' : '📧 Receipt sent by email after payment',
-          ].map((text, i) => (
-            <p key={i} className={cn('text-xs text-[#99A1AF]', lang === 'ar' && 'text-right')}>{text}</p>
-          ))}
+        <div className="mt-10 flex flex-col items-start gap-2">
+          <p className={cn('text-xs text-[#99A1AF]', lang === 'ar' && 'text-right w-full')}>
+            🔒 {tr.identifyReassure}
+          </p>
         </div>
       </div>
     </div>

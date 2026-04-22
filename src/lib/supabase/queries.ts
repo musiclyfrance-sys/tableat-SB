@@ -137,21 +137,27 @@ export async function getActiveSessionsForTable(tableId: string): Promise<Sessio
   return (data ?? []) as Session[]
 }
 
-/** Crée une nouvelle session pour un client à une table */
+/** Crée une nouvelle session pour un client à une table
+ *
+ *  L'email est optionnel : l'identification initiale ne demande que le prénom
+ *  (cf. migration 009). L'email est collecté plus tard, après paiement, via
+ *  updateSessionEmail() quand le client souhaite recevoir la facture par mail.
+ */
 export async function createSession(params: {
   restaurantId: string
   tableId: string
   guestName: string
-  guestEmail: string
+  guestEmail?: string | null
   language: 'fr' | 'ar' | 'en'
 }): Promise<Session> {
+  const email = params.guestEmail?.trim() || null
   const { data, error } = await db()
     .from('sessions')
     .insert({
       restaurant_id: params.restaurantId,
       table_id: params.tableId,
       guest_name: params.guestName,
-      guest_email: params.guestEmail,
+      guest_email: email,
       language: params.language,
       status: 'active',
     })
@@ -166,6 +172,17 @@ export async function createSession(params: {
   return data as Session
 }
 
+/** Renseigne/écrase l'email d'une session — utilisé après paiement pour l'envoi facture */
+export async function updateSessionEmail(sessionId: string, email: string): Promise<void> {
+  const clean = email.trim().toLowerCase()
+  if (!clean) return
+  const { error } = await db()
+    .from('sessions')
+    .update({ guest_email: clean })
+    .eq('id', sessionId)
+  if (error) throw error
+}
+
 export async function closeSession(sessionId: string) {
   const { error } = await db()
     .from('sessions')
@@ -176,14 +193,42 @@ export async function closeSession(sessionId: string) {
 
 // ── COMMANDES ─────────────────────────────────────────────────────────────────
 
-/** Crée une commande + ses lignes en une seule opération */
+/** Snapshot d'un modifier sélectionné — stocké avec l'order_item pour garder
+ *  l'historique même si le manager change/supprime l'option plus tard. */
+export type OrderItemModifierInput = {
+  groupId:    string | null
+  optionId:   string | null
+  groupName:  string
+  optionName: string
+  priceDelta: number
+}
+
+/** Crée une commande + ses lignes + les modifiers en une seule opération
+ *
+ *  Règle importante (migration 011) : `dish_price` stocké = prix unitaire
+ *  INCLUANT les suppléments modifiers. Ça garde le reste du code (cuisine,
+ *  serveur, analytics, exports) simple : `quantity × dish_price` = ce que
+ *  le client a réellement payé pour cette ligne. Le détail des modifiers
+ *  reste consultable dans `order_item_modifiers` pour la cuisine et l'UX.
+ */
 export async function createOrder(params: {
   restaurantId: string
   sessionId: string
   tableId: string
-  items: { dishId: string; dishName: string; dishPrice: number; quantity: number; note?: string }[]
+  items: {
+    dishId: string
+    dishName: string
+    dishPrice: number        // prix DE BASE du plat (sans extras)
+    quantity: number
+    note?: string
+    modifiers?: OrderItemModifierInput[]
+  }[]
 }): Promise<Order> {
-  const subtotal = params.items.reduce((s, i) => s + i.dishPrice * i.quantity, 0)
+  // Prix unitaire réel (avec extras) par item → utilisé pour dish_price et subtotal
+  const unitPrice = (i: { dishPrice: number; modifiers?: OrderItemModifierInput[] }) =>
+    i.dishPrice + (i.modifiers ?? []).reduce((s, m) => s + (m.priceDelta ?? 0), 0)
+
+  const subtotal = params.items.reduce((s, i) => s + unitPrice(i) * i.quantity, 0)
 
   const { data: order, error: orderErr } = await db()
     .from('orders')
@@ -200,17 +245,51 @@ export async function createOrder(params: {
     .single()
   if (orderErr) throw orderErr
 
+  // Insertion des order_items — on garde l'ordre d'entrée pour pouvoir
+  // rattacher chaque modifier au bon item via l'index de retour.
   const lines = params.items.map((i) => ({
-    order_id: order.id,
-    dish_id: i.dishId,
-    dish_name: i.dishName,
-    dish_price: i.dishPrice,
-    quantity: i.quantity,
-    note: i.note ?? null,
-    is_paid: false,
+    order_id:   order.id,
+    dish_id:    i.dishId,
+    dish_name:  i.dishName,
+    dish_price: unitPrice(i),  // snapshot UNITAIRE avec extras
+    quantity:   i.quantity,
+    note:       i.note ?? null,
+    is_paid:    false,
   }))
-  const { error: itemsErr } = await db().from('order_items').insert(lines)
+  const { data: insertedItems, error: itemsErr } = await db()
+    .from('order_items')
+    .insert(lines)
+    .select('id')
   if (itemsErr) throw itemsErr
+
+  // Insertion des modifiers (snapshot). Postgres garantit que le retour de
+  // INSERT conserve l'ordre des lignes envoyées → on peut zipper par index.
+  const modifierRows: any[] = []
+  ;(insertedItems as any[] | null)?.forEach((row: any, idx: number) => {
+    const src = params.items[idx]
+    if (!src?.modifiers?.length) return
+    src.modifiers.forEach((m, mIdx) => {
+      modifierRows.push({
+        order_item_id: row.id,
+        group_id:      m.groupId,
+        option_id:     m.optionId,
+        group_name:    m.groupName,
+        option_name:   m.optionName,
+        price_delta:   m.priceDelta,
+        display_order: mIdx,
+      })
+    })
+  })
+
+  if (modifierRows.length > 0) {
+    const { error: modErr } = await db().from('order_item_modifiers').insert(modifierRows)
+    if (modErr) {
+      // Non-fatal : la commande est déjà passée. On log mais on ne fait pas
+      // tomber l'UX — le pire des cas, le ticket cuisine n'affiche pas les
+      // add-ons (que le note inline rattrape partiellement).
+      console.warn('createOrder: modifier insert failed (non-fatal):', modErr.message)
+    }
+  }
 
   try {
     await updateTableStatus(params.tableId, 'commande_en_cours')

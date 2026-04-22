@@ -2,9 +2,12 @@
 
 import { createAdminClient } from '@/lib/supabase/server'
 
+type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered'
+
 /**
  * Statuts valides (CHECK constraint DB) :
  * orders.status        : 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered'
+ * order_items.status   : idem (migration 010, par plat)
  * orders.payment_status: 'pending' | 'paid'
  * tables.status        : 'libre' | 'commande_en_cours' | 'servi' | 'cash_a_encaisser'
  *
@@ -15,18 +18,147 @@ import { createAdminClient } from '@/lib/supabase/server'
  *   delivered → servi              (plat à table, en attente paiement)
  *   cash confirmé / carte payée → libre
  */
-export async function updateOrderStatusAction(
-  orderId: string,
-  newStatus: 'confirmed' | 'preparing' | 'ready' | 'delivered'
-): Promise<{ success?: boolean; error?: string }> {
-  const admin = createAdminClient() as any
 
+/**
+ * Helper interne — cascade des effets de bord après un changement de statut.
+ *
+ * Met à jour :
+ *   - tables.status (selon nouveau orders.status)
+ *   - payment_status de la commande si tous les items sont payés ET livrés
+ *   - ferme les sessions + libère la table quand tout est réglé
+ *   - gère le cas "paiement anticipé" (session déjà fermée, cuisine finit)
+ *
+ * NE MET PAS À JOUR orders.status lui-même : c'est au caller (ou au trigger DB
+ * qui se déclenche sur order_items) de s'en charger.
+ */
+async function applyOrderStatusCascade(
+  admin: any,
+  orderId: string,
+  newStatus: OrderStatus,
+): Promise<void> {
   const { data: order } = await admin
     .from('orders')
     .select('table_id, session_id')
     .eq('id', orderId)
     .single()
 
+  if (!order?.table_id) return
+
+  // ── Table status ──────────────────────────────────────────────────────────
+  let tableStatus: string | null = null
+  if (newStatus === 'confirmed' || newStatus === 'preparing') tableStatus = 'commande_en_cours'
+  if (newStatus === 'ready' || newStatus === 'delivered') tableStatus = 'servi'
+  if (tableStatus) {
+    await admin.from('tables').update({ status: tableStatus }).eq('id', order.table_id)
+  }
+
+  if (newStatus !== 'delivered') return
+
+  // ── Delivered — branche 1 : items déjà payés → finaliser payment_status ────
+  const { data: items } = await admin
+    .from('order_items')
+    .select('is_paid')
+    .eq('order_id', orderId)
+
+  const allItemsPaid =
+    (items ?? []).length > 0 &&
+    (items ?? []).every((i: any) => i.is_paid === true)
+
+  if (allItemsPaid) {
+    const { data: curOrder } = await admin
+      .from('orders')
+      .select('payment_status')
+      .eq('id', orderId)
+      .maybeSingle()
+
+    if (curOrder?.payment_status === 'pending') {
+      await admin
+        .from('orders')
+        .update({ payment_status: 'paid', updated_at: new Date().toISOString() })
+        .eq('id', orderId)
+    }
+
+    // Toutes les commandes de la table livrées+payées ? → libérer la table
+    const { data: tableOrders } = await admin
+      .from('orders')
+      .select('id, status, payment_status')
+      .eq('table_id', order.table_id)
+      .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
+
+    const allSettled =
+      (tableOrders ?? []).length > 0 &&
+      (tableOrders ?? []).every((o: any) =>
+        o.id === orderId ? true : o.status === 'delivered' && o.payment_status === 'paid'
+      )
+
+    if (allSettled) {
+      await admin.from('tables').update({ status: 'libre' }).eq('id', order.table_id)
+      await admin
+        .from('sessions')
+        .update({ status: 'closed', closed_at: new Date().toISOString() })
+        .eq('table_id', order.table_id)
+        .eq('status', 'active')
+    }
+  }
+
+  // ── Delivered — branche 2 : paiement anticipé (session déjà fermée) ───────
+  if (order.session_id) {
+    const { data: session } = await admin
+      .from('sessions')
+      .select('status')
+      .eq('id', order.session_id)
+      .single()
+
+    if (session?.status === 'closed') {
+      const { data: tableOrders } = await admin
+        .from('orders')
+        .select('id, status, payment_status')
+        .eq('table_id', order.table_id)
+        .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
+
+      const allDelivered = (tableOrders ?? []).every(
+        (o: any) => (o.id === orderId ? true : o.status === 'delivered')
+      )
+
+      if (allDelivered && (tableOrders ?? []).length > 0) {
+        const unpaidIds = (tableOrders ?? [])
+          .filter((o: any) => o.payment_status === 'pending')
+          .map((o: any) => o.id)
+        if (unpaidIds.length > 0) {
+          await admin.from('order_items').update({ is_paid: true }).in('order_id', unpaidIds)
+          await admin
+            .from('orders')
+            .update({ payment_status: 'paid', updated_at: new Date().toISOString() })
+            .in('id', unpaidIds)
+        }
+        await admin.from('tables').update({ status: 'libre' }).eq('id', order.table_id)
+      }
+    }
+  }
+}
+
+/**
+ * Change le statut de TOUTE une commande d'un coup.
+ *
+ * Depuis la migration 010 : cascade sur tous les items pour garder cohérence
+ * entre orders.status et order_items.status. Sans ça, le trigger DB pourrait
+ * ramener orders.status en arrière à la prochaine modif d'item.
+ */
+export async function updateOrderStatusAction(
+  orderId: string,
+  newStatus: 'confirmed' | 'preparing' | 'ready' | 'delivered'
+): Promise<{ success?: boolean; error?: string }> {
+  const admin = createAdminClient() as any
+
+  // 1. Cascade à tous les items (le trigger DB va recalculer orders.status
+  //    et aboutir au même newStatus car tous les items partagent ce statut).
+  await admin
+    .from('order_items')
+    .update({ status: newStatus })
+    .eq('order_id', orderId)
+
+  // 2. UPDATE explicite orders.status — sécurité au cas où la commande n'a
+  //    aucun item (cas dégénéré où le trigger n'aurait rien à recalculer).
   const { error } = await admin
     .from('orders')
     .update({ status: newStatus, updated_at: new Date().toISOString() })
@@ -34,114 +166,57 @@ export async function updateOrderStatusAction(
 
   if (error) return { error: error.message }
 
-  if (order?.table_id) {
-    let tableStatus: string | null = null
-    if (newStatus === 'confirmed') tableStatus = 'commande_en_cours'
-    if (newStatus === 'preparing') tableStatus = 'commande_en_cours'
-    if (newStatus === 'ready')     tableStatus = 'servi'
-    if (newStatus === 'delivered') tableStatus = 'servi'
-
-    if (tableStatus) {
-      await admin.from('tables').update({ status: tableStatus }).eq('id', order.table_id)
-    }
-
-    // ── Paiement carte anticipé : items pré-payés, session encore active ────────
-    // markItemsPaid garde payment_status='pending' si la commande n'est pas encore
-    // livrée (pour que la cuisine continue à la voir). Quand la cuisine marque
-    // 'delivered', on finalise ici payment_status='paid' et on libère la table
-    // si tout est réglé.
-    if (newStatus === 'delivered') {
-      const { data: items } = await admin
-        .from('order_items')
-        .select('is_paid')
-        .eq('order_id', orderId)
-
-      const allItemsPaid =
-        (items ?? []).length > 0 &&
-        (items ?? []).every((i: any) => i.is_paid === true)
-
-      if (allItemsPaid) {
-        // Finaliser payment_status si nécessaire
-        const { data: curOrder } = await admin
-          .from('orders')
-          .select('payment_status')
-          .eq('id', orderId)
-          .maybeSingle()
-
-        if (curOrder?.payment_status === 'pending') {
-          await admin
-            .from('orders')
-            .update({ payment_status: 'paid', updated_at: new Date().toISOString() })
-            .eq('id', orderId)
-        }
-
-        // Vérifier si TOUTES les commandes de la table sont maintenant livrées+payées
-        const { data: tableOrders } = await admin
-          .from('orders')
-          .select('id, status, payment_status')
-          .eq('table_id', order.table_id)
-          .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
-
-        const allSettled =
-          (tableOrders ?? []).length > 0 &&
-          (tableOrders ?? []).every(
-            (o: any) =>
-              o.id === orderId
-                ? true // cette commande vient d'être livrée+payée
-                : o.status === 'delivered' && o.payment_status === 'paid'
-          )
-
-        if (allSettled) {
-          await admin.from('tables').update({ status: 'libre' }).eq('id', order.table_id)
-          await admin
-            .from('sessions')
-            .update({ status: 'closed', closed_at: new Date().toISOString() })
-            .eq('table_id', order.table_id)
-            .eq('status', 'active')
-        }
-      }
-    }
-
-    // ── Paiement anticipé (cash OU carte) : session déjà fermée, cuisine finit de préparer ──
-    // → quand le dernier plat est livré, libérer la table
-    if (newStatus === 'delivered' && order.session_id) {
-      const { data: session } = await admin
-        .from('sessions')
-        .select('status')
-        .eq('id', order.session_id)
-        .single()
-
-      if (session?.status === 'closed') {
-        // Vérifier si TOUTES les commandes de la table sont maintenant livrées
-        // Pas de filtre payment_status : fonctionne cash ET carte
-        const { data: tableOrders } = await admin
-          .from('orders')
-          .select('id, status, payment_status')
-          .eq('table_id', order.table_id)
-          .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
-
-        const allDelivered = (tableOrders ?? []).every(
-          (o: any) => o.id === orderId ? true : o.status === 'delivered'
-        )
-
-        if (allDelivered && (tableOrders ?? []).length > 0) {
-          // Finaliser les commandes cash non encore payées (carte déjà paid → pas besoin)
-          const unpaidIds = (tableOrders ?? [])
-            .filter((o: any) => o.payment_status === 'pending')
-            .map((o: any) => o.id)
-          if (unpaidIds.length > 0) {
-            await admin.from('order_items').update({ is_paid: true }).in('order_id', unpaidIds)
-            await admin.from('orders')
-              .update({ payment_status: 'paid', updated_at: new Date().toISOString() })
-              .in('id', unpaidIds)
-          }
-          await admin.from('tables').update({ status: 'libre' }).eq('id', order.table_id)
-        }
-      }
-    }
-  }
+  // 3. Effets de bord (tables/sessions/paiements)
+  await applyOrderStatusCascade(admin, orderId, newStatus)
 
   return { success: true }
+}
+
+/**
+ * Change le statut d'UN SEUL plat (migration 010).
+ *
+ * Cas d'usage : en cuisine, le chef coche l'entrée 'ready' pendant que le plat
+ * reste 'preparing'. Le trigger DB recalcule orders.status = min(items.status),
+ * donc la commande globale reste 'preparing' tant qu'il reste un item en cours.
+ *
+ * Quand tous les items d'une commande atteignent le même statut, orders.status
+ * bascule → on applique les effets de bord normaux (table, session, paiement).
+ */
+export async function updateOrderItemStatusAction(
+  itemId: string,
+  newStatus: 'preparing' | 'ready' | 'delivered'
+): Promise<{ success?: boolean; error?: string; orderStatus?: OrderStatus }> {
+  const admin = createAdminClient() as any
+
+  // 1. Retrouver la commande parente
+  const { data: item, error: getErr } = await admin
+    .from('order_items')
+    .select('order_id')
+    .eq('id', itemId)
+    .single()
+  if (getErr || !item) return { error: getErr?.message ?? 'Plat introuvable' }
+
+  // 2. MAJ du statut de l'item — le trigger DB met à jour orders.status tout seul
+  const { error: upErr } = await admin
+    .from('order_items')
+    .update({ status: newStatus })
+    .eq('id', itemId)
+  if (upErr) return { error: upErr.message }
+
+  // 3. Relire orders.status (post-trigger) pour appliquer les effets de bord
+  const { data: updatedOrder } = await admin
+    .from('orders')
+    .select('status')
+    .eq('id', item.order_id)
+    .single()
+
+  const aggregated: OrderStatus | undefined = updatedOrder?.status
+
+  if (aggregated) {
+    await applyOrderStatusCascade(admin, item.order_id, aggregated)
+  }
+
+  return { success: true, orderStatus: aggregated }
 }
 
 /**
@@ -206,6 +281,16 @@ export async function confirmCashPaymentAction(
       .eq('table_id', order.table_id)
       .eq('status', 'active')
 
+    // Marquer TOUS les server_calls cash pending de la table comme 'handled'
+    // → l'alerte "Cash à encaisser" disparaît automatiquement côté Vue Serveur.
+    // (règle A : c'est le manager qui encaisse, pas le serveur)
+    await admin
+      .from('server_calls')
+      .update({ status: 'handled', handled_at: new Date().toISOString() })
+      .eq('table_id', order.table_id)
+      .eq('reason', 'payment_cash')
+      .eq('status', 'pending')
+
     // Garder la table active pour que la cuisine continue à travailler
     if (order.table_id) {
       await admin.from('tables').update({ status: 'commande_en_cours' }).eq('id', order.table_id)
@@ -248,6 +333,16 @@ export async function confirmCashPaymentAction(
     .update({ status: 'closed', closed_at: new Date().toISOString() })
     .eq('table_id', order.table_id)
     .eq('status', 'active')
+
+  // 5. Marquer TOUS les server_calls cash pending de la table comme 'handled'
+  // → l'alerte "Cash à encaisser" disparaît automatiquement côté Vue Serveur.
+  // (règle A : c'est le manager qui encaisse, pas le serveur)
+  await admin
+    .from('server_calls')
+    .update({ status: 'handled', handled_at: new Date().toISOString() })
+    .eq('table_id', order.table_id)
+    .eq('reason', 'payment_cash')
+    .eq('status', 'pending')
 
   return { success: true }
 }
@@ -388,6 +483,37 @@ export async function rejectOrderAction(
     }
   }
 
+  return { success: true }
+}
+
+/**
+ * Renseigne l'email d'une session après paiement.
+ * Appelée depuis l'écran de confirmation quand le client clique sur
+ * "Recevoir la facture par mail".
+ *
+ * Validation email basique côté serveur + trim/lowercase.
+ * Utilise le service-role pour pouvoir écrire sur sessions malgré la RLS
+ * qui n'autorise pas l'UPDATE côté client anonyme.
+ */
+export async function updateSessionEmailAction(
+  sessionId: string,
+  email: string,
+): Promise<{ success?: boolean; error?: string }> {
+  const admin = createAdminClient() as any
+
+  const clean = (email ?? '').trim().toLowerCase()
+  // Validation simple, alignée sur le front
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailRegex.test(clean)) {
+    return { error: 'Email invalide' }
+  }
+
+  const { error } = await admin
+    .from('sessions')
+    .update({ guest_email: clean })
+    .eq('id', sessionId)
+
+  if (error) return { error: error.message }
   return { success: true }
 }
 

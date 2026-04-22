@@ -74,14 +74,15 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* CTAs desktop — "Se connecter" envoie vers app.tableat.ma (le dashboard) */}
+        {/* CTAs desktop — "Se connecter" garde le domaine courant
+            (tableat.ma → dashboard prod, preprod.tableat.ma → dashboard preprod) */}
         <div className="hidden lg:flex items-center gap-3">
-          <a
-            href="https://app.tableat.ma"
+          <Link
+            href="/login"
             className={`text-sm font-medium px-3 py-2 rounded-lg whitespace-nowrap transition-all duration-200 ${linkColor}`}
           >
             Se connecter
-          </a>
+          </Link>
           <Link
             href="/demo"
             className="btn-terra text-sm font-semibold px-4 py-2.5 rounded-xl inline-flex items-center gap-2 whitespace-nowrap"
@@ -133,12 +134,12 @@ export default function Navbar() {
 
           <hr className="border-[#F7F8FA] my-2" />
 
-          <a
-            href="https://app.tableat.ma"
+          <Link
+            href="/login"
             className="px-4 py-3 rounded-xl text-sm font-medium text-[#99A1AF] hover:text-[#111828] hover:bg-[#F7F8FA] transition-colors"
           >
             Se connecter
-          </a>
+          </Link>
           <Link
             href="/demo"
             className="btn-terra mt-1 px-5 py-3.5 rounded-xl text-sm font-semibold text-center inline-flex items-center justify-center gap-2"

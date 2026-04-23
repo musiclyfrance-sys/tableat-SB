@@ -192,12 +192,16 @@ function AddSectionModal({ onAdd, onClose }: {
   )
 }
 
-// ── Modal Modifier la photo d'une section ───────────────────────────────────
-function EditSectionPhotoModal({ category, onSave, onClose }: {
+// ── Modal Modifier une section (nom + photo) ────────────────────────────────
+// Accès unique via le bouton crayon du header. La vignette photo n'est plus
+// cliquable — tout passe par cette modale pour ne pas mélanger les gestes
+// (rename inline, clic photo, etc.).
+function EditSectionModal({ category, onSave, onClose }: {
   category: Category
-  onSave: (catId: string, photoFile: File | null, removed: boolean) => Promise<void>
+  onSave: (catId: string, updates: { name: string; photoFile: File | null; removed: boolean }) => Promise<void>
   onClose: () => void
 }) {
+  const [name, setName]             = useState(category.name)
   const [photoUrl, setPhotoUrl]     = useState<string | null>(category.imageUrl)
   const [photoFile, setPhotoFile]   = useState<File | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -221,8 +225,9 @@ function EditSectionPhotoModal({ category, onSave, onClose }: {
   }
 
   const handleSave = async () => {
+    if (!name.trim()) return
     setLoading(true)
-    await onSave(category.id, photoFile, removed)
+    await onSave(category.id, { name: name.trim(), photoFile, removed })
     setLoading(false)
     onClose()
   }
@@ -231,46 +236,62 @@ function EditSectionPhotoModal({ category, onSave, onClose }: {
     <>
       <div className="fixed inset-0 bg-[#111828]/40 backdrop-blur-sm z-40" onClick={() => !loading && onClose()} />
       <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 md:inset-x-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:w-full md:max-w-md bg-white rounded-2xl z-50 shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-        <h2 className="text-base font-bold text-[#111828] mb-1">Photo de la section</h2>
-        <p className="text-xs text-[#99A1AF] mb-5">{category.name}</p>
-        <div className="flex flex-col gap-4">
-          <div
-            onClick={() => fileRef.current?.click()}
-            className={cn(
-              'relative w-full aspect-[16/9] rounded-2xl border-2 border-dashed cursor-pointer overflow-hidden flex items-center justify-center transition-all',
-              photoUrl ? 'border-transparent' : 'border-[#99A1AF]/30 bg-[#F7F8FA] hover:border-[#C84B31]/50'
-            )}
-          >
-            {photoUrl ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photoUrl} alt={category.name} className="w-full h-full object-cover" />
-                <button onClick={(e) => { e.stopPropagation(); handleRemove() }}
-                  className="absolute top-3 right-3 w-7 h-7 bg-white/90 rounded-full flex items-center justify-center shadow">
-                  <svg className="w-3.5 h-3.5 text-[#111828]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </>
-            ) : (
-              <div className="text-center p-4">
-                <svg className="w-8 h-8 text-[#99A1AF] mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <p className="text-xs font-semibold text-[#111828]">Cliquez pour ajouter une photo</p>
-                <p className="text-[10px] text-[#99A1AF] mt-0.5">1600×900 px · JPG/PNG · max {MAX_MB} Mo</p>
-              </div>
-            )}
+        <h2 className="text-base font-bold text-[#111828] mb-5">Modifier la section</h2>
+        <div className="flex flex-col gap-5">
+          {/* Nom */}
+          <div>
+            <label className="block text-xs font-semibold text-[#99A1AF] uppercase tracking-wide mb-1.5">Nom de la section *</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoFocus
+              placeholder="Ex : Plats principaux"
+              className="w-full px-4 py-3 rounded-xl border border-[#F0F1F3] text-sm text-[#111828] focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30"
+            />
           </div>
-          {photoError && <p className="text-xs text-[#C84B31]">{photoError}</p>}
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f) }} />
+
+          {/* Photo */}
+          <div>
+            <label className="block text-xs font-semibold text-[#99A1AF] uppercase tracking-wide mb-1.5">Photo de la section</label>
+            <div
+              onClick={() => fileRef.current?.click()}
+              className={cn(
+                'relative w-full aspect-[16/9] rounded-2xl border-2 border-dashed cursor-pointer overflow-hidden flex items-center justify-center transition-all',
+                photoUrl ? 'border-transparent' : 'border-[#99A1AF]/30 bg-[#F7F8FA] hover:border-[#C84B31]/50'
+              )}
+            >
+              {photoUrl ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photoUrl} alt={category.name} className="w-full h-full object-cover" />
+                  <button onClick={(e) => { e.stopPropagation(); handleRemove() }}
+                    className="absolute top-3 right-3 w-7 h-7 bg-white/90 rounded-full flex items-center justify-center shadow">
+                    <svg className="w-3.5 h-3.5 text-[#111828]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </>
+              ) : (
+                <div className="text-center p-4">
+                  <svg className="w-8 h-8 text-[#99A1AF] mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <p className="text-xs font-semibold text-[#111828]">Cliquez pour ajouter une photo</p>
+                  <p className="text-[10px] text-[#99A1AF] mt-0.5">1600×900 px · JPG/PNG · max {MAX_MB} Mo</p>
+                </div>
+              )}
+            </div>
+            {photoError && <p className="text-xs text-[#C84B31] mt-1.5">{photoError}</p>}
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f) }} />
+          </div>
         </div>
         <div className="flex gap-3 mt-6">
           <button onClick={onClose} disabled={loading} className="flex-1 py-3 rounded-xl border border-[#99A1AF]/20 text-sm font-semibold text-[#99A1AF] hover:bg-[#F7F8FA] disabled:opacity-40">
             Annuler
           </button>
-          <button onClick={handleSave} disabled={loading}
+          <button onClick={handleSave} disabled={loading || !name.trim()}
             className="flex-1 py-3 rounded-xl bg-[#C84B31] text-white text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-40 flex items-center justify-center gap-2">
             {loading && <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>}
             {loading ? 'Enregistrement…' : 'Enregistrer'}
@@ -819,25 +840,22 @@ function SortableDish({
 }
 
 // ── Category draggable ────────────────────────────────────────────────────
+// Header layout (gauche → droite) :
+//   [drag][toggle actif/inactif][photo (affichage seul)][nom + X/Y plats][crayon → modale][poubelle][chevron]
+// La photo n'est plus cliquable : toute édition (nom + photo) passe par le
+// bouton crayon qui ouvre EditSectionModal. Plus de rename inline.
 function SortableCategory({
-  cat, isOpen, renamingCatId, renameValue,
-  onToggleOpen, onStartRename, onRenameChange, onRenameCommit, onRenameCancel,
-  onToggleActive, onDelete, onEditPhoto, onAddDishInEmpty,
+  cat, isOpen,
+  onToggleOpen, onToggleActive, onDelete, onEdit, onAddDishInEmpty,
   onDishDragEnd,
   children,
 }: {
   cat: Category
   isOpen: boolean
-  renamingCatId: string | null
-  renameValue: string
   onToggleOpen: () => void
-  onStartRename: () => void
-  onRenameChange: (v: string) => void
-  onRenameCommit: () => void
-  onRenameCancel: () => void
   onToggleActive: () => void
   onDelete: () => void
-  onEditPhoto: () => void
+  onEdit: () => void
   onAddDishInEmpty: () => void
   onDishDragEnd: (event: DragEndEvent) => void
   children: React.ReactNode
@@ -868,20 +886,27 @@ function SortableCategory({
         {/* Drag handle */}
         <DragHandle listeners={listeners} attributes={attributes} />
 
-        {/* Main clickable zone (toggle expand) */}
+        {/* Toggle actif/inactif — placé à gauche (feedback Yassir) */}
+        <button
+          type="button"
+          onClick={onToggleActive}
+          className={cn('relative w-10 h-6 rounded-full transition-all duration-200 flex-shrink-0', cat.isActive ? 'bg-green-400' : 'bg-[#99A1AF]/30')}
+          title={cat.isActive ? 'Section visible (cliquer pour masquer)' : 'Section masquée (cliquer pour activer)'}
+        >
+          <span className={cn('absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-200', cat.isActive ? 'left-5' : 'left-1')} />
+        </button>
+
+        {/* Main clickable zone (toggle expand) — photo + nom, tout ouvre/ferme */}
         <button
           onClick={onToggleOpen}
           className="flex items-center gap-3 flex-1 min-w-0 text-left"
         >
-          {/* Photo de la section (ou fallback gradient) */}
+          {/* Photo de la section (affichage seul, non cliquable) */}
           <div
-            onClick={(e) => { e.stopPropagation(); onEditPhoto() }}
             className={cn(
-              'w-14 h-10 md:w-16 md:h-12 rounded-xl overflow-hidden flex-shrink-0 cursor-pointer relative group/photo',
+              'w-14 h-10 md:w-16 md:h-12 rounded-xl overflow-hidden flex-shrink-0',
               !hasImage && `bg-gradient-to-br ${fallbackGradient(cat.id)}`
             )}
-            title="Cliquez pour changer la photo"
-            role="button"
           >
             {hasImage ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -893,54 +918,25 @@ function SortableCategory({
                 </span>
               </div>
             )}
-            <div className="absolute inset-0 bg-[#111828]/0 group-hover/photo:bg-[#111828]/45 flex items-center justify-center transition-colors">
-              <svg className="w-4 h-4 text-white opacity-0 group-hover/photo:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-              </svg>
-            </div>
           </div>
 
           <div className="min-w-0">
-            {renamingCatId === cat.id ? (
-              <input
-                autoFocus
-                value={renameValue}
-                onChange={(e) => onRenameChange(e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') onRenameCommit()
-                  if (e.key === 'Escape') onRenameCancel()
-                }}
-                onBlur={onRenameCommit}
-                className="text-sm font-bold text-[#111828] border-b-2 border-[#C84B31] outline-none bg-transparent w-full"
-              />
-            ) : (
-              <p className="text-base font-bold text-[#111828] truncate">{cat.name}</p>
-            )}
+            <p className="text-base font-bold text-[#111828] truncate">{cat.name}</p>
             <p className="text-xs text-[#99A1AF]">{cat.dishes.filter((d) => d.available).length} / {cat.dishes.length} plats actifs</p>
           </div>
         </button>
 
-        {/* Category actions */}
+        {/* Category actions : crayon (modifier nom + photo) / poubelle / chevron */}
         <div className="flex items-center gap-1 ml-1 flex-shrink-0">
-          {/* Rename */}
+          {/* Crayon : ouvre EditSectionModal (nom + photo) */}
           <button
-            onClick={onStartRename}
+            onClick={onEdit}
             className="w-7 h-7 rounded-lg hover:bg-[#F7F8FA] flex items-center justify-center text-[#99A1AF] hover:text-[#111828] transition-colors"
-            title="Renommer la section"
+            title="Modifier le nom et la photo"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
             </svg>
-          </button>
-          {/* Toggle actif/inactif */}
-          <button
-            type="button"
-            onClick={onToggleActive}
-            className={cn('relative w-10 h-6 rounded-full transition-all duration-200 flex-shrink-0', cat.isActive ? 'bg-green-400' : 'bg-[#99A1AF]/30')}
-            title={cat.isActive ? 'Section visible (cliquer pour masquer)' : 'Section masquée (cliquer pour activer)'}
-          >
-            <span className={cn('absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-200', cat.isActive ? 'left-5' : 'left-1')} />
           </button>
           {/* Delete */}
           <button
@@ -1000,9 +996,8 @@ export default function MenuPage() {
   const [editing, setEditing] = useState<{ catId: string; dish: Dish } | null>(null)
   const [showAddDish, setShowAddDish] = useState(false)
   const [showAddSection, setShowAddSection] = useState(false)
-  const [editingPhotoCat, setEditingPhotoCat] = useState<Category | null>(null)
-  const [renamingCatId, setRenamingCatId] = useState<string | null>(null)
-  const [renameValue, setRenameValue] = useState('')
+  // Section en cours d'édition (nom + photo, modale combinée).
+  const [editingCat, setEditingCat] = useState<Category | null>(null)
 
   // Sensors dnd-kit : activation sur petit mouvement pour ne pas bloquer les clics.
   const sensors = useSensors(
@@ -1097,17 +1092,30 @@ export default function MenuPage() {
     await updateCategoryAction(catId, updates)
   }
 
-  const handleSectionPhotoSave = async (catId: string, photoFile: File | null, removed: boolean) => {
-    let newUrl: string | null | undefined = undefined
-    if (removed) newUrl = null
-    else if (photoFile) {
+  // Enregistre nom + photo depuis EditSectionModal en un seul updateCategoryAction.
+  // - Si photoFile : upload puis imageUrl = URL publique.
+  // - Si removed   : imageUrl = null (retour au gradient de fallback).
+  // - Sinon        : photo inchangée (on n'inclut pas imageUrl dans updates).
+  const handleSectionEditSave = async (
+    catId: string,
+    updates: { name: string; photoFile: File | null; removed: boolean }
+  ) => {
+    const patch: { name?: string; imageUrl?: string | null } = {}
+
+    const current = categories.find((c) => c.id === catId)
+    if (current && updates.name !== current.name) patch.name = updates.name
+
+    if (updates.removed) {
+      patch.imageUrl = null
+    } else if (updates.photoFile) {
       const fd = new FormData()
-      fd.append('file', photoFile)
+      fd.append('file', updates.photoFile)
       const uploaded = await uploadCategoryPhotoAction(fd)
-      if (uploaded) newUrl = uploaded
+      if (uploaded) patch.imageUrl = uploaded
     }
-    if (newUrl !== undefined) {
-      await handleUpdateCategory(catId, { imageUrl: newUrl })
+
+    if (Object.keys(patch).length > 0) {
+      await handleUpdateCategory(catId, patch)
     }
   }
 
@@ -1285,25 +1293,14 @@ export default function MenuPage() {
                       key={cat.id}
                       cat={cat}
                       isOpen={isOpen}
-                      renamingCatId={renamingCatId}
-                      renameValue={renameValue}
                       onToggleOpen={() => toggleCategory(cat.id)}
-                      onStartRename={() => { setRenamingCatId(cat.id); setRenameValue(cat.name) }}
-                      onRenameChange={setRenameValue}
-                      onRenameCommit={() => {
-                        if (renameValue.trim() && renameValue.trim() !== cat.name) {
-                          handleUpdateCategory(cat.id, { name: renameValue.trim() })
-                        }
-                        setRenamingCatId(null)
-                      }}
-                      onRenameCancel={() => setRenamingCatId(null)}
                       onToggleActive={() => handleUpdateCategory(cat.id, { isActive: !cat.isActive })}
                       onDelete={() => {
                         if (window.confirm(`Supprimer la section "${cat.name}" et tous ses plats ? Cette action est irréversible.`)) {
                           handleDeleteCategory(cat.id)
                         }
                       }}
-                      onEditPhoto={() => setEditingPhotoCat(cat)}
+                      onEdit={() => setEditingCat(cat)}
                       onAddDishInEmpty={() => setShowAddDish(true)}
                       onDishDragEnd={handleDishDragEnd(cat.id)}
                     >
@@ -1341,11 +1338,11 @@ export default function MenuPage() {
       {editing && (
         <DishDrawer dish={editing.dish} catId={editing.catId} onSave={saveDish} onClose={() => setEditing(null)} />
       )}
-      {editingPhotoCat && (
-        <EditSectionPhotoModal
-          category={editingPhotoCat}
-          onSave={handleSectionPhotoSave}
-          onClose={() => setEditingPhotoCat(null)}
+      {editingCat && (
+        <EditSectionModal
+          category={editingCat}
+          onSave={handleSectionEditSave}
+          onClose={() => setEditingCat(null)}
         />
       )}
     </>

@@ -391,11 +391,19 @@ function ComptaView({ restaurantId, restaurantName }: { restaurantId: string; re
 function CaisseView({ restaurantId, restaurantName }: { restaurantId: string; restaurantName?: string }) {
   const [hours, setHours]     = useState<RestaurantHours | null>(null)
   const [closures, setClosures] = useState<DailyClosure[]>([])
-  const [selectedDate, setSelectedDate] = useState<string>('') // set au premier fetch
+  // Par défaut : aujourd'hui (feedback Yassir — il peut vouloir checker
+  // la caisse 10 min après la fermeture, avant même que la clôture automatique
+  // ait tourné). Le fallback sur "hier" ou "dernière clôture" créait de la
+  // confusion.
+  const [selectedDate, setSelectedDate] = useState<string>(toInputDate(new Date()))
   const [closureForDate, setClosureForDate] = useState<DailyClosure | null>(null)
+  // Totaux en direct pour la journée en cours (récupérés depuis les commandes
+  // si aucune clôture n'existe encore) — permet de voir le CA live avant la
+  // clôture automatique de 23h59.
+  const [liveToday, setLiveToday] = useState<ComptaData | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // 1er fetch : horaires + dernières clôtures (pour init le date picker)
+  // 1er fetch : horaires + dernières clôtures
   useEffect(() => {
     if (!restaurantId) return
     setLoading(true)
@@ -405,19 +413,33 @@ function CaisseView({ restaurantId, restaurantName }: { restaurantId: string; re
     ]).then(([h, cls]) => {
       setHours(h)
       setClosures(cls)
-      // Par défaut, on affiche la clôture la plus récente. Sinon, hier.
-      const initDate = cls[0]?.business_date ?? toInputDate(yesterday())
-      setSelectedDate(initDate)
       setLoading(false)
     })
   }, [restaurantId])
 
-  // À chaque changement de date : charger la clôture correspondante
+  // À chaque changement de date : charger la clôture correspondante.
+  // Si la date = aujourd'hui et qu'aucune clôture n'existe, on charge les
+  // totaux live pour afficher un aperçu temps réel.
+  const todayStr = toInputDate(new Date())
+  const isToday = selectedDate === todayStr
+
   useEffect(() => {
     if (!restaurantId || !selectedDate) return
-    getClosureForDateAction(restaurantId, selectedDate)
-      .then((c) => setClosureForDate(c))
-  }, [restaurantId, selectedDate])
+    let cancelled = false
+    ;(async () => {
+      const c = await getClosureForDateAction(restaurantId, selectedDate)
+      if (cancelled) return
+      setClosureForDate(c)
+      // Live totals seulement pour aujourd'hui et si pas de clôture encore.
+      if (!c && selectedDate === todayStr) {
+        const live = await getComptabiliteDataAction(restaurantId, selectedDate, selectedDate)
+        if (!cancelled) setLiveToday(live)
+      } else {
+        setLiveToday(null)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [restaurantId, selectedDate, todayStr])
 
   const recentClosures = closures.slice(0, 7) // 7 derniers jours en quick-pick
 
@@ -437,9 +459,21 @@ function CaisseView({ restaurantId, restaurantName }: { restaurantId: string; re
             onChange={(e) => setSelectedDate(e.target.value)}
             className="px-4 py-3 text-sm font-semibold text-[#111828] border border-[#F0F1F3] rounded-xl bg-[#F7F8FA] focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30"
           />
+          {/* Raccourci "Aujourd'hui" — toujours dispo, en premier */}
+          <button
+            onClick={() => setSelectedDate(todayStr)}
+            className={cn(
+              'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all',
+              selectedDate === todayStr
+                ? 'bg-[#111828] text-white'
+                : 'bg-[#F7F8FA] text-[#99A1AF] hover:text-[#111828]',
+            )}
+          >
+            Aujourd&apos;hui
+          </button>
           {recentClosures.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-semibold text-[#99A1AF] uppercase tracking-wider">7 derniers :</span>
+              <span className="text-[11px] font-semibold text-[#99A1AF] uppercase tracking-wider">Derniers clôturés :</span>
               {recentClosures.map((c) => (
                 <button
                   key={c.id}
@@ -459,7 +493,7 @@ function CaisseView({ restaurantId, restaurantName }: { restaurantId: string; re
         </div>
       </div>
 
-      {/* Contenu : soit la clôture, soit un placeholder */}
+      {/* Contenu : clôture officielle, live du jour, ou placeholder */}
       {loading ? (
         <div className="p-10 text-center">
           <div className="inline-block h-8 w-8 border-2 border-[#C84B31] border-t-transparent rounded-full animate-spin" />
@@ -469,6 +503,8 @@ function CaisseView({ restaurantId, restaurantName }: { restaurantId: string; re
           closure={closureForDate}
           restaurantName={restaurantName ?? 'Restaurant'}
         />
+      ) : isToday ? (
+        <LiveTodayView data={liveToday} hours={hours} />
       ) : (
         <NoClosureYet
           date={selectedDate}
@@ -497,8 +533,8 @@ function ClosureInfoBanner({ hours }: { hours: RestaurantHours }) {
           Ton service ouvre à <strong className="text-[#111828]">{hours.opening_time}</strong> et ferme à{' '}
           <strong className="text-[#111828]">{hours.closing_time}</strong>
           {afterMidnight && <span className="text-[#99A1AF]"> (après minuit)</span>}.
-          La caisse se clôture <strong className="text-[#111828]">automatiquement chaque nuit</strong> après la fermeture —
-          tu retrouves le rapport du jour ici dès le lendemain matin.
+          La caisse se clôture <strong className="text-[#111828]">automatiquement</strong> peu après la fermeture —
+          le rapport officiel apparaît ici dès qu&apos;elle a tourné. Avant ça, tu peux suivre les totaux du jour en direct ci-dessous.
         </p>
         {hours.last_auto_closure_at && (
           <p className="text-[11px] text-[#99A1AF]/80 mt-1.5">
@@ -512,7 +548,6 @@ function ClosureInfoBanner({ hours }: { hours: RestaurantHours }) {
 
 function NoClosureYet({ date, hours }: { date: string; hours: RestaurantHours | null }) {
   const todayStr = toInputDate(new Date())
-  const isToday = date === todayStr
   const isFuture = date > todayStr
 
   if (isFuture) {
@@ -521,39 +556,85 @@ function NoClosureYet({ date, hours }: { date: string; hours: RestaurantHours | 
         <p className="text-3xl mb-2">📅</p>
         <p className="text-sm font-bold text-[#111828]">Jour à venir</p>
         <p className="text-xs text-[#99A1AF] mt-2 max-w-md mx-auto leading-relaxed">
-          Tu ne peux pas consulter la caisse d’un jour qui n’est pas encore arrivé.
+          Tu ne peux pas consulter la caisse d&apos;un jour qui n&apos;est pas encore arrivé.
         </p>
       </div>
     )
   }
 
-  if (isToday) {
-    return (
-      <div className="bg-white rounded-2xl border border-[#F0F1F3] p-8 text-center">
-        <p className="text-3xl mb-2">🟢</p>
-        <p className="text-sm font-bold text-[#111828]">Service en cours</p>
-        <p className="text-xs text-[#99A1AF] mt-2 max-w-md mx-auto leading-relaxed">
-          La caisse d’aujourd’hui sera clôturée automatiquement après la fermeture
-          {hours?.closing_time && <> (à partir de <strong className="text-[#111828]">{hours.closing_time}</strong>)</>}.
-          Tu retrouveras le rapport ici demain matin.
-        </p>
-        <p className="text-[11px] text-[#99A1AF]/70 mt-3">
-          Pour suivre les encaissements en direct sur une période, utilise l’onglet <strong className="text-[#111828]">Comptabilité</strong>.
-        </p>
-      </div>
-    )
-  }
-
-  // Jour passé sans clôture — anomalie
+  // Jour passé sans clôture — anomalie (aujourd'hui est géré par LiveTodayView
+  // côté CaisseView, pas ici).
+  // hours peut servir plus tard pour afficher un hint — on le garde en prop.
+  void hours
   return (
     <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-8 text-center">
       <p className="text-3xl mb-2">⚠️</p>
       <p className="text-sm font-bold text-amber-900">Aucune clôture enregistrée pour ce jour</p>
       <p className="text-xs text-amber-700 mt-2 max-w-md mx-auto leading-relaxed">
-        Le {formatDateLong(date)} n’a pas de clôture automatique archivée. C’est anormal —
-        il se peut que la clôture automatique n’ait pas tourné (restaurant fermé ce jour, ou
+        Le {formatDateLong(date)} n&apos;a pas de clôture automatique archivée. C&apos;est anormal —
+        il se peut que la clôture automatique n&apos;ait pas tourné (restaurant fermé ce jour, ou
         problème technique). Contacte le support Tableat si besoin.
       </p>
+    </div>
+  )
+}
+
+// Vue "en direct" pour la journée en cours, avant que la clôture automatique
+// n'ait tourné. Montre les totaux calculés depuis les commandes déjà payées.
+// Couvre le cas "je regarde ma caisse 10 min après la fermeture" (feedback Yassir).
+function LiveTodayView({ data, hours }: { data: ComptaData | null; hours: RestaurantHours | null }) {
+  if (!data) {
+    return (
+      <div className="p-10 text-center">
+        <div className="inline-block h-8 w-8 border-2 border-[#C84B31] border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  const t = data.totaux
+  const aucuneCommande = t.nb_commandes === 0
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Bandeau live */}
+      <div className="rounded-2xl p-5 border-2 bg-blue-50 border-blue-200 flex items-start gap-4">
+        <div className="w-12 h-12 rounded-2xl bg-blue-500/15 flex items-center justify-center flex-shrink-0">
+          <span className="text-2xl">🟢</span>
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold text-[#111828]">
+            En direct · journée en cours
+          </p>
+          <p className="text-xs text-[#99A1AF] mt-1 leading-relaxed">
+            Totaux calculés à partir des commandes déjà payées aujourd&apos;hui.
+            Le rapport officiel apparaîtra dès que la clôture automatique aura tourné
+            {hours?.closing_time && <> (peu après <strong className="text-[#111828]">{hours.closing_time}</strong>)</>}.
+          </p>
+        </div>
+      </div>
+
+      {aucuneCommande ? (
+        <div className="bg-white rounded-2xl border border-[#F0F1F3] p-8 text-center">
+          <p className="text-3xl mb-2">☕</p>
+          <p className="text-sm font-bold text-[#111828]">Aucune commande payée pour l&apos;instant</p>
+          <p className="text-xs text-[#99A1AF] mt-2 max-w-md mx-auto leading-relaxed">
+            Dès qu&apos;un client règle sa table, les totaux apparaissent ici en direct.
+          </p>
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-[#F0F1F3] p-5">
+          <p className="text-xs font-semibold text-[#99A1AF] uppercase tracking-widest mb-4">Détail en direct</p>
+          <div className="space-y-2.5">
+            <DetailRow label="Commandes payées"  value={`${t.nb_commandes} (${t.couverts} couverts)`} />
+            <DetailRow label="Encaissé carte"    value={formatPrice(t.carte)} />
+            <DetailRow label="Encaissé cash"     value={formatPrice(t.cash)} />
+            <DetailRow label="TOTAL encaissé"    value={formatPrice(t.ca)} bold />
+            <hr className="border-[#F0F1F3] my-3" />
+            <DetailRow label="Pourboires carte (à reverser aux serveurs)" value={formatPrice(t.pourboires_carte)} highlight />
+            <DetailRow label="Pertes (tables libérées sans paiement)"    value={formatPrice(t.perte)} muted={t.perte === 0} warn={t.perte > 0} />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -704,11 +785,6 @@ function MethodBadge({ method }: { method: ComptaOrderRow['mode_paiement'] }) {
 
 function toInputDate(d: Date) { return d.toISOString().split('T')[0] }
 function fromInputDate(s: string) { return new Date(s + 'T00:00:00') }
-function yesterday() {
-  const d = new Date()
-  d.setDate(d.getDate() - 1)
-  return d
-}
 function formatDateLong(s: string) {
   return new Date(s + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 }

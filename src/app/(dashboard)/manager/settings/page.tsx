@@ -3,10 +3,10 @@ import { useState, useRef, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import Header from '@/components/dashboard/shell/Header'
-import { updateManagerPasswordAction, updateManagerEmailAction, updateRestaurantProfileAction, uploadLogoAction } from './actions'
+import { updateManagerPasswordAction, updateManagerEmailAction, updateRestaurantProfileAction, uploadLogoAction, getRestaurantHoursAction, type RestaurantHours } from './actions'
 import { useRestaurant } from '@/hooks/useRestaurant'
 
-type Tab = 'profile' | 'appearance' | 'tables' | 'billing' | 'account'
+type Tab = 'profile' | 'appearance' | 'hours' | 'tables' | 'billing' | 'account'
 
 // ── Popup "Changer de pack" ────────────────────────────────────────────────
 function PackContactPopup({ packName, onClose }: { packName: string; onClose: () => void }) {
@@ -93,6 +93,44 @@ function SettingsContent() {
 
   // Pack popup
   const [packPopup, setPackPopup] = useState<string | null>(null)
+
+  // ── Horaires (migration 012) ─────────────────────────────────────────────
+  const [hours, setHours] = useState<RestaurantHours | null>(null)
+  const [hoursLoading, setHoursLoading] = useState(false)
+  const [hoursSaved, setHoursSaved] = useState(false)
+  useEffect(() => {
+    if (activeTab !== 'hours' || hours) return
+    setHoursLoading(true)
+    getRestaurantHoursAction()
+      .then((h) => setHours(h))
+      .finally(() => setHoursLoading(false))
+  }, [activeTab, hours])
+
+  const handleSaveHours = async () => {
+    if (!hours) return
+    // Validation : HH:MM
+    const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/
+    if (!timeRegex.test(hours.openingTime) || !timeRegex.test(hours.closingTime)) {
+      alert('Format d\'heure invalide. Utilisez HH:MM (ex : 10:00).')
+      return
+    }
+    await updateRestaurantProfileAction({
+      openingTime:        hours.openingTime,
+      closingTime:        hours.closingTime,
+      timezone:           hours.timezone,
+      autoClosureEnabled: hours.autoClosureEnabled,
+    })
+    setHoursSaved(true)
+    setTimeout(() => setHoursSaved(false), 2500)
+  }
+
+  // Texte explicatif pour la fermeture qui tombe après minuit
+  const closesAfterMidnight = (() => {
+    if (!hours) return false
+    const [oh, om] = hours.openingTime.split(':').map(Number)
+    const [ch, cm] = hours.closingTime.split(':').map(Number)
+    return (ch * 60 + cm) <= (oh * 60 + om)
+  })()
 
   // Chargement depuis Supabase (priorité) + localStorage (fallback)
   useEffect(() => {
@@ -233,6 +271,7 @@ function SettingsContent() {
   const tabs: { id: Tab; label: string }[] = [
     { id: 'profile', label: 'Profil' },
     { id: 'appearance', label: 'Apparence' },
+    { id: 'hours', label: 'Horaires' },
     { id: 'tables', label: 'Tables & QR' },
     { id: 'billing', label: 'Facturation' },
     { id: 'account', label: 'Compte' },
@@ -527,6 +566,119 @@ function SettingsContent() {
               )}>
                 {saved ? '✓ Enregistré !' : 'Enregistrer'}
               </button>
+            </div>
+          )}
+
+          {/* ── Horaires & clôture automatique (migration 012) ── */}
+          {activeTab === 'hours' && (
+            <div className="flex flex-col gap-5">
+              <div className="bg-white rounded-2xl border border-[#F0F1F3] p-6">
+                <h3 className="text-base font-bold text-[#111828] mb-1">Horaires du restaurant</h3>
+                <p className="text-sm text-[#99A1AF] mb-5">
+                  Ces horaires servent à lancer automatiquement la <strong className="text-[#111828]">clôture de caisse</strong> chaque soir.
+                  À l&apos;heure de fermeture, Tableat compare ce qui a été vendu et ce qui a été encaissé, et archive le rapport dans la comptabilité.
+                </p>
+
+                {hoursLoading || !hours ? (
+                  <div className="py-10 flex items-center justify-center">
+                    <svg className="animate-spin w-5 h-5 text-[#C84B31]" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                      <div>
+                        <label className={labelClass}>Ouverture</label>
+                        <input
+                          type="time"
+                          value={hours.openingTime}
+                          onChange={(e) => setHours({ ...hours, openingTime: e.target.value })}
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Fermeture</label>
+                        <input
+                          type="time"
+                          value={hours.closingTime}
+                          onChange={(e) => setHours({ ...hours, closingTime: e.target.value })}
+                          className={inputClass}
+                        />
+                        {closesAfterMidnight && (
+                          <p className="text-[11px] text-amber-700 mt-1.5 leading-snug">
+                            🌙 Fermeture après minuit : la clôture est lancée à <strong>{hours.closingTime}</strong> le lendemain et comptée sur la journée de service précédente.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mb-5">
+                      <label className={labelClass}>Fuseau horaire</label>
+                      <select
+                        value={hours.timezone}
+                        onChange={(e) => setHours({ ...hours, timezone: e.target.value })}
+                        className={inputClass}
+                      >
+                        <option value="Africa/Casablanca">Maroc (Africa/Casablanca)</option>
+                        <option value="Europe/Paris">France (Europe/Paris)</option>
+                        <option value="Africa/Algiers">Algérie (Africa/Algiers)</option>
+                        <option value="Africa/Tunis">Tunisie (Africa/Tunis)</option>
+                        <option value="UTC">UTC</option>
+                      </select>
+                      <p className="text-[11px] text-[#99A1AF] mt-1.5">
+                        Les horaires sont interprétés dans ce fuseau. Par défaut, le Maroc.
+                      </p>
+                    </div>
+
+                    {/* Toggle auto-clôture */}
+                    <div className="rounded-xl border border-[#F0F1F3] bg-[#F7F8FA]/50 p-4 flex items-start gap-3">
+                      <button
+                        role="switch"
+                        aria-checked={hours.autoClosureEnabled}
+                        onClick={() => setHours({ ...hours, autoClosureEnabled: !hours.autoClosureEnabled })}
+                        className={cn(
+                          'relative w-10 h-6 rounded-full flex-shrink-0 transition-colors',
+                          hours.autoClosureEnabled ? 'bg-[#C84B31]' : 'bg-[#99A1AF]/40',
+                        )}
+                      >
+                        <span className={cn(
+                          'absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-all',
+                          hours.autoClosureEnabled ? 'left-[18px]' : 'left-0.5',
+                        )} />
+                      </button>
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-[#111828]">Clôture automatique quotidienne</p>
+                        <p className="text-xs text-[#99A1AF] mt-0.5 leading-relaxed">
+                          À l&apos;heure de fermeture, Tableat archive le rapport de caisse (cash, carte, total, écart éventuel) et le rend consultable dans la comptabilité.
+                          Si vous la désactivez, aucun rapport n&apos;est généré automatiquement.
+                        </p>
+                      </div>
+                    </div>
+
+                    {hours.lastAutoClosureAt && (
+                      <div className="mt-4 bg-green-50 border border-green-200/60 rounded-xl px-4 py-3 flex items-start gap-2.5">
+                        <span className="text-base flex-shrink-0">✅</span>
+                        <p className="text-xs text-green-800">
+                          Dernière clôture automatique :{' '}
+                          <strong>{new Date(hours.lastAutoClosureAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</strong>
+                        </p>
+                      </div>
+                    )}
+
+                    <button
+                      onClick={handleSaveHours}
+                      className={cn(
+                        'mt-5 w-full py-3.5 rounded-2xl font-bold text-sm transition-all',
+                        hoursSaved ? 'bg-green-500 text-white' : 'bg-[#C84B31] text-white hover:bg-[#a83a23]'
+                      )}
+                    >
+                      {hoursSaved ? '✓ Horaires enregistrés !' : 'Enregistrer les horaires'}
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           )}
 

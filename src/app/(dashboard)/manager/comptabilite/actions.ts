@@ -155,3 +155,73 @@ export async function getComptabiliteDataAction(
     },
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Clôtures quotidiennes (migration 012)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type DailyClosure = {
+  id: string
+  business_date: string      // "2026-04-22"
+  closed_at: string          // ISO
+  card_collected: number
+  cash_collected: number
+  total_collected: number
+  tips_total: number
+  expected_revenue: number
+  orders_count: number
+  covers_count: number
+  write_off_amount: number
+  discrepancy: number
+  is_balanced: boolean
+  manager_notes: string | null
+}
+
+/** Dernières N clôtures archivées (ordre décroissant). */
+export async function getRecentClosuresAction(
+  restaurantId: string,
+  limit = 14,
+): Promise<DailyClosure[]> {
+  if (!restaurantId) return []
+  const admin = createAdminClient() as any
+
+  const { data, error } = await admin
+    .from('daily_closures')
+    .select('id, business_date, closed_at, card_collected, cash_collected, total_collected, tips_total, expected_revenue, orders_count, covers_count, write_off_amount, discrepancy, is_balanced, manager_notes')
+    .eq('restaurant_id', restaurantId)
+    .order('business_date', { ascending: false })
+    .limit(limit)
+
+  if (error) return []
+  return (data ?? []) as DailyClosure[]
+}
+
+/** Clôture du jour exact (si existe). */
+export async function getClosureForDateAction(
+  restaurantId: string,
+  businessDate: string,
+): Promise<DailyClosure | null> {
+  if (!restaurantId) return null
+  const admin = createAdminClient() as any
+  const { data } = await admin
+    .from('daily_closures')
+    .select('id, business_date, closed_at, card_collected, cash_collected, total_collected, tips_total, expected_revenue, orders_count, covers_count, write_off_amount, discrepancy, is_balanced, manager_notes')
+    .eq('restaurant_id', restaurantId)
+    .eq('business_date', businessDate)
+    .maybeSingle()
+  return (data ?? null) as DailyClosure | null
+}
+
+/** Annotation manager sur une clôture (ex : "manque 50 MAD : casse assiette") */
+export async function updateClosureNotesAction(
+  closureId: string,
+  notes: string,
+): Promise<{ success?: boolean; error?: string }> {
+  const admin = createAdminClient() as any
+  const { error } = await admin
+    .from('daily_closures')
+    .update({ manager_notes: notes })
+    .eq('id', closureId)
+  if (error) return { error: error.message }
+  return { success: true }
+}

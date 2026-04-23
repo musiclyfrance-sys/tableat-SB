@@ -59,22 +59,9 @@ type Category = {
 const MAX_MB = 5
 const MAX_BYTES = MAX_MB * 1024 * 1024
 
-// ── Gradient fallback pour une section sans photo ────────────────────────────
-// Utilise un hash stable sur l'id pour que la couleur ne change pas entre
-// chaque render — évite le flash de recoloration au reload.
-function fallbackGradient(id: string) {
-  const palette = [
-    'from-[#C84B31] to-[#8A2D17]',      // terracotta Tableat
-    'from-[#1F7A5A] to-[#114734]',      // vert cèdre
-    'from-[#B27B2E] to-[#6E4A15]',      // ocre safran
-    'from-[#2F4858] to-[#1A2A33]',      // bleu minuit
-    'from-[#8E3B46] to-[#55212A]',      // bordeaux
-    'from-[#6B3E9A] to-[#3F2462]',      // aubergine
-  ]
-  let h = 0
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
-  return palette[h % palette.length]
-}
+// NB : le gradient fallback n'est plus utilisé côté manager (vignette photo
+// retirée du header sur feedback Yassir). Il reste côté client dans
+// SectionPickerView pour l'écran plein écran.
 
 // ── Modal Ajouter une section ───────────────────────────────────────────────
 function AddSectionModal({ onAdd, onClose }: {
@@ -869,8 +856,6 @@ function SortableCategory({
     zIndex: isDragging ? 20 : undefined,
   }
 
-  const hasImage = Boolean(cat.imageUrl)
-
   return (
     <div
       ref={setNodeRef}
@@ -896,30 +881,15 @@ function SortableCategory({
           <span className={cn('absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-200', cat.isActive ? 'left-5' : 'left-1')} />
         </button>
 
-        {/* Main clickable zone (toggle expand) — photo + nom, tout ouvre/ferme */}
+        {/* Main clickable zone (toggle expand) — nom + compteur plats */}
+        {/* La vignette photo est volontairement retirée côté manager
+            (feedback Yassir) : elle reste modifiable via le crayon mais
+            n'encombre plus le header. Côté client, la photo reste utilisée
+            sur l'écran plein écran de choix de section. */}
         <button
           onClick={onToggleOpen}
           className="flex items-center gap-3 flex-1 min-w-0 text-left"
         >
-          {/* Photo de la section (affichage seul, non cliquable) */}
-          <div
-            className={cn(
-              'w-14 h-10 md:w-16 md:h-12 rounded-xl overflow-hidden flex-shrink-0',
-              !hasImage && `bg-gradient-to-br ${fallbackGradient(cat.id)}`
-            )}
-          >
-            {hasImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={cat.imageUrl!} alt={cat.name} className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <span className="text-white/80 text-sm font-bold uppercase">
-                  {cat.name.slice(0, 2)}
-                </span>
-              </div>
-            )}
-          </div>
-
           <div className="min-w-0">
             <p className="text-base font-bold text-[#111828] truncate">{cat.name}</p>
             <p className="text-xs text-[#99A1AF]">{cat.dishes.filter((d) => d.available).length} / {cat.dishes.length} plats actifs</p>

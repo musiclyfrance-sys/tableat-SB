@@ -651,8 +651,8 @@ function SettingsContent() {
                       <div className="flex-1">
                         <p className="text-sm font-semibold text-[#111828]">Clôture automatique quotidienne</p>
                         <p className="text-xs text-[#99A1AF] mt-0.5 leading-relaxed">
-                          À l&apos;heure de fermeture, Tableat archive le rapport de caisse (cash, carte, total, écart éventuel) et le rend consultable dans la comptabilité.
-                          Si vous la désactivez, aucun rapport n&apos;est généré automatiquement.
+                          Chaque matin après la fermeture, Tableat archive le rapport de caisse du service de la veille (cash, carte, total, écart éventuel). Il est consultable dans l&apos;onglet Comptabilité.
+                          Si vous désactivez, aucun rapport n&apos;est généré automatiquement.
                         </p>
                       </div>
                     </div>

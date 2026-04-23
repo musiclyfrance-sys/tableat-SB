@@ -13,11 +13,12 @@ export async function getMenuDataAction(restaurantId: string) {
   if (!restaurantId) return []
   const admin = createAdminClient() as any
 
-  // Schéma réel : categories.name_fr, categories.display_order, dishes.is_vegetarian, dishes.is_spicy, dishes.image_url
+  // Schéma réel : categories.name_fr, categories.display_order, categories.image_url,
+  // dishes.is_vegetarian, dishes.is_spicy, dishes.image_url, dishes.display_order
   const { data, error } = await admin
     .from('categories')
     .select(`
-      id, name_fr, emoji, display_order, is_active,
+      id, name_fr, emoji, image_url, display_order, is_active,
       dishes(id, name_fr, description_fr, price, is_available, is_new, is_vegetarian, is_spicy, image_url, display_order)
     `)
     .eq('restaurant_id', restaurantId)
@@ -31,7 +32,8 @@ export async function getMenuDataAction(restaurantId: string) {
   return (data ?? []).map((cat: any) => ({
     id: cat.id,
     name: cat.name_fr ?? '',
-    emoji: cat.emoji ?? '🍽️',
+    emoji: cat.emoji ?? null,       // gardé pour migration progressive, UI manager n'en parle plus
+    imageUrl: cat.image_url ?? null,
     isActive: cat.is_active ?? true,
     dishes: ((cat.dishes ?? []) as any[])
       .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
@@ -62,7 +64,10 @@ export async function toggleDishAvailabilityAction(dishId: string, isAvailable: 
 }
 
 // ── Créer une catégorie ──────────────────────────────────────────────────────
-export async function createCategoryAction(name: string, emoji: string) {
+export async function createCategoryAction(
+  name: string,
+  opts: { imageUrl?: string | null; emoji?: string | null } = {},
+) {
   const admin = createAdminClient() as any
   const restaurantId = await getRestaurantId()
   if (!restaurantId) return { error: 'Restaurant introuvable — reconnecte-toi.' }
@@ -83,7 +88,8 @@ export async function createCategoryAction(name: string, emoji: string) {
     .insert({
       restaurant_id: restaurantId,
       name_fr: name,
-      emoji: emoji || null,
+      emoji: opts.emoji ?? null,         // conservé pour rétro-compatibilité
+      image_url: opts.imageUrl ?? null,
       display_order: nextOrder,
       is_active: true,
     })
@@ -178,19 +184,78 @@ export async function updateDishAction(dishId: string, updates: {
 // ── Modifier une catégorie ────────────────────────────────────────────────────
 export async function updateCategoryAction(catId: string, updates: {
   name?: string
-  emoji?: string
+  emoji?: string | null
+  imageUrl?: string | null
   isActive?: boolean
 }) {
   const admin = createAdminClient() as any
   const mapped: Record<string, any> = {}
   if (updates.name     !== undefined) mapped.name_fr   = updates.name
-  if (updates.emoji    !== undefined) mapped.emoji      = updates.emoji
-  if (updates.isActive !== undefined) mapped.is_active  = updates.isActive
+  if ('emoji' in updates)             mapped.emoji     = updates.emoji ?? null
+  if ('imageUrl' in updates)          mapped.image_url = updates.imageUrl ?? null
+  if (updates.isActive !== undefined) mapped.is_active = updates.isActive
 
   const { error } = await admin.from('categories').update(mapped).eq('id', catId)
   if (error) {
     console.error('updateCategoryAction error:', error.message)
     return { error: error.message }
+  }
+  return { success: true }
+}
+
+// ── Réorganisation par drag-and-drop ─────────────────────────────────────────
+// Toutes les fonctions de réorganisation prennent la liste ORDONNÉE des ids
+// et écrivent display_order = index pour chaque item.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function reorderCategoriesAction(orderedIds: string[]) {
+  const admin = createAdminClient() as any
+  const restaurantId = await getRestaurantId()
+  if (!restaurantId) return { error: 'Restaurant introuvable' }
+
+  // Update en série (Supabase n'a pas de UPDATE … FROM VALUES simple sans RPC)
+  for (let i = 0; i < orderedIds.length; i++) {
+    const { error } = await admin
+      .from('categories')
+      .update({ display_order: i })
+      .eq('id', orderedIds[i])
+      .eq('restaurant_id', restaurantId)
+    if (error) {
+      console.error('reorderCategoriesAction error:', error.message)
+      return { error: error.message }
+    }
+  }
+  return { success: true }
+}
+
+export async function reorderDishesAction(categoryId: string, orderedIds: string[]) {
+  const admin = createAdminClient() as any
+  for (let i = 0; i < orderedIds.length; i++) {
+    const { error } = await admin
+      .from('dishes')
+      .update({ display_order: i })
+      .eq('id', orderedIds[i])
+      .eq('category_id', categoryId)
+    if (error) {
+      console.error('reorderDishesAction error:', error.message)
+      return { error: error.message }
+    }
+  }
+  return { success: true }
+}
+
+export async function reorderModifierGroupsAction(dishId: string, orderedIds: string[]) {
+  const admin = createAdminClient() as any
+  for (let i = 0; i < orderedIds.length; i++) {
+    const { error } = await admin
+      .from('dish_modifier_groups')
+      .update({ display_order: i })
+      .eq('id', orderedIds[i])
+      .eq('dish_id', dishId)
+    if (error) {
+      console.error('reorderModifierGroupsAction error:', error.message)
+      return { error: error.message }
+    }
   }
   return { success: true }
 }

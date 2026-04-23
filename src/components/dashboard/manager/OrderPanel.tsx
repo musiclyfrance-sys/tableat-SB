@@ -19,6 +19,8 @@ type Props = {
 export default function OrderPanel({ table, orders, onClose }: Props) {
   const [isPending, startTransition] = useTransition()
   const [showFreeConfirm, setShowFreeConfirm] = useState(false)
+  // Toast de succès après libération manuelle (reste visible 1.8s)
+  const [freedToast, setFreedToast] = useState<null | { amount: number }>(null)
 
   if (!table) return null
 
@@ -289,8 +291,13 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                   setShowFreeConfirm(true)
                 } else {
                   startTransition(async () => {
-                    await freeTableManuallyAction(table.id)
-                    onClose()
+                    const res = await freeTableManuallyAction(table.id)
+                    // micro-haptic sur mobile quand dispo
+                    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+                      try { navigator.vibrate?.(20) } catch {}
+                    }
+                    setFreedToast({ amount: res?.unpaidAmount ?? 0 })
+                    setTimeout(() => { setFreedToast(null); onClose() }, 1600)
                   })
                 }
               }}
@@ -301,6 +308,43 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
           </div>
         )}
       </div>
+
+      {/* Toast de succès après libération — animation fade + slide via inline style */}
+      {freedToast && (
+        <div
+          className="fixed top-4 left-1/2 z-[70] pointer-events-none"
+          style={{
+            transform: 'translateX(-50%)',
+            animation: 'toastSlide 220ms ease-out',
+          }}
+        >
+          <div className="bg-[#111828] text-white rounded-2xl shadow-2xl px-5 py-3.5 flex items-center gap-3 min-w-[260px]">
+            <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
+              <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-bold">Table libérée</p>
+              {freedToast.amount > 0 ? (
+                <p className="text-[11px] text-white/60 mt-0.5">
+                  {formatPrice(freedToast.amount)} enregistrés en perte
+                </p>
+              ) : (
+                <p className="text-[11px] text-white/60 mt-0.5">
+                  Une nouvelle session peut démarrer
+                </p>
+              )}
+            </div>
+          </div>
+          <style jsx>{`
+            @keyframes toastSlide {
+              from { opacity: 0; transform: translate(-50%, -8px); }
+              to   { opacity: 1; transform: translate(-50%, 0); }
+            }
+          `}</style>
+        </div>
+      )}
 
       {/* Modal de confirmation : addition non réglée */}
       {showFreeConfirm && (
@@ -332,9 +376,13 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
               <button
                 disabled={isPending}
                 onClick={() => startTransition(async () => {
-                  await freeTableManuallyAction(table.id)
+                  const res = await freeTableManuallyAction(table.id)
+                  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+                    try { navigator.vibrate?.(30) } catch {}
+                  }
                   setShowFreeConfirm(false)
-                  onClose()
+                  setFreedToast({ amount: res?.unpaidAmount ?? 0 })
+                  setTimeout(() => { setFreedToast(null); onClose() }, 1600)
                 })}
                 className="flex-1 py-3 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
               >

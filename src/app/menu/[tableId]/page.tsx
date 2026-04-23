@@ -42,12 +42,12 @@ async function getData(qrToken: string) {
     )
   `
 
-  // Essai 1 : avec modifiers + sort_order
+  // Essai 1 : avec modifiers + display_order (colonne utilisée côté manager)
   let { data: categories, error: catError } = await sb
     .from('categories')
     .select(SELECT_WITH_MODS)
     .eq('restaurant_id', restaurant.id)
-    .order('sort_order', { ascending: true })
+    .order('display_order', { ascending: true })
 
   // Essai 2 : sans ordering si erreur
   if (catError || !categories) {
@@ -67,12 +67,15 @@ async function getData(qrToken: string) {
     }
   }
 
-  const menu = (categories ?? []).map((cat: any) => ({
+  // Tri JS de sécurité : même si la DB a trié, on re-trie par display_order
+  // pour garantir l'ordre quand le fallback est utilisé.
+  const menu = (categories ?? [])
+    .slice()
+    .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
+    .map((cat: any) => ({
     ...cat,
     dishes: ((cat.dishes ?? []) as any[])
-      .sort((a: any, b: any) =>
-        (a.sort_order ?? a.display_order ?? 0) - (b.sort_order ?? b.display_order ?? 0)
-      )
+      .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
       .map((d: any) => ({
         ...d,
         dish_modifier_groups: ((d.dish_modifier_groups ?? []) as any[])

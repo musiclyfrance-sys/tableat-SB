@@ -1,11 +1,16 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { cn, formatTimeAgo, formatPrice } from '@/lib/utils'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
 import { useRealtimeTables } from '@/hooks/useRealtimeTables'
 import { useRealtimeServerCalls } from '@/hooks/useRealtimeServerCalls'
 import { useServeurCountdown, type ServerAlert } from '@/contexts/ServeurCountdownContext'
+import TableFilterBar from '@/components/dashboard/serveur/TableFilterBar'
+
+// Clé localStorage — une par device (= un serveur = un téléphone).
+// On ne stocke que les ids de tables sélectionnés. Array vide = "toutes".
+const FILTER_LS_KEY = 'tableat_serveur_table_filter_v1'
 
 // ─ Les alertes 'cash' sont désormais en lecture seule côté Serveur ─
 // Depuis avril 2026 (retour terrain), c'est UNIQUEMENT le manager qui
@@ -56,11 +61,44 @@ export default function ServeurPage() {
     return () => clearInterval(id)
   }, [])
 
+  // ── Filtre par table (persist localStorage) ──────────────────────────────
+  // Array d'ids : vide = toutes. Chargé au premier mount, sauvé à chaque change.
+  const [selectedTableIds, setSelectedTableIds] = useState<string[]>([])
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(FILTER_LS_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed)) setSelectedTableIds(parsed.filter((x) => typeof x === 'string'))
+      }
+    } catch { /* ignore localStorage unavailable */ }
+  }, [])
+
+  const handleFilterChange = (ids: string[]) => {
+    setSelectedTableIds(ids)
+    try { localStorage.setItem(FILTER_LS_KEY, JSON.stringify(ids)) } catch {}
+  }
+
+  // Si une table sélectionnée est supprimée côté manager, on la retire du filtre
+  // silencieusement pour éviter un filtre vide qui cacherait des alertes.
+  useEffect(() => {
+    if (selectedTableIds.length === 0 || tables.length === 0) return
+    const knownIds = new Set(tables.map((t) => t.id))
+    const cleaned = selectedTableIds.filter((id) => knownIds.has(id))
+    if (cleaned.length !== selectedTableIds.length) {
+      setSelectedTableIds(cleaned)
+      try { localStorage.setItem(FILTER_LS_KEY, JSON.stringify(cleaned)) } catch {}
+    }
+  }, [tables, selectedTableIds])
+
   const isLoading = loadingRest || loadingOrders || loadingTables || loadingCalls
 
   // ── Construction des alertes ─────────────────────────────────────────────
+  // Chaque alerte embarque tableId (facultatif dans le type, mais toujours
+  // renseigné ici) pour permettre le filtrage client.
 
-  const alerts: ServerAlert[] = []
+  type EnrichedAlert = ServerAlert & { tableId?: string }
+  const alerts: EnrichedAlert[] = []
 
   // 1. Appels serveur (reason='call')
   for (const sc of serverCalls) {
@@ -69,6 +107,7 @@ export default function ServeurPage() {
         key:          `call-${sc.id}`,
         type:         'call',
         table:        sc.table_name,
+        tableId:      sc.table_id,
         orderId:      '',
         serverCallId: sc.id,
         message:      sc.guest_name ? `${sc.guest_name} vous appelle` : 'Le client vous appelle',
@@ -99,6 +138,7 @@ export default function ServeurPage() {
       key:       `ready-${order.id}`,
       type:      'ready',
       table:     order.table_name,
+      tableId:   order.table_id,
       orderId:   order.id,
       itemIds,
       message:   hasMoreInKitchen
@@ -129,6 +169,7 @@ export default function ServeurPage() {
         key:          `sc-cash-${sc.id}`,
         type:         'cash',
         table:        sc.table_name,
+        tableId:      sc.table_id,
         orderId:      firstId,
         serverCallId: sc.id,
         message:      unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
@@ -159,6 +200,7 @@ export default function ServeurPage() {
           key:       `cash-${table.id}`,
           type:      'cash',
           table:     table.name,
+          tableId:   table.id,
           orderId:   firstId,
           message:   unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
           createdAt: tableOrders[0]?.created_at ?? new Date().toISOString(),
@@ -172,12 +214,28 @@ export default function ServeurPage() {
   alerts.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
 
   // Fusionner les alertes live avec les snapshots en countdown
-  const pendingSnapshots = [...pending.values()].map(({ alert }) => alert)
-  const allAlerts = [
+  const pendingSnapshots = [...pending.values()].map(({ alert }) => alert as EnrichedAlert)
+  const allAlerts: EnrichedAlert[] = [
     ...alerts,
     ...pendingSnapshots.filter((pa) => !alerts.some((a) => a.key === pa.key)),
   ]
-  const activeAlerts = allAlerts.filter((a) => !dismissed.has(a.key))
+
+  // ── Filtre par table ─────────────────────────────────────────────────────
+  // selectedTableIds vide = on montre TOUTES les alertes.
+  // Sinon, on ne garde que celles dont tableId est dans la sélection.
+  // Fallback par nom si tableId manque (compat alertes héritées du pending).
+  const selectedTableNames = useMemo(
+    () => new Set(tables.filter((t) => selectedTableIds.includes(t.id)).map((t) => t.name)),
+    [tables, selectedTableIds],
+  )
+  const activeAlertsUnfiltered = allAlerts.filter((a) => !dismissed.has(a.key))
+  const activeAlerts = selectedTableIds.length === 0
+    ? activeAlertsUnfiltered
+    : activeAlertsUnfiltered.filter((a) =>
+        (a.tableId && selectedTableIds.includes(a.tableId))
+        || selectedTableNames.has(a.table),
+      )
+  const hiddenCount = activeAlertsUnfiltered.length - activeAlerts.length
 
   // Alertes sans countdown actif (vraiment en attente d'action)
   const waitingCount = activeAlerts.filter((a) => !pending.has(a.key)).length
@@ -200,7 +258,16 @@ export default function ServeurPage() {
         )}
       </div>
 
-      <div className="flex-1 px-4 py-6 max-w-lg mx-auto w-full">
+      <div className="flex-1 px-4 py-5 max-w-lg mx-auto w-full flex flex-col gap-4">
+
+        {/* Filtre par table (sticky visuellement grâce à la hiérarchie du header) */}
+        {!isLoading && tables.length > 0 && (
+          <TableFilterBar
+            tables={tables.map((t) => ({ id: t.id, name: t.name }))}
+            selectedIds={selectedTableIds}
+            onChange={handleFilterChange}
+          />
+        )}
 
         {/* Chargement */}
         {isLoading && (
@@ -210,6 +277,20 @@ export default function ServeurPage() {
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
             </svg>
           </div>
+        )}
+
+        {/* Rappel discret : des alertes sont masquées par le filtre */}
+        {!isLoading && activeAlerts.length > 0 && hiddenCount > 0 && (
+          <button
+            onClick={() => handleFilterChange([])}
+            className="w-full bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 flex items-center gap-3 hover:bg-amber-100 transition-colors"
+          >
+            <span className="text-base">👀</span>
+            <p className="text-xs font-semibold text-amber-800 text-left flex-1">
+              {hiddenCount} alerte{hiddenCount > 1 ? 's' : ''} masquée{hiddenCount > 1 ? 's' : ''} sur d&apos;autres tables
+            </p>
+            <span className="text-[11px] font-bold text-amber-800">Tout voir →</span>
+          </button>
         )}
 
         {/* Alertes */}
@@ -335,17 +416,38 @@ export default function ServeurPage() {
           </div>
         )}
 
-        {/* État vide */}
+        {/* État vide — distingue "vraiment rien" vs "masqué par le filtre" */}
         {!isLoading && activeAlerts.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-              <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
+          hiddenCount > 0 ? (
+            <div className="flex flex-col items-center justify-center py-14 text-center">
+              <div className="w-16 h-16 bg-[#F7F8FA] rounded-full flex items-center justify-center mb-4">
+                <svg className="w-7 h-7 text-[#99A1AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
+                    d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                </svg>
+              </div>
+              <p className="text-[#111828] font-bold text-base">Rien sur vos tables sélectionnées</p>
+              <p className="text-[#99A1AF] text-sm mt-1">
+                {hiddenCount} alerte{hiddenCount > 1 ? 's' : ''} masquée{hiddenCount > 1 ? 's' : ''} sur d&apos;autres tables
+              </p>
+              <button
+                onClick={() => handleFilterChange([])}
+                className="mt-4 px-5 py-2.5 rounded-xl bg-[#111828] text-white text-sm font-semibold hover:bg-[#1a2436] active:scale-[0.98] transition-all"
+              >
+                Voir toutes les tables
+              </button>
             </div>
-            <p className="text-[#111828] font-bold text-lg">Tout est à jour !</p>
-            <p className="text-[#99A1AF] text-sm mt-1">Aucune alerte en attente</p>
-          </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <p className="text-[#111828] font-bold text-lg">Tout est à jour !</p>
+              <p className="text-[#99A1AF] text-sm mt-1">Aucune alerte en attente</p>
+            </div>
+          )
         )}
       </div>
     </div>

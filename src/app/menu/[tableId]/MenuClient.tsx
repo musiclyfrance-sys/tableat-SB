@@ -9,13 +9,14 @@ import CartSheet from '@/components/menu/CartSheet'
 import PaymentView from '@/components/menu/PaymentView'
 import ConfirmationView from '@/components/menu/ConfirmationView'
 import TrackingView from '@/components/menu/TrackingView'
+import SectionPickerView from '@/components/menu/SectionPickerView'
 import { createClient } from '@/lib/supabase/client'
 import {
   createSession, createOrder, createServerCall, getTableOrders, getTableOrdersForTracking,
   type OrderWithItems, type Restaurant as RestaurantType,
 } from '@/lib/supabase/queries'
 
-type Step = 'welcome' | 'identify' | 'menu' | 'payment' | 'confirmation' | 'tracking'
+type Step = 'welcome' | 'identify' | 'sectionPicker' | 'menu' | 'payment' | 'confirmation' | 'tracking'
 
 // ── Overlay animé "Commande envoyée" ─────────────────────────────────────────
 function OrderSentOverlay({ lang, onDone }: { lang: Lang; onDone: () => void }) {
@@ -77,6 +78,9 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   const [confirmedOrders, setConfirmedOrders] = useState<OrderWithItems[]>([])
   // Commandes à suivre après paiement cash anticipé (session fermée, cuisine en cours)
   const [trackingOrders, setTrackingOrders] = useState<OrderWithItems[]>([])
+  // Section choisie sur l'écran SectionPicker (après saisie prénom, nouvelles sessions uniquement).
+  // Passée en prop à MenuView pour auto-activer cet onglet au montage.
+  const [selectedSectionId, setSelectedSectionId] = useState<string | undefined>(undefined)
 
   // ── Paramètres restaurant (depuis la BDD, plus localStorage) ───────────────
   const restaurantName = restaurant.name
@@ -263,7 +267,10 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
       setCustomerEmail('')
       setSessionId(session.id)
       saveLocal({ sessionId: session.id, customerName: name, customerEmail: '', lang })
-      setStep('menu')
+      // Nouvelles sessions : passage par le SectionPicker plein écran.
+      // Les sessions restaurées depuis localStorage (retour du welcome) vont
+      // directement à 'menu' via le bouton "Voir le menu".
+      setStep('sectionPicker')
     } catch (err) {
       console.error('Erreur création session:', err)
     }
@@ -399,6 +406,60 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
     }
   }, [tableId, sessionId])
 
+  // ── Menu (dérivé du menu serveur) ─────────────────────────────────────────
+  // Filtre les catégories désactivées (is_active=false) pour ne pas les montrer
+  // côté client (ni dans le SectionPicker, ni dans les tabs de MenuView).
+  // Déclaré AVANT les returns pour être accessible au SectionPicker aussi.
+  const menuCategories = initialMenu
+    .filter((cat: any) => cat.is_active !== false)
+    .map((cat: any) => ({
+      id: cat.id,
+      name: cat.name_fr,
+      name_ar: cat.name_ar,
+      name_en: cat.name_en,
+      emoji: cat.emoji,
+      // Photo de section (migration 013). null si pas d'image — SectionPicker
+      // affiche alors un gradient terracotta en fallback.
+      imageUrl: cat.image_url ?? null,
+      dishes: cat.dishes.map((d: any) => ({
+        id: d.id,
+        name: d.name_fr,
+        name_ar: d.name_ar,
+        name_en: d.name_en,
+        description: d.description_fr,
+        description_ar: d.description_ar,
+        description_en: d.description_en,
+        price: d.price,
+        photoUrl: d.image_url,
+        tags: [
+          ...(d.is_vegetarian ? ['vege'] : []),
+          ...(d.is_spicy ? ['spicy'] : []),
+        ],
+        isNew: d.is_new,
+        available: d.is_available,
+        // Modifiers (migration 011). undefined si la migration n'a pas été passée
+        // ou si le plat n'a pas de personnalisation — MenuView se comporte alors
+        // comme avant (bouton + direct, pas de picker).
+        modifierGroups: Array.isArray(d.dish_modifier_groups) && d.dish_modifier_groups.length > 0
+          ? (d.dish_modifier_groups as any[]).map((g: any) => ({
+              id: g.id,
+              name: g.name_fr ?? '',
+              subtitle: g.subtitle_fr ?? null,
+              selectionMode: (g.selection_mode ?? 'single') as 'single' | 'multi',
+              isRequired: !!g.is_required,
+              minSelect: g.min_select ?? 0,
+              maxSelect: g.max_select ?? null,
+              options: ((g.dish_modifier_options ?? []) as any[]).map((o: any) => ({
+                id: o.id,
+                name: o.name_fr ?? '',
+                priceDelta: Number(o.price_delta ?? 0),
+                isAvailable: o.is_available !== false,
+              })),
+            }))
+          : undefined,
+      })),
+    }))
+
   // ── Rendu ─────────────────────────────────────────────────────────────────
 
   if (step === 'welcome') {
@@ -434,6 +495,29 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
           restaurantName={restaurantName}
           onSubmit={handleIdentify}
           defaultName={customerName}
+        />
+      </div>
+    )
+  }
+
+  if (step === 'sectionPicker') {
+    return (
+      <div className="w-full min-h-[100dvh]">
+        <SectionPickerView
+          categories={menuCategories.map((c) => ({
+            id: c.id,
+            name: c.name,
+            name_ar: c.name_ar,
+            name_en: c.name_en,
+            imageUrl: c.imageUrl,
+          }))}
+          customerName={customerName}
+          restaurantName={restaurantName}
+          lang={lang}
+          onSelect={(categoryId) => {
+            setSelectedSectionId(categoryId)
+            setStep('menu')
+          }}
         />
       </div>
     )
@@ -492,55 +576,11 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   }
 
   // ── Menu ──────────────────────────────────────────────────────────────────
-  const menuCategories = initialMenu.map((cat: any) => ({
-    id: cat.id,
-    name: cat.name_fr,
-    name_ar: cat.name_ar,
-    name_en: cat.name_en,
-    emoji: cat.emoji,
-    dishes: cat.dishes.map((d: any) => ({
-      id: d.id,
-      name: d.name_fr,
-      name_ar: d.name_ar,
-      name_en: d.name_en,
-      description: d.description_fr,
-      description_ar: d.description_ar,
-      description_en: d.description_en,
-      price: d.price,
-      photoUrl: d.image_url,
-      tags: [
-        ...(d.is_vegetarian ? ['vege'] : []),
-        ...(d.is_spicy ? ['spicy'] : []),
-      ],
-      isNew: d.is_new,
-      available: d.is_available,
-      // Modifiers (migration 011). undefined si la migration n'a pas été passée
-      // ou si le plat n'a pas de personnalisation — MenuView se comporte alors
-      // comme avant (bouton + direct, pas de picker).
-      modifierGroups: Array.isArray(d.dish_modifier_groups) && d.dish_modifier_groups.length > 0
-        ? (d.dish_modifier_groups as any[]).map((g: any) => ({
-            id: g.id,
-            name: g.name_fr ?? '',
-            subtitle: g.subtitle_fr ?? null,
-            selectionMode: (g.selection_mode ?? 'single') as 'single' | 'multi',
-            isRequired: !!g.is_required,
-            minSelect: g.min_select ?? 0,
-            maxSelect: g.max_select ?? null,
-            options: ((g.dish_modifier_options ?? []) as any[]).map((o: any) => ({
-              id: o.id,
-              name: o.name_fr ?? '',
-              priceDelta: Number(o.price_delta ?? 0),
-              isAvailable: o.is_available !== false,
-            })),
-          }))
-        : undefined,
-    })),
-  }))
-
   return (
     <div className="w-full min-h-[100dvh]">
       <MenuView
         categories={menuCategories}
+        initialSectionId={selectedSectionId}
         cart={cart}
         lang={lang}
         restaurantName={restaurantName}

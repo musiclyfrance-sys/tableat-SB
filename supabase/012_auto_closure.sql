@@ -107,4 +107,13 @@ CREATE POLICY "auth_read_closures"
   );
 
 -- ── 4. Realtime (optionnel — affichage live dans la page Comptabilité) ───────
-ALTER PUBLICATION supabase_realtime ADD TABLE daily_closures;
+-- Idempotent : vérifie d'abord que la table n'est pas déjà dans la publication
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND tablename = 'daily_closures'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE daily_closures;
+  END IF;
+END $$;

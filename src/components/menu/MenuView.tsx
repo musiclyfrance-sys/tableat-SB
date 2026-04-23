@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { cn, formatPrice } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import { translations } from '@/lib/menuTranslations'
+import DishDetailModal from './DishDetailModal'
 
 // ─── Personnalisation plats (migration 011) ─────────────────────────────────
 // Un plat peut avoir N groupes de choix ("Cuisson", "Accompagnement").
@@ -49,7 +50,11 @@ export type MenuDish = {
 export type MenuCategory = {
   id: string
   name: string
+  name_ar?: string | null
+  name_en?: string | null
   emoji: string
+  // Photo de section (migration 013). null si pas d'image.
+  imageUrl?: string | null
   dishes: MenuDish[]
 }
 
@@ -107,282 +112,13 @@ function dishEmoji(dish: MenuDish) {
   return '🍽️'
 }
 
-// ── Modifier picker modal (migration 011) ──────────────────────────────────
-// S'ouvre quand un plat à modifiers est tapé. L'utilisateur choisit ses
-// options, voit le prix total se recalculer, et valide "Ajouter au panier".
-function ModifierPickerSheet({
-  dish, lang, onClose, onAdd,
-}: {
-  dish: MenuDish
-  lang: Lang
-  onClose: () => void
-  onAdd: (selected: SelectedModifier[], note: string) => void
-}) {
-  const groups = dish.modifierGroups ?? []
-  // État : Map<groupId, Set<optionId>> — Set même pour single (pratique)
-  const [selected, setSelected] = useState<Record<string, Set<string>>>(() => {
-    const init: Record<string, Set<string>> = {}
-    for (const g of groups) init[g.id] = new Set<string>()
-    return init
-  })
-
-  const toggleOption = (group: ModifierGroup, optionId: string) => {
-    setSelected((prev) => {
-      const next = { ...prev }
-      const cur = new Set(next[group.id] ?? [])
-      if (group.selectionMode === 'single') {
-        cur.clear()
-        cur.add(optionId)
-      } else {
-        if (cur.has(optionId)) cur.delete(optionId)
-        else {
-          // Respecte max_select
-          if (group.maxSelect != null && cur.size >= group.maxSelect) {
-            return prev // plafond atteint, on ignore
-          }
-          cur.add(optionId)
-        }
-      }
-      next[group.id] = cur
-      return next
-    })
-  }
-
-  // Valide : tous les groupes requis respectent min_select
-  const isValid = groups.every((g) => {
-    const count = selected[g.id]?.size ?? 0
-    const min = g.isRequired ? Math.max(1, g.minSelect) : g.minSelect
-    return count >= min
-  })
-
-  // Total unitaire
-  const extras = groups.flatMap((g) =>
-    g.options
-      .filter((o) => selected[g.id]?.has(o.id))
-      .map((o) => o.priceDelta)
-  ).reduce((s, d) => s + d, 0)
-  const totalUnit = dish.price + extras
-
-  const handleAdd = () => {
-    if (!isValid) return
-    const chosen: SelectedModifier[] = []
-    for (const g of groups) {
-      const set = selected[g.id]
-      if (!set) continue
-      for (const o of g.options) {
-        if (set.has(o.id)) {
-          chosen.push({
-            groupId: g.id,
-            optionId: o.id,
-            groupName: g.name,
-            optionName: o.name,
-            priceDelta: o.priceDelta,
-          })
-        }
-      }
-    }
-    onAdd(chosen, '')
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div
-        className="relative bg-white rounded-t-3xl w-full max-w-md flex flex-col"
-        style={{ maxHeight: '88vh', animation: 'slideUp 0.25s cubic-bezier(0.32,0.72,0,1)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Handle + close */}
-        <div className="px-5 pt-3 pb-2 flex-shrink-0">
-          <div className="w-10 h-1 bg-[#E5E7EB] rounded-full mx-auto mb-3" />
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h3 className={cn('text-lg font-bold text-[#111828] leading-tight', lang === 'ar' && 'text-right')}>{dish.name}</h3>
-              {dish.description && (
-                <p className={cn('text-xs text-[#99A1AF] mt-0.5 line-clamp-2', lang === 'ar' && 'text-right')}>{dish.description}</p>
-              )}
-            </div>
-            <button
-              onClick={onClose}
-              className="w-8 h-8 rounded-full bg-[#F7F8FA] flex items-center justify-center text-[#99A1AF] hover:text-[#111828] transition-colors flex-shrink-0"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* Groupes de choix */}
-        <div className="flex-1 overflow-y-auto px-5 py-3" style={{ overscrollBehavior: 'contain' }}>
-          {groups.map((g) => (
-            <div key={g.id} className="mb-5 last:mb-2">
-              <div className="flex items-center justify-between mb-1">
-                <p className={cn('text-sm font-bold text-[#111828]', lang === 'ar' && 'text-right flex-1')}>{g.name}</p>
-                {g.isRequired && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide bg-[#C84B31]/10 text-[#C84B31] px-1.5 py-0.5 rounded">
-                    {lang === 'fr' ? 'Requis' : lang === 'ar' ? 'مطلوب' : 'Required'}
-                  </span>
-                )}
-              </div>
-              {g.subtitle && (
-                <p className={cn('text-xs text-[#99A1AF] mb-2', lang === 'ar' && 'text-right')}>{g.subtitle}</p>
-              )}
-              {g.selectionMode === 'multi' && (g.minSelect > 0 || g.maxSelect != null) && (
-                <p className={cn('text-[11px] text-[#99A1AF] mb-2', lang === 'ar' && 'text-right')}>
-                  {g.maxSelect != null
-                    ? (lang === 'fr' ? `Max ${g.maxSelect} option${g.maxSelect > 1 ? 's' : ''}`
-                        : lang === 'ar' ? `الحد الأقصى ${g.maxSelect}`
-                        : `Max ${g.maxSelect}`)
-                    : ''}
-                </p>
-              )}
-              <div className="flex flex-col gap-1.5">
-                {g.options.map((o) => {
-                  const isChecked = selected[g.id]?.has(o.id) ?? false
-                  const disabled = !o.isAvailable
-                  return (
-                    <button
-                      key={o.id}
-                      onClick={() => !disabled && toggleOption(g, o.id)}
-                      disabled={disabled}
-                      className={cn(
-                        'w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border-2 transition-colors text-left',
-                        isChecked
-                          ? 'border-[#C84B31] bg-[#C84B31]/5'
-                          : 'border-[#F0F1F3] bg-white hover:bg-[#F7F8FA]',
-                        disabled && 'opacity-40 cursor-not-allowed'
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <span
-                          className={cn(
-                            'w-5 h-5 flex items-center justify-center flex-shrink-0',
-                            g.selectionMode === 'single' ? 'rounded-full' : 'rounded-md',
-                            'border-2',
-                            isChecked ? 'border-[#C84B31] bg-[#C84B31]' : 'border-[#E5E7EB]'
-                          )}
-                        >
-                          {isChecked && g.selectionMode === 'single' && (
-                            <span className="w-2 h-2 rounded-full bg-white" />
-                          )}
-                          {isChecked && g.selectionMode === 'multi' && (
-                            <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                            </svg>
-                          )}
-                        </span>
-                        <span className={cn('text-sm text-[#111828] font-medium truncate', lang === 'ar' && 'text-right flex-1')}>
-                          {o.name}
-                        </span>
-                      </div>
-                      {o.priceDelta !== 0 && (
-                        <span className={cn(
-                          'text-xs font-bold flex-shrink-0',
-                          o.priceDelta > 0 ? 'text-[#C84B31]' : 'text-green-600'
-                        )}>
-                          {o.priceDelta > 0 ? '+' : ''}{formatPrice(o.priceDelta)}
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* CTA */}
-        <div className="px-5 pt-3 pb-7 border-t border-[#F7F8FA] flex-shrink-0">
-          <button
-            onClick={handleAdd}
-            disabled={!isValid}
-            className={cn(
-              'w-full py-3.5 rounded-2xl font-bold text-sm flex items-center justify-between px-5 transition-all',
-              isValid
-                ? 'bg-[#C84B31] text-white shadow-xl shadow-[#C84B31]/25 active:scale-[0.98]'
-                : 'bg-[#F7F8FA] text-[#99A1AF] cursor-not-allowed'
-            )}
-          >
-            <span>
-              {isValid
-                ? (lang === 'fr' ? 'Ajouter au panier' : lang === 'ar' ? 'أضف إلى السلة' : 'Add to cart')
-                : (lang === 'fr' ? 'Choisissez vos options' : lang === 'ar' ? 'اختر خياراتك' : 'Choose your options')}
-            </span>
-            <span className="text-base font-black">{formatPrice(totalUnit)}</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ── Description modal ─────────────────────────────────────────────────────
-function DescriptionModal({ dish, lang, onClose }: { dish: MenuDish; lang: Lang; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div
-        className="relative bg-white rounded-t-3xl w-full max-w-md px-6 pt-4 pb-10"
-        style={{ animation: 'slideUp 0.25s cubic-bezier(0.32,0.72,0,1)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Handle */}
-        <div className="w-10 h-1 bg-[#E5E7EB] rounded-full mx-auto mb-5" />
-
-        {/* Close */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-5 w-8 h-8 rounded-full bg-[#F7F8FA] flex items-center justify-center text-[#99A1AF] hover:text-[#111828] transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-
-        {/* Photo */}
-        {dish.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={dish.photoUrl} alt={dish.name} className="w-full h-48 object-cover rounded-2xl mb-4" />
-        ) : (
-          <div className={cn('w-full h-36 rounded-2xl flex items-center justify-center bg-gradient-to-br mb-4', GRADIENTS[dish.name.charCodeAt(0) % GRADIENTS.length])}>
-            <span className="text-5xl opacity-70">{dishEmoji(dish)}</span>
-          </div>
-        )}
-
-        {/* Tags */}
-        <div className="flex gap-1.5 flex-wrap mb-3">
-          {dish.isNew && (
-            <span className="text-[10px] font-bold bg-[#C84B31] text-white px-2 py-0.5 rounded-full">
-              {lang === 'fr' ? 'Nouveau' : lang === 'ar' ? 'جديد' : 'New'}
-            </span>
-          )}
-          {dish.tags.includes('vege') && (
-            <span className="text-[10px] font-semibold bg-green-50 text-green-700 px-2 py-0.5 rounded-full border border-green-200">
-              🌿 {lang === 'fr' ? 'Végétarien' : lang === 'ar' ? 'نباتي' : 'Vegetarian'}
-            </span>
-          )}
-          {dish.tags.includes('spicy') && (
-            <span className="text-[10px] font-semibold bg-red-50 text-red-700 px-2 py-0.5 rounded-full border border-red-200">
-              🔥 {lang === 'fr' ? 'Épicé' : lang === 'ar' ? 'حار' : 'Spicy'}
-            </span>
-          )}
-        </div>
-
-        <h3 className={cn('text-xl font-bold text-[#111828] mb-2', lang === 'ar' && 'text-right')}>{dish.name}</h3>
-        <p className={cn('text-sm text-[#99A1AF] leading-relaxed', lang === 'ar' && 'text-right')}>{dish.description}</p>
-        <p className="text-2xl font-black text-[#C84B31] mt-4">{formatPrice(dish.price)}</p>
-      </div>
-    </div>
-  )
-}
-
 // ── Dish Card ──────────────────────────────────────────────────────────────
-// Règles panier :
-// - Plat SANS modifiers : 1 seule ligne par plat → contrôles + / - sur la carte.
-// - Plat AVEC modifiers : N lignes possibles (burger+frites vs burger+patate).
-//   On n'expose qu'un bouton "+" (ouvre le picker). Retrait via le panier pour
-//   éviter l'ambiguïté de quelle ligne décrémenter.
+// Depuis le refactor avril 2026 : un seul modal unifié pour tous les plats.
+// - Tap sur la carte (partout, sauf contrôle -/+ d'un plat simple déjà au panier)
+//   → ouvre DishDetailModal avec photo, description, prix et modifiers éventuels.
+// - Plat SANS modifiers : qty +/- inline sur la carte une fois ajouté (comme avant).
+// - Plat AVEC modifiers : chaque ajout = nouveau passage dans le modal (choix
+//   des options), retrait via le panier pour éviter l'ambiguïté.
 function DishCard({
   dish, aggregatedQty, lang,
   onAddSimple, onAddWithModifiers, onIncrease, onDecrease,
@@ -397,31 +133,40 @@ function DishCard({
 }) {
   const hasModifiers = !!(dish.modifierGroups && dish.modifierGroups.length > 0)
   const qty = aggregatedQty
-  const [descOpen, setDescOpen] = useState(false)
-  const [pickerOpen, setPickerOpen] = useState(false)
+  const [detailOpen, setDetailOpen] = useState(false)
   const [bounce, setBounce] = useState<'up' | 'down' | null>(null)
   const gradientIdx = dish.name.charCodeAt(0) % GRADIENTS.length
 
-  const handleAdd = () => {
-    setBounce('up')
-    setTimeout(() => setBounce(null), 300)
-    if (hasModifiers) {
-      setPickerOpen(true)
-    } else {
-      onAddSimple()
-    }
+  const openDetail = () => {
+    if (!dish.available) return
+    setDetailOpen(true)
   }
-  const handleIncrease = () => {
+
+  // Ajout depuis le modal (plats simples ET plats à modifiers).
+  const handleAddFromModal = (mods: SelectedModifier[], note: string) => {
+    setBounce('up')
+    setTimeout(() => setBounce(null), 300)
+    if (mods.length === 0 && !hasModifiers) {
+      onAddSimple()
+    } else {
+      onAddWithModifiers(mods, note)
+    }
+    setDetailOpen(false)
+  }
+
+  const handleIncrease = (e: React.MouseEvent) => {
+    e.stopPropagation()
     setBounce('up')
     setTimeout(() => setBounce(null), 300)
     if (hasModifiers) {
-      // Qty control inline désactivé — on ouvre le picker pour choisir une combo
-      setPickerOpen(true)
+      // Plats à modifiers : ré-ouvrir le modal pour choisir une nouvelle combo
+      setDetailOpen(true)
     } else {
       onIncrease()
     }
   }
-  const handleDecrease = () => {
+  const handleDecrease = (e: React.MouseEvent) => {
+    e.stopPropagation()
     setBounce('down')
     setTimeout(() => setBounce(null), 300)
     onDecrease()
@@ -429,12 +174,17 @@ function DishCard({
 
   return (
     <>
-      <div className={cn(
-        'bg-white rounded-2xl shadow-[0_2px_16px_rgba(17,24,40,0.07)] overflow-hidden',
-        'flex items-center transition-all duration-200',
-        qty > 0 && 'ring-2 ring-[#C84B31]/20 shadow-[0_4px_20px_rgba(200,75,49,0.1)]'
-      )}>
-
+      <button
+        type="button"
+        onClick={openDetail}
+        disabled={!dish.available}
+        className={cn(
+          'w-full text-left bg-white rounded-2xl shadow-[0_2px_16px_rgba(17,24,40,0.07)] overflow-hidden',
+          'flex items-center transition-all duration-200',
+          dish.available && 'active:scale-[0.99] hover:shadow-[0_4px_20px_rgba(17,24,40,0.1)]',
+          qty > 0 && 'ring-2 ring-[#C84B31]/20 shadow-[0_4px_20px_rgba(200,75,49,0.1)]'
+        )}
+      >
         {/* Photo carrée — à gauche */}
         <div className="w-[100px] h-[100px] flex-shrink-0 relative m-3 rounded-xl overflow-hidden">
           {dish.photoUrl ? (
@@ -488,20 +238,10 @@ function DishCard({
               {dish.name}
             </h3>
 
-            {/* Plus de détails */}
             {dish.description && (
-              <button
-                onClick={() => setDescOpen(true)}
-                className={cn(
-                  'text-[10px] text-[#C84B31] font-semibold mt-0.5 flex items-center gap-0.5 hover:underline',
-                  lang === 'ar' && 'flex-row-reverse'
-                )}
-              >
-                <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                {lang === 'fr' ? 'Plus de détails' : lang === 'ar' ? 'مزيد من التفاصيل' : 'More details'}
-              </button>
+              <p className={cn('text-[11px] text-[#99A1AF] line-clamp-1 mt-0.5', lang === 'ar' && 'text-right')}>
+                {dish.description}
+              </p>
             )}
           </div>
 
@@ -510,22 +250,16 @@ function DishCard({
             <span className="text-base font-black text-[#111828]">{formatPrice(dish.price)}</span>
 
             {dish.available && (
-              hasModifiers ? (
-                // Plat avec modifiers → toujours le bouton "+" (ouvre le picker).
-                // Le - se fait depuis le panier (on ne sait pas quelle ligne retirer ici).
+              hasModifiers || qty === 0 ? (
+                // Bouton "+" → ouvre le modal unifié (photo + détails + modifiers si présents)
                 <button
-                  onClick={handleAdd}
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); openDetail() }}
                   className="w-9 h-9 flex items-center justify-center bg-[#C84B31] rounded-full text-white shadow-md shadow-[#C84B31]/25 active:scale-90 transition-all duration-100 hover:bg-[#a83a23] flex-shrink-0"
-                  title={lang === 'fr' ? 'Personnaliser et ajouter' : lang === 'ar' ? 'تخصيص وإضافة' : 'Customize and add'}
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-                  </svg>
-                </button>
-              ) : qty === 0 ? (
-                <button
-                  onClick={handleAdd}
-                  className="w-9 h-9 flex items-center justify-center bg-[#C84B31] rounded-full text-white shadow-md shadow-[#C84B31]/25 active:scale-90 transition-all duration-100 hover:bg-[#a83a23] flex-shrink-0"
+                  title={hasModifiers
+                    ? (lang === 'fr' ? 'Personnaliser et ajouter' : lang === 'ar' ? 'تخصيص وإضافة' : 'Customize and add')
+                    : (lang === 'fr' ? 'Voir le plat' : lang === 'ar' ? 'عرض الطبق' : 'View dish')
+                  }
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -533,7 +267,7 @@ function DishCard({
                 </button>
               ) : (
                 <div className="flex items-center gap-1 bg-[#111828] rounded-full px-1 py-1">
-                  <button onClick={handleDecrease} className="w-7 h-7 flex items-center justify-center text-white active:scale-90 transition-transform rounded-full">
+                  <button type="button" onClick={handleDecrease} className="w-7 h-7 flex items-center justify-center text-white active:scale-90 transition-transform rounded-full">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M20 12H4" />
                     </svg>
@@ -543,7 +277,7 @@ function DishCard({
                     bounce === 'up' && 'scale-125',
                     bounce === 'down' && 'scale-75'
                   )}>{qty}</span>
-                  <button onClick={handleIncrease} className="w-7 h-7 flex items-center justify-center text-white active:scale-90 transition-transform rounded-full">
+                  <button type="button" onClick={handleIncrease} className="w-7 h-7 flex items-center justify-center text-white active:scale-90 transition-transform rounded-full">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
                     </svg>
@@ -553,21 +287,15 @@ function DishCard({
             )}
           </div>
         </div>
-      </div>
+      </button>
 
-      {/* Modal description */}
-      {descOpen && <DescriptionModal dish={dish} lang={lang} onClose={() => setDescOpen(false)} />}
-
-      {/* Modal personnalisation (add-ons) */}
-      {pickerOpen && (
-        <ModifierPickerSheet
+      {/* Modal unifié : photo + description + prix + modifiers + CTA "Ajouter ce plat · X MAD" */}
+      {detailOpen && (
+        <DishDetailModal
           dish={dish}
           lang={lang}
-          onClose={() => setPickerOpen(false)}
-          onAdd={(mods, note) => {
-            onAddWithModifiers(mods, note)
-            setPickerOpen(false)
-          }}
+          onClose={() => setDetailOpen(false)}
+          onAdd={handleAddFromModal}
         />
       )}
     </>
@@ -577,7 +305,7 @@ function DishCard({
 // ── Menu View ──────────────────────────────────────────────────────────────
 export default function MenuView({
   categories, cart, lang, customerName, restaurantName, restaurantLogo,
-  confirmedOrders,
+  confirmedOrders, initialSectionId,
   onCartChange, onOpenCart, onGoToPayment, onCallServer,
 }: {
   categories: MenuCategory[]
@@ -587,14 +315,36 @@ export default function MenuView({
   restaurantName: string
   restaurantLogo?: string | null
   confirmedOrders?: any[]
+  /**
+   * Catégorie à activer au montage (depuis le SectionPicker). Si vide ou
+   * introuvable dans `categories`, fallback sur la 1ère catégorie.
+   */
+  initialSectionId?: string
   onCartChange: (cart: CartItem[]) => void
   onOpenCart: () => void
   onGoToPayment: () => void
   onCallServer: () => void
 }) {
   const tr = translations[lang]
-  const [activeCat, setActiveCat] = useState(categories[0]?.id ?? '')
+  // Catégorie active : priorité à initialSectionId (si valide), sinon 1ère catégorie
+  const resolvedInitial =
+    initialSectionId && categories.some((c) => c.id === initialSectionId)
+      ? initialSectionId
+      : categories[0]?.id ?? ''
+  const [activeCat, setActiveCat] = useState(resolvedInitial)
   const [serverCalled, setServerCalled] = useState(false)
+
+  // Si initialSectionId change (navigation retour depuis SectionPicker), on met
+  // à jour l'onglet actif et on scrolle en haut.
+  useEffect(() => {
+    if (initialSectionId && categories.some((c) => c.id === initialSectionId)) {
+      setActiveCat(initialSectionId)
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSectionId])
 
   useEffect(() => {
     if (!serverCalled) return

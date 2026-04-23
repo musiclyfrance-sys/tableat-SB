@@ -178,18 +178,29 @@ export async function GET(req: NextRequest) {
     const opening = (resto.opening_time || '10:00').slice(0, 5)
     const closing = (resto.closing_time || '23:00').slice(0, 5)
 
-    // business_date = jour local d'hier (le service qu'on va clôturer)
+    // Recherche la business_date la plus récente dont le service est fini
+    // (gère le cas où un restau ferme APRÈS l'heure du cron : ex. closing=04h, cron=03h UTC
+    // → le service d'hier n'est pas encore fini, on remonte d'un jour)
     const local = nowInTimezone(tz)
-    const businessDate = prevDay(local.date)
+    let businessDate = prevDay(local.date)
+    let startUTC = new Date(0)
+    let endUTC = new Date(0)
+    let serviceEnded = false
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const win = serviceWindowUTC(businessDate, opening, closing, tz)
+      startUTC = win.startUTC
+      endUTC = win.endUTC
+      if (now.getTime() >= endUTC.getTime() + END_BUFFER_MS) {
+        serviceEnded = true
+        break
+      }
+      businessDate = prevDay(businessDate)
+    }
 
-    // Fenêtre UTC du service
-    const { startUTC, endUTC } = serviceWindowUTC(businessDate, opening, closing, tz)
-
-    // Service pas encore fini ? (buffer 5 min après closing)
-    if (now.getTime() < endUTC.getTime() + END_BUFFER_MS) {
+    if (!serviceEnded) {
       skipped.push({
         restaurant_id: resto.id,
-        reason: `Service pas encore fini (closing ${endUTC.toISOString()} > now)`,
+        reason: `Aucun service terminé récemment (closing ${closing} ${tz})`,
       })
       continue
     }

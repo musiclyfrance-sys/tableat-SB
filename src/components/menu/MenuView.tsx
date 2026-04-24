@@ -217,25 +217,25 @@ function DishCard({
           )}
         </div>
 
-        {/* Infos — droite */}
+        {/* Infos — droite. pr-3 pour être symétrique avec la photo (m-3) à gauche */}
         <div className={cn(
-          'flex-1 pr-4 py-3 flex flex-col justify-between h-[100px] min-w-0 transition-opacity duration-200',
+          'flex-1 pr-3 py-3 flex flex-col justify-between h-[100px] min-w-0 transition-opacity duration-200',
           !dish.available && 'opacity-50'
         )}>
           <div>
-            {/* Badges */}
-            <div className={cn('flex items-center gap-1 flex-wrap mb-1', lang === 'ar' && 'flex-row-reverse')}>
-              {dish.isNew && (
-                <span className="text-[9px] font-bold bg-[#C84B31] text-white px-1.5 py-0.5 rounded-full leading-none">
+            {/* Badge "Nouveau" seul en haut — les emojis (vege/spicy) sont à côté du nom (feedback Yassir) */}
+            {dish.isNew && (
+              <div className={cn('mb-1', lang === 'ar' && 'text-right')}>
+                <span className="text-[9px] font-bold bg-[#C84B31] text-white px-1.5 py-0.5 rounded-full leading-none inline-block">
                   {lang === 'fr' ? 'Nouveau' : lang === 'ar' ? 'جديد' : 'New'}
                 </span>
-              )}
-              {dish.tags.includes('vege') && <span className="text-[10px]">🌿</span>}
-              {dish.tags.includes('spicy') && <span className="text-[10px]">🔥</span>}
-            </div>
+              </div>
+            )}
 
             <h3 className={cn('text-sm font-bold text-[#111828] leading-snug line-clamp-2', lang === 'ar' && 'text-right')}>
               {dish.name}
+              {dish.tags.includes('vege') && <span className="ml-1 text-[13px]">🌿</span>}
+              {dish.tags.includes('spicy') && <span className="ml-1 text-[13px]">🔥</span>}
             </h3>
 
             {dish.description && (
@@ -465,7 +465,7 @@ export default function MenuView({
       {/* ── Header sticky ── */}
       <div
         className="bg-[#111828] px-4 sticky top-0 z-20 shadow-lg w-full"
-        style={{ paddingTop: 'max(3rem, env(safe-area-inset-top))' }}
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1.25rem)' }}
       >
         <div className="flex items-center justify-between mb-4 gap-2">
           <div className="min-w-0 flex-1">
@@ -509,15 +509,15 @@ export default function MenuView({
           </button>
         </div>
 
-        {/* Category tabs — bande rouge distincte */}
-        <div className="-mx-4 px-4 py-3 mt-4 bg-[#C84B31]">
+        {/* Category tabs — bande rouge distincte (agrandie, feedback Yassir) */}
+        <div className="-mx-4 px-4 py-4 mt-4 bg-[#C84B31]">
           <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1 items-center">
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setActiveCat(cat.id)}
                 className={cn(
-                  'flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 flex-shrink-0',
+                  'flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-150 flex-shrink-0',
                   activeCat === cat.id
                     ? 'bg-white text-[#C84B31] shadow-sm'
                     : 'bg-white/20 text-white hover:bg-white/30'

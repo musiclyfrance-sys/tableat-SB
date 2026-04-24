@@ -138,25 +138,25 @@ export default function DishDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center"
+      className="fixed inset-0 z-50 flex bg-black/55"
       onClick={onClose}
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
     >
-      <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
-
       <div
-        className="relative bg-white rounded-t-3xl w-full max-w-md flex flex-col overflow-hidden"
+        className="relative bg-white w-full max-w-md mx-auto h-full flex flex-col overflow-hidden"
         style={{
-          // Laisse toujours ~64px en haut pour ne pas passer sous la barre
-          // d'URL du navigateur mobile. `dvh` suit dynamiquement la hauteur
-          // disponible quand Safari masque/affiche sa chrome.
-          maxHeight: 'calc(100dvh - 64px)',
+          // Plein écran (feedback Yassir) — les coins arrondis en haut étaient moches.
+          // `env(safe-area-inset-top)` dans le scroll pour garder le contenu lisible
+          // sous la barre URL / l'encoche.
           animation: 'slideUp 0.25s cubic-bezier(0.32,0.72,0,1)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
+        <div
+          className="flex-1 overflow-y-auto"
+          style={{ overscrollBehavior: 'contain', paddingTop: 'env(safe-area-inset-top)' }}
+        >
           {/* Photo — plus de bouton croix (feedback Yassir) ; on revient
               via la flèche carrée à côté du CTA en bas, ou le tap sur le
               voile noir. */}
@@ -231,25 +231,26 @@ export default function DishDetailModal({
             </p>
           </div>
 
-          {/* Groupes de choix */}
+          {/* Groupes de choix — OBLIGATOIRE devant le nom + séparateurs (feedback Yassir) */}
           {hasGroups && (
             <div className="px-5 pt-4 pb-2">
-              {groups.map((g) => (
-                <div key={g.id} className="mb-5 last:mb-2">
-                  <div className={cn('flex items-center justify-between mb-1', lang === 'ar' && 'flex-row-reverse')}>
-                    <p
-                      className={cn(
-                        'text-sm font-bold text-[#111828]',
-                        lang === 'ar' && 'text-right flex-1'
-                      )}
-                    >
-                      {g.name}
-                    </p>
+              {groups.map((g, idx) => (
+                <div
+                  key={g.id}
+                  className={cn(
+                    'pb-5 last:pb-2',
+                    idx > 0 && 'border-t border-[#F0F1F3] pt-5'
+                  )}
+                >
+                  <div className={cn('flex items-center gap-2 mb-1 flex-wrap', lang === 'ar' && 'flex-row-reverse')}>
                     {g.isRequired && (
-                      <span className="text-[10px] font-bold uppercase tracking-wide bg-[#C84B31]/10 text-[#C84B31] px-1.5 py-0.5 rounded">
-                        {lang === 'fr' ? 'Requis' : lang === 'ar' ? 'مطلوب' : 'Required'}
+                      <span className="text-[10px] font-bold uppercase tracking-wide bg-[#C84B31]/10 text-[#C84B31] px-1.5 py-0.5 rounded flex-shrink-0">
+                        {lang === 'fr' ? 'Obligatoire' : lang === 'ar' ? 'إلزامي' : 'Required'}
                       </span>
                     )}
+                    <p className={cn('text-sm font-bold text-[#111828]', lang === 'ar' && 'text-right')}>
+                      {g.name}
+                    </p>
                   </div>
                   {g.subtitle && (
                     <p
@@ -359,7 +360,10 @@ export default function DishDetailModal({
         </div>
 
         {/* CTA sticky en bas : bouton retour carré (à gauche) + CTA principal (feedback Yassir) */}
-        <div className="px-5 pt-3 pb-7 border-t border-[#F7F8FA] flex-shrink-0 bg-white">
+        <div
+          className="px-5 pt-3 border-t border-[#F7F8FA] flex-shrink-0 bg-white"
+          style={{ paddingBottom: 'max(1.75rem, env(safe-area-inset-bottom))' }}
+        >
           <div className={cn('flex gap-2', lang === 'ar' && 'flex-row-reverse')}>
             <button
               onClick={onClose}

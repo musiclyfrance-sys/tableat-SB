@@ -243,14 +243,14 @@ export default function DishDetailModal({
                   )}
                 >
                   <div className={cn('flex items-center gap-2 mb-1 flex-wrap', lang === 'ar' && 'flex-row-reverse')}>
+                    <p className={cn('text-sm font-bold text-[#111828]', lang === 'ar' && 'text-right')}>
+                      {g.name}
+                    </p>
                     {g.isRequired && (
                       <span className="text-[10px] font-bold uppercase tracking-wide bg-[#C84B31]/10 text-[#C84B31] px-1.5 py-0.5 rounded flex-shrink-0">
                         {lang === 'fr' ? 'Obligatoire' : lang === 'ar' ? 'إلزامي' : 'Required'}
                       </span>
                     )}
-                    <p className={cn('text-sm font-bold text-[#111828]', lang === 'ar' && 'text-right')}>
-                      {g.name}
-                    </p>
                   </div>
                   {g.subtitle && (
                     <p

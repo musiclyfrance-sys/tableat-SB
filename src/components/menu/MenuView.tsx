@@ -180,20 +180,29 @@ function DishCard({
         disabled={!dish.available}
         className={cn(
           'w-full text-left bg-white rounded-2xl shadow-[0_2px_16px_rgba(17,24,40,0.07)] overflow-hidden',
-          'flex items-center transition-all duration-200',
+          'flex items-stretch transition-all duration-200',
           dish.available && 'active:scale-[0.99] hover:shadow-[0_4px_20px_rgba(17,24,40,0.1)]',
           qty > 0 && 'ring-2 ring-[#C84B31]/20 shadow-[0_4px_20px_rgba(200,75,49,0.1)]'
         )}
       >
-        {/* Photo carrée — à gauche */}
-        <div className="w-[100px] h-[100px] flex-shrink-0 relative m-3 rounded-xl overflow-hidden">
-          {dish.photoUrl ? (
+        {/* Photo carrée — à gauche. Gradient en fond pour voir quelque chose PENDANT que l'image charge (fix bug Briouates) */}
+        <div className={cn(
+          'w-[100px] h-[100px] flex-shrink-0 relative m-3 rounded-xl overflow-hidden bg-gradient-to-br',
+          GRADIENTS[gradientIdx]
+        )}>
+          {/* Fallback emoji toujours présent en fond */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-3xl opacity-70">{dishEmoji(dish)}</span>
+          </div>
+
+          {dish.photoUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={dish.photoUrl} alt={dish.name} className="w-full h-full object-cover" />
-          ) : (
-            <div className={cn('w-full h-full bg-gradient-to-br flex items-center justify-center', GRADIENTS[gradientIdx])}>
-              <span className="text-3xl opacity-70">{dishEmoji(dish)}</span>
-            </div>
+            <img
+              src={dish.photoUrl}
+              alt={dish.name}
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
           )}
 
           {/* Épuisé overlay */}
@@ -208,7 +217,7 @@ function DishCard({
           {/* Qty badge */}
           {qty > 0 && (
             <div className={cn(
-              'absolute top-1.5 right-1.5 w-5 h-5 bg-[#C84B31] rounded-full flex items-center justify-center shadow-lg transition-all duration-200',
+              'absolute top-1.5 right-1.5 w-5 h-5 bg-[#C84B31] rounded-full flex items-center justify-center shadow-lg transition-all duration-200 z-10',
               bounce === 'up' && 'scale-125',
               bounce === 'down' && 'scale-75'
             )}>
@@ -217,9 +226,9 @@ function DishCard({
           )}
         </div>
 
-        {/* Infos — droite. pr-3 pour être symétrique avec la photo (m-3) à gauche */}
+        {/* Infos — droite. p-3 partout pour symétrie parfaite avec photo (m-3). items-stretch sur le parent + flex col justify-between → le "+" est bien en bas-droit, à 12px du bord, comme la photo. */}
         <div className={cn(
-          'flex-1 pr-3 py-3 flex flex-col justify-between h-[100px] min-w-0 transition-opacity duration-200',
+          'flex-1 pl-0 pr-3 py-3 flex flex-col justify-between min-w-0 transition-opacity duration-200',
           !dish.available && 'opacity-50'
         )}>
           <div>
@@ -509,15 +518,15 @@ export default function MenuView({
           </button>
         </div>
 
-        {/* Category tabs — bande rouge distincte (agrandie, feedback Yassir) */}
-        <div className="-mx-4 px-4 py-4 mt-4 bg-[#C84B31]">
-          <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1 items-center">
+        {/* Category tabs — bande rouge distincte (entre-deux, feedback Yassir) */}
+        <div className="-mx-4 px-4 py-3 mt-4 bg-[#C84B31]">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 items-center">
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setActiveCat(cat.id)}
                 className={cn(
-                  'flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-150 flex-shrink-0',
+                  'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-150 flex-shrink-0',
                   activeCat === cat.id
                     ? 'bg-white text-[#C84B31] shadow-sm'
                     : 'bg-white/20 text-white hover:bg-white/30'

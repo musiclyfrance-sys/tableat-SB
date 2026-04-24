@@ -266,7 +266,16 @@ export async function confirmCashPaymentAction(
   if (stillPreparing) {
     // ── Cas B : paiement encaissé avant que la cuisine ait terminé ──
     // Marquer toutes les commandes de la table : payment_method='cash'
+    // ET items.is_paid=true → quand la cuisine livrera le dernier plat, la
+    // cascade (applyOrderStatusCascade) détectera allItemsPaid=true et passera
+    // automatiquement payment_status='paid'. Sans ça la commande resterait
+    // coincée en "pending" même après livraison.
     if (orderIds.length > 0) {
+      await admin
+        .from('order_items')
+        .update({ is_paid: true })
+        .in('order_id', orderIds)
+
       await admin
         .from('orders')
         .update({ payment_method: 'cash', updated_at: new Date().toISOString() })
@@ -530,25 +539,55 @@ export async function freeTableManuallyAction(
 ): Promise<{ success?: boolean; error?: string; unpaidAmount?: number }> {
   const admin = createAdminClient() as any
 
-  // 1. Toutes les commandes impayées de la table
-  const { data: unpaidOrders } = await admin
+  // 1. Toutes les commandes non finalisées de la table (payment_status='pending').
+  //    Certaines sont en réalité PAYÉES (tous items is_paid=true, paiement carte
+  //    avant livraison) — il faut juste finaliser le payment_status.
+  //    D'autres sont VRAIMENT impayées (au moins un item is_paid=false) —
+  //    elles seront enregistrées comme write-off (perte).
+  const { data: pendingOrders } = await admin
     .from('orders')
-    .select('id, total_amount')
+    .select('id, total_amount, payment_method, order_items(is_paid)')
     .eq('table_id', tableId)
     .eq('payment_status', 'pending')
 
-  const unpaidAmount = (unpaidOrders ?? []).reduce(
-    (s: number, o: any) => s + (o.total_amount ?? 0),
-    0
-  )
-  const unpaidIds = (unpaidOrders ?? []).map((o: any) => o.id)
+  const allPending = (pendingOrders ?? []) as any[]
 
-  // 2. Marquer les commandes impayées comme write-off
-  if (unpaidIds.length > 0) {
+  // "Déjà payée" : tous les items ont is_paid=true (paiement déjà encaissé
+  // avant livraison) → on finalise simplement payment_status='paid'.
+  const alreadyPaid = allPending.filter(
+    (o) =>
+      (o.order_items ?? []).length > 0
+      && (o.order_items ?? []).every((i: any) => i.is_paid === true)
+  )
+  // "Vraiment impayée" : au moins un item is_paid=false → write-off.
+  const trulyUnpaid = allPending.filter((o) => !alreadyPaid.includes(o))
+
+  const unpaidAmount = trulyUnpaid.reduce(
+    (s: number, o: any) => s + (o.total_amount ?? 0),
+    0,
+  )
+
+  // 2a. Commandes déjà réglées : juste finaliser payment_status (garder la
+  //     méthode de paiement d'origine pour les stats).
+  const alreadyPaidIds = alreadyPaid.map((o) => o.id)
+  if (alreadyPaidIds.length > 0) {
+    await admin
+      .from('orders')
+      .update({
+        payment_status: 'paid',
+        updated_at: new Date().toISOString(),
+      })
+      .in('id', alreadyPaidIds)
+  }
+
+  // 2b. Commandes vraiment impayées : write-off (payment_method=null =
+  //     perte identifiable dans la comptabilité).
+  const trulyUnpaidIds = trulyUnpaid.map((o) => o.id)
+  if (trulyUnpaidIds.length > 0) {
     await admin
       .from('order_items')
       .update({ is_paid: true })
-      .in('order_id', unpaidIds)
+      .in('order_id', trulyUnpaidIds)
 
     await admin
       .from('orders')
@@ -557,7 +596,7 @@ export async function freeTableManuallyAction(
         payment_method: null,
         updated_at: new Date().toISOString(),
       })
-      .in('id', unpaidIds)
+      .in('id', trulyUnpaidIds)
   }
 
   // 3. Fermer toutes les sessions actives de la table

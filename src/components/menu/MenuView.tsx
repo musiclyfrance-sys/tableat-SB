@@ -532,7 +532,7 @@ export default function MenuView({
                     : 'bg-white/20 text-white hover:bg-white/30'
                 )}
               >
-                <span>{cat.emoji}</span>
+                {cat.emoji && <span>{cat.emoji}</span>}
                 {cat.name}
               </button>
             ))}

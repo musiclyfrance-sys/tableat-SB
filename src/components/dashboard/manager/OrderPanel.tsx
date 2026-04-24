@@ -26,9 +26,17 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
 
   // Total global de la table
   const tableTotal = orders.reduce((s, o) => s + (o.total_amount ?? 0), 0)
-  // Total impayé (pour l'alerte de libération de table)
+  // Une commande est RÉELLEMENT payée si payment_status='paid' OU si tous
+  // ses items sont is_paid=true (cas du paiement carte avant livraison :
+  // items.is_paid=true mais payment_status reste 'pending' jusqu'à la
+  // livraison par la cuisine — voir markItemsPaid).
+  const isOrderActuallyPaid = (o: Order) =>
+    o.payment_status === 'paid'
+    || (o.items.length > 0 && o.items.every((i) => i.is_paid))
+  // Total impayé (pour l'alerte de libération de table) : uniquement ce qui
+  // n'a réellement pas été encaissé.
   const unpaidTotal = orders
-    .filter((o) => o.payment_status === 'pending')
+    .filter((o) => !isOrderActuallyPaid(o))
     .reduce((s, o) => s + (o.total_amount ?? 0), 0)
   // Commande la plus récente (pour l'affichage du statut en header)
   const latestOrder = orders[0] ?? null
@@ -90,9 +98,11 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
             <div className="flex flex-col gap-5">
               {orders.map((order, idx) => {
                 const currentIdx = statusFlow.indexOf(order.status)
+                // Bouton "Cash encaissé" visible dès que la table attend du cash,
+                // même si la cuisine prépare encore (scénario S7 : client paye avant
+                // d'être servi). confirmCashPaymentAction gère les deux cas.
                 const isCashPending = order.payment_method === 'cash'
                   && order.payment_status === 'pending'
-                  && order.status === 'delivered'
 
                 return (
                   <div key={order.id} className={cn(

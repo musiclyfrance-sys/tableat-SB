@@ -134,8 +134,11 @@ export default function ServeurPage() {
     const hasMoreInKitchen = order.items.some(
       (i) => i.status === 'confirmed' || i.status === 'preparing'
     )
+    // Clé dépendante des plats actuellement prêts : une 2e vague (ex. dessert
+    // marqué prêt après livraison de l'entrée+plat) crée un nouveau key, donc
+    // ne reste pas coincée dans `dismissed` avec la 1re vague.
     alerts.push({
-      key:       `ready-${order.id}`,
+      key:       `ready-${order.id}-${[...itemIds].sort().join(',')}`,
       type:      'ready',
       table:     order.table_name,
       tableId:   order.table_id,

@@ -243,8 +243,8 @@ function DishCard({
 
             <h3 className={cn('text-sm font-bold text-[#111828] leading-snug line-clamp-2', lang === 'ar' && 'text-right')}>
               {dish.name}
-              {dish.tags.includes('vege') && <span className="ml-1 text-[13px]">🌿</span>}
-              {dish.tags.includes('spicy') && <span className="ml-1 text-[13px]">🔥</span>}
+              {dish.tags.includes('vege') && <span className={cn('text-[13px]', lang === 'ar' ? 'mr-1' : 'ml-1')}>🌿</span>}
+              {dish.tags.includes('spicy') && <span className={cn('text-[13px]', lang === 'ar' ? 'mr-1' : 'ml-1')}>🔥</span>}
             </h3>
 
             {dish.description && (

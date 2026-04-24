@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import { translations } from '@/lib/menuTranslations'
 import { updateSessionEmailAction } from '@/app/(dashboard)/order-actions'
+import type { OrderWithItems } from '@/lib/supabase/queries'
+import OrderDishTracker from './OrderDishTracker'
 
 function StarReview({ gmbUrl, lang }: { gmbUrl: string; lang: Lang }) {
   const [hovered, setHovered] = useState(0)
@@ -207,6 +209,7 @@ function EmailReceiptBlock({
 
 export default function ConfirmationView({
   lang, customerName, customerEmail, sessionId, gmbUrl,
+  pendingOrders = [],
   onDone, onEmailSaved,
 }: {
   lang: Lang
@@ -214,6 +217,13 @@ export default function ConfirmationView({
   customerEmail: string
   sessionId: string | null
   gmbUrl?: string | null
+  /**
+   * Commandes de la table encore en cours (plats non livrés). Utilisé pour
+   * afficher le tracker par plat en haut de la page quand le client vient
+   * de payer en cash anticipé et que la cuisine prépare encore. Vide = tous
+   * les plats déjà livrés → page de confirmation classique.
+   */
+  pendingOrders?: OrderWithItems[]
   onDone: () => void
   onEmailSaved?: (email: string) => void
 }) {
@@ -224,15 +234,23 @@ export default function ConfirmationView({
     return () => clearTimeout(t)
   }, [])
 
+  // Y a-t-il au moins un plat pas encore livré ? Si oui on affiche le suivi
+  // par plat en tête de page (fusion avec l'ancienne TrackingView).
+  const hasDishesInProgress = (pendingOrders ?? []).some((o: any) =>
+    (o.order_items ?? []).some((i: any) =>
+      ['pending', 'confirmed', 'preparing', 'ready'].includes(i.status ?? '')
+    )
+  )
+
   return (
     <div
-      className="min-h-screen bg-[#F7F8FA] flex flex-col items-center justify-center px-6 py-10 text-center"
+      className="min-h-screen bg-[#F7F8FA] flex flex-col items-center justify-start px-6 py-10 text-center"
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
     >
       {/* Checkmark animé */}
       <div
         className={cn(
-          'transition-all duration-700 ease-out',
+          'transition-all duration-700 ease-out mt-6',
           visible ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
         )}
       >
@@ -255,6 +273,18 @@ export default function ConfirmationView({
         <p className="text-[#99A1AF] text-sm leading-relaxed">
           {lang === 'fr' ? `Merci ${customerName}, à très bientôt !` : lang === 'ar' ? `شكراً ${customerName}، إلى اللقاء!` : `Thank you ${customerName}, see you soon!`}
         </p>
+
+        {/* ── Suivi par plat (si cuisine encore en cours après paiement cash) ── */}
+        {hasDishesInProgress && (
+          <div className="mt-6 text-left">
+            <OrderDishTracker orders={pendingOrders} lang={lang} mode="expanded" />
+            <p className="text-xs text-[#99A1AF] mt-3 text-center" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+              {lang === 'fr' ? 'Restez à table, on vous apporte ça !'
+                : lang === 'ar' ? 'ابقَ في مكانك، سنحضره إليك!'
+                : "Stay at your table, we'll bring it over!"}
+            </p>
+          </div>
+        )}
 
         {/* Email : 3 cas
             1. customerEmail déjà renseigné (legacy) → afficher "Reçu envoyé à XXX"

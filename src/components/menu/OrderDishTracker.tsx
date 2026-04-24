@@ -8,8 +8,9 @@
  * pour le client à ce stade : soit il est à table, soit l'addition va tomber).
  *
  * Utilisé dans :
- *   - MenuView (mode compact collapsible, en tête de page)
- *   - TrackingView (mode étendu, pleine page après paiement cash anticipé)
+ *   - MenuView (mode compact collapsible, en tête de page, avant paiement)
+ *   - ConfirmationView (mode étendu, en tête de la page post-paiement cash
+ *     anticipé — fusion avec l'ancienne TrackingView, supprimée en avril 2026)
  *
  * Remplace la bannière "statut le plus avancé" qui masquait le détail :
  * "Prêt à servir" affiché même si 2 plats sur 3 étaient encore en prépa.
@@ -114,15 +115,20 @@ export default function OrderDishTracker({
   orders:    OrderWithItems[]
   lang:      Lang
   /**
-   * 'compact'  = MenuView (collapsible, header seulement au départ)
-   * 'expanded' = TrackingView (liste toujours visible)
+   * 'compact'  = MenuView avant paiement (collapsible, client peut replier)
+   * 'expanded' = ConfirmationView après paiement cash anticipé (liste toujours
+   *              visible, header non cliquable)
    */
   mode?:     'compact' | 'expanded'
   className?: string
 }) {
   const items = collectItems(orders)
 
-  const [open, setOpen] = useState(mode === 'expanded')
+  // Avril 2026 — le tracker démarre TOUJOURS ouvert. C'est la fonctionnalité
+  // premium (Pack 2+), aucune raison de la cacher. Le client peut replier s'il
+  // trouve ça envahissant — en mode 'expanded' (page confirmation), il reste
+  // toujours déplié et le toggle est désactivé via `cursor-default`.
+  const [open, setOpen] = useState(true)
 
   if (items.length === 0) return null
 

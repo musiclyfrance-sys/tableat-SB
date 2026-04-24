@@ -147,14 +147,19 @@ export default function DishDetailModal({
       <div
         className="relative bg-white rounded-t-3xl w-full max-w-md flex flex-col overflow-hidden"
         style={{
-          maxHeight: '92vh',
+          // Laisse toujours ~64px en haut pour ne pas passer sous la barre
+          // d'URL du navigateur mobile. `dvh` suit dynamiquement la hauteur
+          // disponible quand Safari masque/affiche sa chrome.
+          maxHeight: 'calc(100dvh - 64px)',
           animation: 'slideUp 0.25s cubic-bezier(0.32,0.72,0,1)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
-          {/* Photo */}
+          {/* Photo — plus de bouton croix (feedback Yassir) ; on revient
+              via la flèche carrée à côté du CTA en bas, ou le tap sur le
+              voile noir. */}
           <div className="relative w-full aspect-[4/3] bg-[#F7F8FA]">
             {dish.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -173,30 +178,6 @@ export default function DishDetailModal({
                 <span className="text-7xl opacity-80">{dishEmoji(dish)}</span>
               </div>
             )}
-
-            {/* Bouton fermer (sur la photo) */}
-            <button
-              onClick={onClose}
-              className={cn(
-                'absolute top-3 w-9 h-9 rounded-full bg-white/90 backdrop-blur flex items-center justify-center text-[#111828] shadow-lg active:scale-90 transition-transform',
-                lang === 'ar' ? 'left-3' : 'right-3'
-              )}
-              aria-label={lang === 'fr' ? 'Fermer' : lang === 'ar' ? 'إغلاق' : 'Close'}
-            >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2.5}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
           </div>
 
           {/* Infos plat */}
@@ -377,20 +358,39 @@ export default function DishDetailModal({
           <div className="h-4" />
         </div>
 
-        {/* CTA sticky en bas */}
+        {/* CTA sticky en bas : bouton retour carré (à gauche) + CTA principal (feedback Yassir) */}
         <div className="px-5 pt-3 pb-7 border-t border-[#F7F8FA] flex-shrink-0 bg-white">
-          <button
-            onClick={handleAdd}
-            disabled={!isValid}
-            className={cn(
-              'w-full py-4 rounded-2xl font-bold text-sm flex items-center justify-center transition-all',
-              isValid
-                ? 'bg-[#C84B31] text-white shadow-xl shadow-[#C84B31]/25 active:scale-[0.98]'
-                : 'bg-[#F7F8FA] text-[#99A1AF] cursor-not-allowed'
-            )}
-          >
-            <span>{ctaLabel}</span>
-          </button>
+          <div className={cn('flex gap-2', lang === 'ar' && 'flex-row-reverse')}>
+            <button
+              onClick={onClose}
+              aria-label={lang === 'fr' ? 'Retour' : lang === 'ar' ? 'رجوع' : 'Back'}
+              className="w-14 flex-shrink-0 rounded-2xl bg-[#F7F8FA] text-[#111828] flex items-center justify-center active:scale-95 transition-all"
+            >
+              <svg
+                className={cn('w-5 h-5', lang === 'ar' && 'rotate-180')}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button
+              onClick={handleAdd}
+              disabled={!isValid}
+              className={cn(
+                'flex-1 py-4 rounded-2xl font-bold text-sm flex items-center justify-center transition-all',
+                isValid
+                  ? 'bg-[#C84B31] text-white shadow-xl shadow-[#C84B31]/25 active:scale-[0.98]'
+                  : 'bg-[#F7F8FA] text-[#99A1AF] cursor-not-allowed'
+              )}
+            >
+              <span>{ctaLabel}</span>
+            </button>
+          </div>
         </div>
       </div>
 

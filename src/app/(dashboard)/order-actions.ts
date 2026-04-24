@@ -629,6 +629,15 @@ export async function freeTableManuallyAction(
     .eq('table_id', tableId)
     .eq('status', 'active')
 
+  // 3.b Nettoyer les server_calls pending (appels serveur + demandes de paiement
+  //     cash) de cette table — sans ça, une libération manuelle laisse des
+  //     alertes fantômes coincées dans la Vue Serveur.
+  await admin
+    .from('server_calls')
+    .update({ status: 'handled', handled_at: new Date().toISOString() })
+    .eq('table_id', tableId)
+    .eq('status', 'pending')
+
   // 4. Libérer la table
   const { error: tErr } = await admin
     .from('tables')

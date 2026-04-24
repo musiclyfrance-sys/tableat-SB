@@ -64,47 +64,58 @@ export default function CartSheet({
 
   if (cart.length === 0) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col" onClick={onClose}>
-        <div className="flex-1 bg-black/40 backdrop-blur-sm" />
-        <div className="bg-white rounded-t-3xl px-6 py-8 flex flex-col items-center gap-4 max-w-md mx-auto w-full">
-          <div className="w-12 h-1.5 bg-[#E5E7EB] rounded-full mb-2" />
-          <div className="w-16 h-16 bg-[#F7F8FA] rounded-full flex items-center justify-center">
-            <svg className="w-8 h-8 text-[#99A1AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-            </svg>
+      <div className="fixed inset-0 z-50 flex flex-col bg-white">
+        <div
+          className="flex flex-col h-full max-w-md mx-auto w-full"
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        >
+          <div className="px-5 pt-4 pb-4 border-b border-[#F7F8FA] flex-shrink-0">
+            <div className={cn('flex items-center justify-between gap-3', lang === 'ar' && 'flex-row-reverse')}>
+              <h2 className="text-[#111828] text-lg font-bold">{tr.cartTitle}</h2>
+              <span className="text-sm text-[#99A1AF] font-medium">0</span>
+            </div>
           </div>
-          <p className="text-[#111828] font-bold text-lg">{tr.cartEmpty}</p>
+          <div className="flex-1 flex flex-col items-center justify-center gap-4 px-6">
+            <div className="w-16 h-16 bg-[#F7F8FA] rounded-full flex items-center justify-center">
+              <svg className="w-8 h-8 text-[#99A1AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+            </div>
+            <p className="text-[#111828] font-bold text-lg">{tr.cartEmpty}</p>
+          </div>
+          <div
+            className="px-5 pt-3 border-t border-[#F7F8FA] flex-shrink-0"
+            style={{ paddingBottom: 'max(1.75rem, env(safe-area-inset-bottom))' }}
+          >
+            <button
+              onClick={onClose}
+              className="w-full py-4 rounded-2xl font-bold text-base bg-[#111828] text-white active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            >
+              <svg className={cn('w-5 h-5', lang === 'ar' && 'rotate-180')} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 19l-7-7 7-7" />
+              </svg>
+              {lang === 'fr' ? 'Retour au menu' : lang === 'ar' ? 'العودة إلى القائمة' : 'Back to menu'}
+            </button>
+          </div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col">
-      {/* Backdrop */}
-      <div className="flex-1 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-
-      {/* Sheet */}
+    <div className="fixed inset-0 z-50 flex flex-col bg-white">
+      {/* Plein écran (pas de backdrop/sheet) — feedback Yassir : les coins arrondis en haut étaient moches sur mobile */}
       <div
         ref={sheetRef}
-        className="bg-white rounded-t-3xl flex flex-col max-h-[88vh] max-w-md mx-auto w-full"
-        style={{ animation: 'slideUp 0.3s cubic-bezier(0.32, 0.72, 0, 1)' }}
+        className="flex flex-col h-full max-w-md mx-auto w-full"
+        style={{
+          animation: 'slideUp 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
+          paddingTop: 'env(safe-area-inset-top)',
+        }}
       >
-        {/* Handle + Header */}
-        <div className="px-5 pt-3 pb-4 border-b border-[#F7F8FA] flex-shrink-0">
-          <div className="w-10 h-1 bg-[#E5E7EB] rounded-full mx-auto mb-4" />
-          <div className={cn('flex items-center justify-between', lang === 'ar' && 'flex-row-reverse')}>
-            <button
-              onClick={onClose}
-              className={cn('flex items-center gap-1.5 text-[#99A1AF] hover:text-[#111828] transition-colors', lang === 'ar' && 'flex-row-reverse')}
-            >
-              <svg className={cn('w-4 h-4', lang === 'ar' && 'rotate-180')} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-              </svg>
-              <span className="text-sm font-medium">
-                {lang === 'fr' ? 'Retour' : lang === 'ar' ? 'رجوع' : 'Back'}
-              </span>
-            </button>
+        {/* Header (sans handle car plus de sheet) */}
+        <div className="px-5 pt-4 pb-4 border-b border-[#F7F8FA] flex-shrink-0">
+          <div className={cn('flex items-center justify-between gap-3', lang === 'ar' && 'flex-row-reverse')}>
             <h2 className="text-[#111828] text-lg font-bold">{tr.cartTitle}</h2>
             <span className="text-sm text-[#99A1AF] font-medium">
               {totalItems} {totalItems > 1 ? tr.itemsInCartPlural : tr.itemsInCart}
@@ -229,8 +240,11 @@ export default function CartSheet({
           </p>
         </div>
 
-        {/* Footer */}
-        <div className="px-5 pt-4 pb-8 border-t border-[#F7F8FA] flex-shrink-0">
+        {/* Footer : total + retour carré (gauche) + CTA envoyer (droite) */}
+        <div
+          className="px-5 pt-4 border-t border-[#F7F8FA] flex-shrink-0"
+          style={{ paddingBottom: 'max(1.75rem, env(safe-area-inset-bottom))' }}
+        >
           <div className={cn('flex items-center justify-between mb-4', lang === 'ar' && 'flex-row-reverse')}>
             <span className="text-sm font-semibold text-[#99A1AF]">{tr.total}</span>
             <span className="text-xl font-black text-[#111828]">{formatPrice(subtotal)}</span>
@@ -240,25 +254,37 @@ export default function CartSheet({
               <p className="text-xs text-red-600 font-medium">{sendError}</p>
             </div>
           )}
-          <button
-            onClick={handleSend}
-            disabled={sending}
-            className="w-full bg-[#C84B31] text-white py-4 rounded-2xl font-bold text-base shadow-xl shadow-[#C84B31]/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-70"
-          >
-            {sending ? (
-              <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          <div className={cn('flex gap-2', lang === 'ar' && 'flex-row-reverse')}>
+            <button
+              onClick={onClose}
+              aria-label={lang === 'fr' ? 'Retour au menu' : lang === 'ar' ? 'رجوع' : 'Back'}
+              disabled={sending}
+              className="w-14 flex-shrink-0 rounded-2xl bg-[#F7F8FA] text-[#111828] flex items-center justify-center active:scale-95 transition-all disabled:opacity-50"
+            >
+              <svg className={cn('w-5 h-5', lang === 'ar' && 'rotate-180')} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 19l-7-7 7-7" />
               </svg>
-            ) : (
-              <>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </button>
+            <button
+              onClick={handleSend}
+              disabled={sending}
+              className="flex-1 bg-[#C84B31] text-white py-4 rounded-2xl font-bold text-base shadow-xl shadow-[#C84B31]/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-70"
+            >
+              {sending ? (
+                <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                {lang === 'fr' ? 'Envoyer à la cuisine 🍳' : lang === 'ar' ? 'أرسل إلى المطبخ 🍳' : 'Send to kitchen 🍳'}
-              </>
-            )}
-          </button>
+              ) : (
+                <>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                  </svg>
+                  {lang === 'fr' ? 'Envoyer à la cuisine 🍳' : lang === 'ar' ? 'أرسل إلى المطبخ 🍳' : 'Send to kitchen 🍳'}
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 

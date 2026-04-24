@@ -71,6 +71,7 @@ export type Database = {
           name_en: string | null
           display_order: number
           is_active: boolean
+          image_url: string | null
           created_at: string
         }
         Insert: Omit<Database['public']['Tables']['categories']['Row'], 'id' | 'created_at'>

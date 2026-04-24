@@ -312,7 +312,7 @@ export default function ServeurPage() {
               const entry       = pending.get(alert.key)
               const isTaken     = !!entry
               const secondsLeft = isTaken
-                ? Math.max(0, Math.ceil((8000 - (Date.now() - entry.takenAt)) / 1000))
+                ? Math.max(0, Math.ceil((3000 - (Date.now() - entry.takenAt)) / 1000))
                 : 0
 
               return (
@@ -388,12 +388,12 @@ export default function ServeurPage() {
                     </div>
                   ) : isTaken ? (
                     <div className="flex items-center gap-2">
-                      {/* Barre de progression 8s */}
+                      {/* Barre de progression 3s */}
                       <div className="flex-1 relative">
                         <div className="h-10 rounded-xl bg-green-500/10 overflow-hidden">
                           <div
                             className="h-full bg-green-400/30 transition-all duration-500"
-                            style={{ width: `${((8 - secondsLeft) / 8) * 100}%` }}
+                            style={{ width: `${((3 - secondsLeft) / 3) * 100}%` }}
                           />
                           <div className="absolute inset-0 flex items-center justify-center">
                             <span className="text-green-700 text-sm font-semibold">✓ Pris en charge</span>

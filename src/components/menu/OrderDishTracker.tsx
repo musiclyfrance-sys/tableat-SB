@@ -151,11 +151,44 @@ export default function OrderDishTracker({
 
   const totalCount = items.reduce((s, i) => s + i.quantity, 0)
 
-  const headerText = lang === 'fr'
-    ? (totalCount > 1 ? `${totalCount} plats en cours` : '1 plat en cours')
-    : lang === 'ar'
-    ? (totalCount > 1 ? `${totalCount} أطباق قيد التحضير` : 'طبق واحد قيد التحضير')
-    : (totalCount > 1 ? `${totalCount} dishes in progress` : '1 dish in progress')
+  // Sous-titre granulaire : "2 prêts · 1 en prépa" plutôt que "3 plats en cours".
+  // Si une seule catégorie de statut est présente, on reste sur le format simple.
+  const buildShortLabel = (s: DishStatus): string => {
+    if (lang === 'fr') {
+      return s === 'ready'     ? 'prêt'
+           : s === 'preparing' ? 'en prépa'
+           : s === 'confirmed' ? 'confirmé'
+           :                     'en attente'
+    }
+    if (lang === 'ar') {
+      return s === 'ready'     ? 'جاهز'
+           : s === 'preparing' ? 'قيد التحضير'
+           : s === 'confirmed' ? 'مؤكد'
+           :                     'بانتظار'
+    }
+    return s === 'ready'     ? 'ready'
+         : s === 'preparing' ? 'being prepared'
+         : s === 'confirmed' ? 'confirmed'
+         :                     'waiting'
+  }
+  const orderedStatuses: DishStatus[] = ['ready', 'preparing', 'confirmed', 'pending']
+  const breakdownParts = orderedStatuses
+    .filter((s) => countsByStatus[s] > 0)
+    .map((s) => {
+      const n = countsByStatus[s]
+      const label = buildShortLabel(s)
+      // FR : pluriel en ajoutant 's' (sauf 'en prépa' qui est invariable)
+      const isFr = lang === 'fr'
+      const plural = isFr && n > 1 && s !== 'preparing' ? 's' : ''
+      return `${n} ${label}${plural}`
+    })
+  const headerText = breakdownParts.length > 1
+    ? breakdownParts.join(' · ')
+    : (lang === 'fr'
+        ? (totalCount > 1 ? `${totalCount} plats en cours` : '1 plat en cours')
+        : lang === 'ar'
+        ? (totalCount > 1 ? `${totalCount} أطباق قيد التحضير` : 'طبق واحد قيد التحضير')
+        : (totalCount > 1 ? `${totalCount} dishes in progress` : '1 dish in progress'))
 
   const toggleLabel = open
     ? (lang === 'fr' ? 'Masquer' : lang === 'ar' ? 'إخفاء' : 'Hide')

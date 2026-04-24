@@ -526,17 +526,21 @@ export default function MenuView({
             ))}
           </div>
         </div>
-      </div>
 
-      {/* ── Suivi par plat (remplace l'ancienne bannière unique) ── */}
-      {confirmedOrders && confirmedOrders.length > 0 && (
-        <OrderDishTracker
-          orders={confirmedOrders as any}
-          lang={lang}
-          mode="compact"
-          className="mx-4 mt-3"
-        />
-      )}
+        {/* ── Suivi par plat (DANS le sticky header — toujours visible au scroll).
+            Déplacé ici en avril 2026 (feedback Yassir "je ne vois pas de suivi
+            clair coté client par plat") : avant le tracker était après le header
+            et disparaissait dès que le client scrollait la carte. ── */}
+        {confirmedOrders && confirmedOrders.length > 0 && (
+          <div className="-mx-4 px-4 py-3 bg-[#111828]">
+            <OrderDishTracker
+              orders={confirmedOrders as any}
+              lang={lang}
+              mode="compact"
+            />
+          </div>
+        )}
+      </div>
 
       {/* ── Bannière "Régalé !" (quelqu'un d'autre a payé pour nous) ── */}
       {allItemsPaidByOther && (

@@ -1,5 +1,5 @@
 'use client'
-import { useState, useTransition, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { cn, formatTimeAgo } from '@/lib/utils'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders'
@@ -63,7 +63,7 @@ const ITEM_STATUS_CONFIG: Record<
     badge: 'bg-green-400/20 text-green-400',
     rowBg: 'bg-green-500/8 border-green-400/25',
     ctaBg: 'bg-green-500/10 text-green-400/60 cursor-default border border-green-400/20',
-    ctaLabel: '✓ Attente serveur',
+    ctaLabel: 'Attente serveur',
     nextStatus: null,
   },
 }
@@ -114,11 +114,10 @@ const TABLE_FILTER_LS_KEY  = 'tableat_cuisine_table_filter_v1'
 
 // ── Sub-component : carte d'un item (réutilisée par les 3 modes) ────────────
 function ItemRow({
-  item, onAdvance, isPendingForThis, showTableTag,
+  item, onAdvance, showTableTag,
 }: {
   item: KitchenItem
   onAdvance: (itemId: string, nextStatus: 'preparing' | 'ready') => void
-  isPendingForThis: boolean
   showTableTag?: boolean
 }) {
   const cfg = ITEM_STATUS_CONFIG[item.status]
@@ -159,11 +158,9 @@ function ItemRow({
         {cfg.nextStatus ? (
           <button
             onClick={() => onAdvance(item.itemId, cfg.nextStatus as 'preparing' | 'ready')}
-            disabled={isPendingForThis}
             className={cn(
-              'shrink-0 px-3 py-2 rounded-lg text-xs font-bold transition-all duration-150 min-w-[84px]',
+              'shrink-0 px-3 py-2 rounded-lg text-xs font-bold transition-all duration-150 min-w-[84px] active:scale-[0.96]',
               cfg.ctaBg,
-              isPendingForThis && 'opacity-60 cursor-not-allowed',
             )}
           >
             {cfg.ctaLabel}
@@ -190,8 +187,36 @@ export default function CuisinePage() {
   const { orders, loading: loadingOrders } = useRealtimeOrders(restaurantId)
   const { tables, loading: loadingTables } = useRealtimeTables(restaurantId)
   const { map: dishCatMap, loading: loadingCat } = useDishCategoryMap(restaurantId)
-  const [isPending, startTransition] = useTransition()
-  const [pendingItemId, setPendingItemId] = useState<string | null>(null)
+  // Optimistic update : quand le chef clique "Démarrer" / "Prête", on flippe
+  // le statut localement IMMÉDIATEMENT, sans attendre le serveur. L'entrée
+  // reste dans la map jusqu'à ce que realtime remonte le même statut depuis
+  // la base (ou qu'une erreur API nous fasse rollback).
+  const [optimistic, setOptimistic] = useState<Map<string, KitchenItemStatus>>(new Map())
+
+  // Nettoyage : quand realtime nous remonte un statut qui matche l'optimistic
+  // (ou qui est plus avancé), on vide l'entrée. Évite un retour arrière visuel
+  // si le serveur prend 2s à répondre.
+  useEffect(() => {
+    setOptimistic((prev) => {
+      if (prev.size === 0) return prev
+      let changed = false
+      const next = new Map(prev)
+      for (const order of orders) {
+        for (const item of order.items) {
+          const opt = next.get(item.id)
+          if (!opt) continue
+          if (!isKitchenItem(item.status)) {
+            // le plat a quitté le scope cuisine (delivered/cancelled) → on nettoie
+            next.delete(item.id); changed = true; continue
+          }
+          if (STATUS_RANK[item.status] >= STATUS_RANK[opt]) {
+            next.delete(item.id); changed = true
+          }
+        }
+      }
+      return changed ? next : prev
+    })
+  }, [orders])
 
   // ── Mode d'affichage (persist localStorage) ─────────────────────────────
   const [viewMode, setViewMode] = useState<ViewMode>('table')
@@ -232,13 +257,15 @@ export default function CuisinePage() {
   }, [tables]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Plats à préparer (aplatis, enrichis avec la catégorie) ──────────────
+  // Le statut affiché = optimistic (si présent) sinon truth de la base.
   const allItems: KitchenItem[] = useMemo(() => {
     const out: KitchenItem[] = []
     for (const order of orders) {
       // Filtre tables : vide = toutes
       if (selectedTableIds.length > 0 && !selectedTableIds.includes(order.table_id)) continue
       for (const item of order.items) {
-        if (!isKitchenItem(item.status)) continue
+        const effectiveStatus = optimistic.get(item.id) ?? item.status
+        if (!isKitchenItem(effectiveStatus)) continue
         const cat = item.dish_id ? dishCatMap.get(item.dish_id) : undefined
         out.push({
           orderId:        order.id,
@@ -249,7 +276,7 @@ export default function CuisinePage() {
           dishName:       item.dish_name,
           quantity:       item.quantity,
           notes:          item.notes,
-          status:         item.status,
+          status:         effectiveStatus,
           orderCreatedAt: order.created_at,
           modifiers:      (item.modifiers ?? []).map((m) => ({
             groupName:  m.group_name,
@@ -262,7 +289,7 @@ export default function CuisinePage() {
       }
     }
     return out
-  }, [orders, dishCatMap, selectedTableIds])
+  }, [orders, dishCatMap, selectedTableIds, optimistic])
 
   // ── Buckets selon le mode ───────────────────────────────────────────────
   const buckets: Bucket[] = useMemo(() => {
@@ -336,10 +363,14 @@ export default function CuisinePage() {
   const totalToDo      = totalConfirmed + totalPreparing
 
   const handleAdvance = (itemId: string, nextStatus: 'preparing' | 'ready') => {
-    setPendingItemId(itemId)
-    startTransition(async () => {
-      await updateOrderItemStatusAction(itemId, nextStatus)
-      setPendingItemId(null)
+    // 1) Flip local IMMÉDIAT — UI réactive en 0ms
+    setOptimistic((prev) => new Map(prev).set(itemId, nextStatus))
+    // 2) Fire-and-forget côté serveur — rollback si ça échoue
+    updateOrderItemStatusAction(itemId, nextStatus).catch((err) => {
+      console.error('cuisine.handleAdvance:', err)
+      setOptimistic((prev) => {
+        const next = new Map(prev); next.delete(itemId); return next
+      })
     })
   }
 
@@ -401,13 +432,12 @@ export default function CuisinePage() {
             </div>
 
             {tables.length > 0 && (
-              <div className="[&_button]:text-white [&_button]:bg-white/5 [&_button]:border-white/10 [&_button]:hover:bg-white/10">
-                <TableFilterBar
-                  tables={tables.map((t) => ({ id: t.id, name: t.name }))}
-                  selectedIds={selectedTableIds}
-                  onChange={handleTableFilterChange}
-                />
-              </div>
+              <TableFilterBar
+                tables={tables.map((t) => ({ id: t.id, name: t.name }))}
+                selectedIds={selectedTableIds}
+                onChange={handleTableFilterChange}
+                theme="dark"
+              />
             )}
           </div>
         )}
@@ -495,7 +525,6 @@ export default function CuisinePage() {
                       key={it.itemId}
                       item={it}
                       onAdvance={handleAdvance}
-                      isPendingForThis={isPending && pendingItemId === it.itemId}
                       // En mode section ou priorité : on affiche la table pour que le chef sache où apporter
                       showTableTag={viewMode !== 'table'}
                     />

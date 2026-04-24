@@ -250,16 +250,29 @@ export async function confirmCashPaymentAction(
 
   // 2. TOUTES les commandes impayées de la TABLE (pas juste la session)
   //    → si 2 personnes à table, les 2 sont couvertes par un seul encaissement
-  const { data: tableOrders } = await admin
+  //
+  //    ⚠️ On EXCLUT les commandes déjà payées par carte (items.is_paid=true
+  //    partout) dont seul payment_status='pending' traîne parce que la cuisine
+  //    n'a pas fini. Sans ce filtre, confirmCashPaymentAction écrasait
+  //    payment_method='card' → 'cash' sur ces commandes (faux sur les rapports).
+  const { data: allPendingOrders } = await admin
     .from('orders')
-    .select('id, status, payment_status')
+    .select('id, status, payment_status, payment_method, order_items(is_paid)')
     .eq('table_id', order.table_id)
     .eq('payment_status', 'pending')
 
-  const orderIds: string[] = (tableOrders ?? []).map((o: any) => o.id)
+  const tableOrders = (allPendingOrders ?? []).filter((o: any) => {
+    const items = o.order_items ?? []
+    const allItemsPaid = items.length > 0 && items.every((i: any) => i.is_paid === true)
+    // Déjà payée par carte : tous items is_paid=true + payment_method='card' fixé
+    // → on ne veut PAS la retoucher (le cascade sur delivery finalisera)
+    return !(allItemsPaid && o.payment_method === 'card')
+  })
+
+  const orderIds: string[] = tableOrders.map((o: any) => o.id)
 
   // 3. Cuisine encore en train de préparer ?
-  const stillPreparing = (tableOrders ?? []).some(
+  const stillPreparing = tableOrders.some(
     (o: any) => ['pending', 'confirmed', 'preparing'].includes(o.status)
   )
 
@@ -376,6 +389,16 @@ export async function closeSessionAction(
     .eq('id', sessionId)
 
   if (sErr) return { error: sErr.message }
+
+  // 1.b Marquer les server_calls pending de cette session comme handled.
+  // Sans ce cleanup, un client qui a cliqué "Cash" puis changé d'avis
+  // pour payer par carte laisse un server_call 'payment_cash' bloqué
+  // → alerte fantôme coincée dans la Vue Serveur.
+  await admin
+    .from('server_calls')
+    .update({ status: 'handled', handled_at: new Date().toISOString() })
+    .eq('session_id', sessionId)
+    .eq('status', 'pending')
 
   // 2. Cuisine encore en train de préparer ?
   const { data: sessionOrders } = await admin

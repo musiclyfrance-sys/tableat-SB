@@ -157,10 +157,17 @@ export default function ServeurPage() {
   // On prend TOUTES les commandes de la table, puis on ne garde que les
   // PLATS non encore payés (au niveau plat, pas commande). Si un plat a
   // déjà été réglé par carte, il ne doit plus apparaître dans le cash.
+  //
+  // Defensive : si unpaidItems=0 (tout a été payé par un autre moyen
+  // entre-temps — carte, write-off, etc.), on SKIP l'alerte. Sinon elle
+  // reste bloquée sur "Addition en attente" sans moyen de la résoudre
+  // car `closeSessionAction` nettoie normalement le server_call, mais si
+  // ce cleanup rate, cette défense évite l'alerte fantôme.
   for (const sc of serverCalls) {
     if (sc.reason === 'payment_cash') {
       const tableOrders = orders.filter((o) => o.table_id === sc.table_id && o.payment_status === 'pending')
       const unpaidItems = tableOrders.flatMap((o) => o.items.filter((i) => !i.is_paid))
+      if (unpaidItems.length === 0) continue  // rien à encaisser → skip
       const allDishes   = unpaidItems.map((i) => `×${i.quantity} ${i.dish_name}`)
       const allDishLines = unpaidItems.map((i) => ({
         label: `×${i.quantity} ${i.dish_name}`,
@@ -175,7 +182,7 @@ export default function ServeurPage() {
         tableId:      sc.table_id,
         orderId:      firstId,
         serverCallId: sc.id,
-        message:      unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
+        message:      `Addition : ${formatPrice(totalAmount)}`,
         createdAt:    sc.created_at,
         dishes:       allDishes,
         dishLines:    allDishLines,
@@ -192,6 +199,7 @@ export default function ServeurPage() {
       if (!alreadyCovered) {
         const tableOrders = orders.filter((o) => o.table_id === table.id && o.payment_status === 'pending')
         const unpaidItems = tableOrders.flatMap((o) => o.items.filter((i) => !i.is_paid))
+        if (unpaidItems.length === 0) continue  // rien à encaisser → skip
         const allDishes   = unpaidItems.map((i) => `×${i.quantity} ${i.dish_name}`)
         const allDishLines = unpaidItems.map((i) => ({
           label: `×${i.quantity} ${i.dish_name}`,
@@ -205,7 +213,7 @@ export default function ServeurPage() {
           table:     table.name,
           tableId:   table.id,
           orderId:   firstId,
-          message:   unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
+          message:   `Addition : ${formatPrice(totalAmount)}`,
           createdAt: tableOrders[0]?.created_at ?? new Date().toISOString(),
           dishes:    allDishes,
           dishLines: allDishLines,

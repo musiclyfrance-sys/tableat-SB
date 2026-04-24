@@ -300,15 +300,25 @@ export async function createOrder(params: {
   return order as Order
 }
 
-/** Toutes les commandes actives pour une table (partagées entre tous les clients)
- *  Filtre sur les sessions actives uniquement pour éviter d'afficher les vieilles sessions de test. */
+/** Toutes les commandes impayées d'une table (partagées entre tous les clients).
+ *
+ *  ⚠️ PAS de filtre sur session.status :
+ *  Scénario partagé : A identifie (sessionA) et commande pour lui + son ami
+ *  dans UNE seule order O_A (session_id=sessionA). L'ami scanne aussi → sessionB.
+ *  A paye ses plats par carte → closeSessionAction(sessionA) ferme sessionA.
+ *  Si on filtrait par session.status='active', O_A disparaîtrait de la vue de
+ *  l'ami (sessionA closed) → l'ami voit plus l'addition et ne peut plus payer.
+ *
+ *  Les vieilles sessions de test sont filtrées par created_at (12h) en protection.
+ */
 export async function getTableOrders(tableId: string): Promise<OrderWithItems[]> {
+  const since12h = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString()
   const { data, error } = await db()
     .from('orders')
-    .select(`*, order_items (*), session:sessions!inner (*)`)
+    .select(`*, order_items (*), session:sessions (*)`)
     .eq('table_id', tableId)
     .eq('payment_status', 'pending')
-    .eq('session.status', 'active')
+    .gte('created_at', since12h)
     .order('created_at')
   if (error) throw error
   return (data ?? []) as unknown as OrderWithItems[]

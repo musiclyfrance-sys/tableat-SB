@@ -17,6 +17,7 @@ export type OrderItemModifier = {
 
 export type OrderItem = {
   id: string
+  dish_id: string | null  // null possible si le plat a été supprimé du menu après la commande
   dish_name: string
   quantity: number
   unit_price: number   // maps from dish_price in DB
@@ -62,17 +63,24 @@ export function useRealtimeOrders(restaurantId: string) {
   const fetchOrders = useCallback(async () => {
     if (!restaurantId) { setLoading(false); return }
 
+    // Note — avril 2026 : on NE filtre PLUS sur payment_status='pending'.
+    // Avant, une commande payée (cash ou carte) mais dont le service n'était
+    // pas terminé (items en preparing/ready) disparaissait de la cuisine et du
+    // serveur → plats fantômes jamais livrés. Maintenant on garde toutes les
+    // commandes actives, y compris 'delivered' (cash à encaisser = delivered +
+    // payment_status=pending). Seules les commandes 'delivered + paid' sont
+    // vraiment terminées — on laisse les pages consommatrices filtrer si besoin.
     const { data, error } = await supabase
       .from('orders')
       .select(`
         id, table_id, session_id, status, payment_method, payment_status, total_amount, created_at,
         tables!inner(internal_name, restaurant_id),
-        order_items(id, dish_name, dish_price, quantity, note, is_paid, status, order_item_modifiers(group_name, option_name, price_delta)),
+        order_items(id, dish_id, dish_name, dish_price, quantity, note, is_paid, status, order_item_modifiers(group_name, option_name, price_delta)),
         sessions(guest_name, guest_email)
       `)
       .eq('tables.restaurant_id', restaurantId)
-      .eq('payment_status', 'pending')
       .in('status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered'])
+      .or('payment_status.eq.pending,status.neq.delivered')
       .order('created_at', { ascending: true })
 
     if (error) console.error('useRealtimeOrders:', error)
@@ -92,6 +100,7 @@ export function useRealtimeOrders(restaurantId: string) {
         created_at:     o.created_at,
         items: (o.order_items ?? []).map((i: any) => ({
           id:         i.id,
+          dish_id:    i.dish_id ?? null,
           dish_name:  i.dish_name ?? '—',
           quantity:   i.quantity,
           unit_price: i.dish_price ?? 0,

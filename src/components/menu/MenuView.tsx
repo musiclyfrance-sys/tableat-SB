@@ -4,6 +4,7 @@ import { cn, formatPrice } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import { translations } from '@/lib/menuTranslations'
 import DishDetailModal from './DishDetailModal'
+import OrderDishTracker from './OrderDishTracker'
 
 // ─── Personnalisation plats (migration 011) ─────────────────────────────────
 // Un plat peut avoir N groupes de choix ("Cuisson", "Accompagnement").
@@ -424,23 +425,10 @@ export default function MenuView({
 
   const activeDishes = categories.find((c) => c.id === activeCat)?.dishes ?? []
 
-  // Order status banner — affiche uniquement pour pending / preparing / ready
-  // (pas pour 'delivered' : le plat est à table, le bouton "Payer" prend le relais)
-  const STATUS_INFO: Record<string, { emoji: string; fr: string; ar: string; en: string; color: string }> = {
-    pending:   { emoji: '⏳', fr: 'En attente de validation…', ar: 'بانتظار التأكيد…', en: 'Waiting for confirmation…', color: 'bg-amber-500/10 border-amber-400/30 text-amber-700' },
-    confirmed: { emoji: '✅', fr: 'Commande confirmée !',    ar: 'تم تأكيد الطلب !', en: 'Order confirmed!',          color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
-    preparing: { emoji: '👨‍🍳', fr: 'En préparation…',  ar: 'جاري التحضير…',   en: 'Preparing…',      color: 'bg-amber-500/10 border-amber-400/30 text-amber-700' },
-    ready:     { emoji: '🍽️', fr: 'Prêt à servir !',   ar: 'جاهز للتقديم !',  en: 'Ready to serve!', color: 'bg-green-500/10 border-green-400/30 text-green-700' },
-    // 'delivered' est intentionnellement absent : on ne montre pas le banner
-  }
-
-  // On cherche le statut actif le plus "visible" (pending → ready, pas delivered)
-  const STATUS_PRIORITY = ['pending', 'confirmed', 'preparing', 'ready']
-  const activeStatuses = confirmedOrders
-    ? (confirmedOrders as any[]).map((o) => o.status ?? o.order_status)
-    : []
-  const latestStatus = STATUS_PRIORITY.slice().reverse().find((s) => activeStatuses.includes(s)) ?? null
-  const bannerInfo = latestStatus ? (STATUS_INFO[latestStatus] ?? null) : null
+  // Suivi par plat — remplace l'ancienne bannière unique (qui masquait le détail
+  // et affichait "Prêt à servir" même si 2/3 plats étaient encore en prépa).
+  // Le composant OrderDishTracker gère sa propre logique (liste filtrée, tri,
+  // compteur, collapsible). Affiché seulement si au moins 1 plat est en cours.
 
   // Y a-t-il une commande livrée et non payée (items encore unpaid) ? → banner "À régler"
   // On vérifie les items réels, pas seulement payment_status (qui peut rester
@@ -540,37 +528,14 @@ export default function MenuView({
         </div>
       </div>
 
-      {/* ── Bannière suivi commande ── */}
-      {bannerInfo && (
-        <div className={cn(
-          'mx-4 mt-3 px-4 py-3 rounded-2xl border flex items-center gap-3',
-          bannerInfo.color
-        )}>
-          <span className="text-xl flex-shrink-0">{bannerInfo.emoji}</span>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold">
-              {lang === 'fr' ? bannerInfo.fr : lang === 'ar' ? bannerInfo.ar : bannerInfo.en}
-            </p>
-            <p className="text-xs opacity-70 mt-0.5">
-              {latestStatus === 'pending'
-                ? (lang === 'fr' ? 'Le restaurant valide votre commande…'
-                  : lang === 'ar' ? 'المطعم يؤكد طلبك…'
-                  : 'The restaurant is confirming your order…')
-                : (lang === 'fr' ? 'Votre commande est en cours…'
-                  : lang === 'ar' ? 'طلبك قيد المعالجة…'
-                  : 'Your order is being processed…')}
-            </p>
-          </div>
-          {/* Indicateur animé */}
-          <div className="flex gap-1 flex-shrink-0">
-            {[0, 1, 2].map((i) => (
-              <div key={i}
-                className="w-1.5 h-1.5 rounded-full bg-current opacity-60 animate-bounce"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-            ))}
-          </div>
-        </div>
+      {/* ── Suivi par plat (remplace l'ancienne bannière unique) ── */}
+      {confirmedOrders && confirmedOrders.length > 0 && (
+        <OrderDishTracker
+          orders={confirmedOrders as any}
+          lang={lang}
+          mode="compact"
+          className="mx-4 mt-3"
+        />
       )}
 
       {/* ── Bannière "Régalé !" (quelqu'un d'autre a payé pour nous) ── */}

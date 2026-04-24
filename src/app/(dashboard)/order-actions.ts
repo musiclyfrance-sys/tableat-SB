@@ -271,9 +271,13 @@ export async function confirmCashPaymentAction(
 
   const orderIds: string[] = tableOrders.map((o: any) => o.id)
 
-  // 3. Cuisine encore en train de préparer ?
+  // 3. Cuisine (ou service) encore en cours ?
+  // On inclut 'ready' : plat prêt en cuisine mais pas encore apporté par le
+  // serveur = service non terminé. Sans ça, on finalisait payment_status='paid'
+  // trop tôt, la commande disparaissait du realtime (filtré payment_status)
+  // et le plat ready restait bloqué (6 cas observés en prod sur 7 jours).
   const stillPreparing = tableOrders.some(
-    (o: any) => ['pending', 'confirmed', 'preparing'].includes(o.status)
+    (o: any) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status)
   )
 
   if (stillPreparing) {

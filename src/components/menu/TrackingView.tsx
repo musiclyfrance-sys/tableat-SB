@@ -9,19 +9,16 @@ import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import type { OrderWithItems } from '@/lib/supabase/queries'
+import OrderDishTracker from './OrderDishTracker'
 
-// Même config que dans MenuView
-const STATUS_INFO: Record<string, {
-  emoji: string; fr: string; ar: string; en: string; color: string
-}> = {
-  pending:   { emoji: '✅', fr: 'Commande reçue !',   ar: 'تم استلام الطلب !', en: 'Order received!',  color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
-  confirmed: { emoji: '✅', fr: 'Commande confirmée', ar: 'تم تأكيد الطلب',   en: 'Order confirmed',  color: 'bg-blue-500/10 border-blue-400/30 text-blue-700' },
-  preparing: { emoji: '👨‍🍳', fr: 'En préparation…',  ar: 'جاري التحضير…',   en: 'Preparing…',       color: 'bg-amber-500/10 border-amber-400/30 text-amber-700' },
-  ready:     { emoji: '🍽️', fr: 'Prêt à servir !',   ar: 'جاهز للتقديم !',  en: 'Ready to serve!',  color: 'bg-green-500/10 border-green-400/30 text-green-700' },
-  delivered: { emoji: '🎉', fr: 'Bon appétit !',      ar: 'بالهنا والشفا !', en: 'Enjoy your meal!', color: 'bg-green-500/10 border-green-400/30 text-green-700' },
+// Couleur du bloc "Bon appétit" une fois tous les plats livrés.
+const DELIVERED_INFO = {
+  emoji: '🎉',
+  fr: 'Bon appétit !',
+  ar: 'بالهنا والشفا !',
+  en: 'Enjoy your meal!',
+  color: 'bg-green-500/10 border-green-400/30 text-green-700',
 }
-
-const STATUS_PRIORITY = ['pending', 'confirmed', 'preparing', 'ready', 'delivered']
 
 export default function TrackingView({
   lang,
@@ -40,11 +37,6 @@ export default function TrackingView({
     const t = setTimeout(() => setVisible(true), 60)
     return () => clearTimeout(t)
   }, [])
-
-  // Statut le plus avancé parmi toutes les commandes
-  const activeStatuses = orders.map((o: any) => o.status ?? o.order_status)
-  const latestStatus   = STATUS_PRIORITY.slice().reverse().find((s) => activeStatuses.includes(s)) ?? 'pending'
-  const bannerInfo     = STATUS_INFO[latestStatus] ?? STATUS_INFO.pending
 
   const allDelivered = orders.length > 0 && orders.every((o: any) => o.status === 'delivered')
 
@@ -76,33 +68,15 @@ export default function TrackingView({
           {lang === 'fr' ? `Merci ${customerName} !` : lang === 'ar' ? `شكراً ${customerName}!` : `Thank you ${customerName}!`}
         </p>
 
-        {/* ── Bannière suivi — même design que MenuView ── */}
+        {/* ── Suivi par plat (détail par item) ── */}
         {!allDelivered && (
-          <div className={cn(
-            'w-full px-4 py-3 rounded-2xl border flex items-center gap-3 mb-6',
-            bannerInfo.color
-          )}>
-            <span className="text-xl flex-shrink-0">{bannerInfo.emoji}</span>
-            <div className="flex-1 min-w-0 text-left" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-              <p className="text-sm font-bold">
-                {lang === 'fr' ? bannerInfo.fr : lang === 'ar' ? bannerInfo.ar : bannerInfo.en}
-              </p>
-              <p className="text-xs opacity-70 mt-0.5">
-                {lang === 'fr' ? 'Restez à table, on vous apporte ça !'
-                  : lang === 'ar' ? 'ابقَ في مكانك، سنحضره إليك!'
-                  : 'Stay at your table, we\'ll bring it over!'}
-              </p>
-            </div>
-            {/* Points animés — mêmes que MenuView */}
-            <div className="flex gap-1 flex-shrink-0">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="w-1.5 h-1.5 rounded-full bg-current opacity-60 animate-bounce"
-                  style={{ animationDelay: `${i * 150}ms` }}
-                />
-              ))}
-            </div>
+          <div className="mb-6 text-left">
+            <OrderDishTracker orders={orders} lang={lang} mode="expanded" />
+            <p className="text-xs text-[#99A1AF] mt-3 text-center" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+              {lang === 'fr' ? 'Restez à table, on vous apporte ça !'
+                : lang === 'ar' ? 'ابقَ في مكانك، سنحضره إليك!'
+                : 'Stay at your table, we\'ll bring it over!'}
+            </p>
           </div>
         )}
 
@@ -111,12 +85,12 @@ export default function TrackingView({
           <>
             <div className={cn(
               'w-full px-4 py-3 rounded-2xl border flex items-center gap-3 mb-6',
-              STATUS_INFO.delivered.color
+              DELIVERED_INFO.color
             )}>
-              <span className="text-xl flex-shrink-0">{STATUS_INFO.delivered.emoji}</span>
+              <span className="text-xl flex-shrink-0">{DELIVERED_INFO.emoji}</span>
               <div className="flex-1 min-w-0 text-left">
                 <p className="text-sm font-bold">
-                  {lang === 'fr' ? STATUS_INFO.delivered.fr : lang === 'ar' ? STATUS_INFO.delivered.ar : STATUS_INFO.delivered.en}
+                  {lang === 'fr' ? DELIVERED_INFO.fr : lang === 'ar' ? DELIVERED_INFO.ar : DELIVERED_INFO.en}
                 </p>
               </div>
             </div>

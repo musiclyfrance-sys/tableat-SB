@@ -315,7 +315,7 @@ function DishCard({
 // ── Menu View ──────────────────────────────────────────────────────────────
 export default function MenuView({
   categories, cart, lang, customerName, restaurantName, restaurantLogo,
-  confirmedOrders, initialSectionId,
+  confirmedOrders, initialSectionId, sessionId,
   onCartChange, onOpenCart, onGoToPayment, onCallServer,
 }: {
   categories: MenuCategory[]
@@ -330,6 +330,13 @@ export default function MenuView({
    * introuvable dans `categories`, fallback sur la 1ère catégorie.
    */
   initialSectionId?: string
+  /**
+   * ID de la session courante. Sert à filtrer le tracker et les bannières
+   * pour ne montrer QUE les plats/infos du client courant — pas ceux des
+   * autres clients de la même table. Critique en multi-user par table
+   * (feedback Yassir 24 avril 2026).
+   */
+  sessionId?: string | null
   onCartChange: (cart: CartItem[]) => void
   onOpenCart: () => void
   onGoToPayment: () => void
@@ -430,30 +437,38 @@ export default function MenuView({
   // Le composant OrderDishTracker gère sa propre logique (liste filtrée, tri,
   // compteur, collapsible). Affiché seulement si au moins 1 plat est en cours.
 
+  // Filtre multi-session : les bannières "À régler" et "Régalé" ne doivent
+  // concerner QUE les commandes de la session courante. Sinon Yassir voit
+  // "Régalé !" parce que son voisin a payé sa propre commande, ou au contraire
+  // "À régler" à cause d'un plat livré côté voisin (feedback 24 avril 2026).
+  const mySessionOrders = (confirmedOrders ?? []).filter(
+    (o: any) => !sessionId || !o.session_id || o.session_id === sessionId
+  )
+
   // Y a-t-il une commande livrée et non payée (items encore unpaid) ? → banner "À régler"
   // On vérifie les items réels, pas seulement payment_status (qui peut rester
   // 'pending' pendant que la cuisine prépare un plat pré-payé par carte).
-  const hasDeliveredUnpaid = (confirmedOrders ?? []).some(
+  const hasDeliveredUnpaid = mySessionOrders.some(
     (o: any) =>
       o.status === 'delivered' &&
       o.payment_status === 'pending' &&
       (o.order_items ?? []).some((i: any) => !i.is_paid)
   )
 
-  // Tous les items de toutes les commandes actives sont-ils déjà payés
-  // (par quelqu'un d'autre à la même table) ?
+  // Tous les items de MES commandes sont-ils déjà payés (par moi ou quelqu'un
+  // d'autre à la même table) ?
   const allItemsPaidByOther =
-    (confirmedOrders ?? []).length > 0 &&
-    (confirmedOrders ?? []).every(
+    mySessionOrders.length > 0 &&
+    mySessionOrders.every(
       (o: any) =>
         (o.order_items ?? []).length > 0 &&
         (o.order_items ?? []).every((i: any) => i.is_paid === true)
     )
   // Nom du payeur (depuis paid_by sur les items, uniquement pour carte)
   const paidByName = allItemsPaidByOther
-    ? ((confirmedOrders ?? [])
+    ? (mySessionOrders
         .flatMap((o: any) => (o.order_items ?? []).map((i: any) => i.paid_by as string | null))
-        .find((n) => !!n) ?? null)
+        .find((n: string | null) => !!n) ?? null)
     : null
 
   return (
@@ -531,12 +546,13 @@ export default function MenuView({
             Déplacé ici en avril 2026 (feedback Yassir "je ne vois pas de suivi
             clair coté client par plat") : avant le tracker était après le header
             et disparaissait dès que le client scrollait la carte. ── */}
-        {confirmedOrders && confirmedOrders.length > 0 && (
+        {mySessionOrders.length > 0 && (
           <div className="-mx-4 px-4 py-3 bg-[#111828]">
             <OrderDishTracker
               orders={confirmedOrders as any}
               lang={lang}
               mode="compact"
+              sessionId={sessionId ?? undefined}
             />
           </div>
         )}
@@ -619,7 +635,7 @@ export default function MenuView({
       </div>
 
       {/* ── Bottom bar ── */}
-      {(totalItems > 0 || (confirmedOrders && confirmedOrders.length > 0)) && (
+      {(totalItems > 0 || mySessionOrders.length > 0) && (
         <div className="fixed bottom-0 inset-x-0 px-4 pb-6 pt-2 max-w-md mx-auto">
           <div className="flex gap-2">
             {/* Cart */}
@@ -636,7 +652,7 @@ export default function MenuView({
             )}
 
             {/* Pay button — caché si tout est déjà payé par quelqu'un d'autre */}
-            {confirmedOrders && confirmedOrders.length > 0 && !allItemsPaidByOther && (
+            {mySessionOrders.length > 0 && !allItemsPaidByOther && (
               <button
                 onClick={onGoToPayment}
                 className="flex-1 bg-[#C84B31] text-white py-4 rounded-2xl font-bold text-sm active:scale-[0.98] transition-all shadow-xl shadow-[#C84B31]/30 flex items-center justify-center gap-1.5"

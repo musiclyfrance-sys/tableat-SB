@@ -24,6 +24,12 @@ export type OrderItem = {
   notes: string | null
   is_paid: boolean
   /**
+   * Nom du client ayant payé ce plat (via split bill par carte). Null tant
+   * que l'item n'est pas payé, ou si payé en cash (pas de nominatif).
+   * Utile au manager pour afficher "✓ Payé par Yassir" côté dashboard.
+   */
+  paid_by: string | null
+  /**
    * Statut cuisine par plat (migration 010).
    * Peut être différent de l'order parent : ex. entrée 'ready' / plat 'preparing'.
    * Le statut de la commande = min des statuts d'items (trigger DB).
@@ -75,7 +81,7 @@ export function useRealtimeOrders(restaurantId: string) {
       .select(`
         id, table_id, session_id, status, payment_method, payment_status, total_amount, created_at,
         tables!inner(internal_name, restaurant_id),
-        order_items(id, dish_id, dish_name, dish_price, quantity, note, is_paid, status, order_item_modifiers(group_name, option_name, price_delta)),
+        order_items(id, dish_id, dish_name, dish_price, quantity, note, is_paid, paid_by, status, order_item_modifiers(group_name, option_name, price_delta)),
         sessions(guest_name, guest_email)
       `)
       .eq('tables.restaurant_id', restaurantId)
@@ -106,6 +112,7 @@ export function useRealtimeOrders(restaurantId: string) {
           unit_price: i.dish_price ?? 0,
           notes:      i.note ?? null,
           is_paid:    i.is_paid ?? false,
+          paid_by:    i.paid_by ?? null,
           status:     (i.status ?? o.status ?? 'confirmed') as OrderItem['status'],
           // migration 011 — liste facultative, vide si le plat n'a pas de groupes
           modifiers:  ((i.order_item_modifiers ?? []) as any[]).map((m) => ({

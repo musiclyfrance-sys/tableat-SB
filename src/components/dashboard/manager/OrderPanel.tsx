@@ -35,9 +35,16 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
     || (o.items.length > 0 && o.items.every((i) => i.is_paid))
   // Total impayé (pour l'alerte de libération de table) : uniquement ce qui
   // n'a réellement pas été encaissé.
-  const unpaidTotal = orders
-    .filter((o) => !isOrderActuallyPaid(o))
-    .reduce((s, o) => s + (o.total_amount ?? 0), 0)
+  // En cas de paiement partiel par carte (split bill), on ne compte que les
+  // items NON payés — sinon on surestime l'impayé en comptant aussi les plats
+  // déjà encaissés via carte.
+  const unpaidTotal = orders.reduce((s, o) => {
+    if (isOrderActuallyPaid(o)) return s
+    const unpaidItemsSum = (o.items ?? [])
+      .filter((i) => !i.is_paid)
+      .reduce((ss, i) => ss + i.unit_price * i.quantity, 0)
+    return s + (unpaidItemsSum > 0 ? unpaidItemsSum : (o.total_amount ?? 0))
+  }, 0)
   // Commande la plus récente (pour l'affichage du statut en header)
   const latestOrder = orders[0] ?? null
   // Commandes cash à encaisser
@@ -104,6 +111,28 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                 const isCashPending = order.payment_method === 'cash'
                   && order.payment_status === 'pending'
 
+                // Paiement partiel par carte : des items sont is_paid=true
+                // MAIS pas tous → payment_method reste null côté order (markItemsPaid
+                // ne flippe payment_method='card' que quand tout est payé).
+                // Sans ce calcul, le manager voit "En préparation" sans savoir qu'une
+                // partie a déjà été payée par split bill (feedback Yassir 24 avril 2026).
+                const paidItemsCount = order.items.filter((i) => i.is_paid).length
+                const totalItemsCount = order.items.length
+                const hasPartialCardPayment =
+                  !order.payment_method
+                  && paidItemsCount > 0
+                  && paidItemsCount < totalItemsCount
+                // Les noms des payeurs (split bill par carte) — pour afficher "par Yassir, Ami"
+                const cardPayers = Array.from(new Set(
+                  order.items
+                    .filter((i) => i.is_paid && i.paid_by)
+                    .map((i) => i.paid_by as string)
+                ))
+                // Total déjà encaissé via split bill carte
+                const paidAmount = order.items
+                  .filter((i) => i.is_paid)
+                  .reduce((s, i) => s + i.unit_price * i.quantity, 0)
+
                 return (
                   <div key={order.id} className={cn(
                     'rounded-2xl border p-4',
@@ -160,10 +189,25 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                           )}>
                             {ORDER_STATUS[order.status]?.label}
                           </div>
-                          {/* Indicateur paiement : carte déjà encaissée */}
+                          {/* Indicateur paiement : carte déjà encaissée — TOUS les items sont payés */}
                           {order.payment_method === 'card' && (
-                            <div className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">
+                            <div
+                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200"
+                              title={cardPayers.length > 0 ? `Payé par ${cardPayers.join(', ')}` : undefined}
+                            >
                               ✅ 💳 Payé par carte
+                              {cardPayers.length > 0 && ` · ${cardPayers.join(', ')}`}
+                            </div>
+                          )}
+                          {/* Indicateur paiement partiel carte : certains items payés, pas tous.
+                              Ex : client a split bill et ne payé que son plat — le reste est à encaisser. */}
+                          {hasPartialCardPayment && (
+                            <div
+                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"
+                              title={cardPayers.length > 0 ? `Payé par ${cardPayers.join(', ')}` : undefined}
+                            >
+                              💳 Payé partiellement · {paidItemsCount}/{totalItemsCount} plats
+                              {cardPayers.length > 0 && ` · ${cardPayers.join(', ')}`}
                             </div>
                           )}
                           {/* Indicateur paiement : cash déjà encaissé mais cuisine prépare */}
@@ -184,10 +228,22 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                         order.items.map((item) => (
                           <div key={item.id} className="flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm text-[#111828]">
-                                <span className="text-[#C84B31] font-bold">×{item.quantity}</span>{' '}
+                              <p className={cn(
+                                'text-sm text-[#111828]',
+                                item.is_paid && 'line-through text-[#99A1AF]'
+                              )}>
+                                <span className={cn(
+                                  'font-bold',
+                                  item.is_paid ? 'text-[#99A1AF]' : 'text-[#C84B31]'
+                                )}>×{item.quantity}</span>{' '}
                                 {item.dish_name}
                               </p>
+                              {/* Mini badge "✓ Payé par X" à côté du plat quand split bill carte */}
+                              {item.is_paid && (
+                                <p className="text-[10px] font-semibold text-green-700 mt-0.5">
+                                  ✓ Payé{item.paid_by ? ` par ${item.paid_by}` : ''}
+                                </p>
+                              )}
                               {/* Modifiers (migration 011) — affichés juste sous le plat */}
                               {item.modifiers.length > 0 && (
                                 <ul className="mt-0.5 flex flex-col gap-0.5">
@@ -214,7 +270,10 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                                 <p className="text-xs text-[#99A1AF] italic mt-0.5">📝 {item.notes}</p>
                               )}
                             </div>
-                            <span className="text-xs text-[#99A1AF] flex-shrink-0 mt-0.5">
+                            <span className={cn(
+                              'text-xs flex-shrink-0 mt-0.5',
+                              item.is_paid ? 'text-[#99A1AF] line-through' : 'text-[#99A1AF]'
+                            )}>
                               {formatPrice(item.unit_price * item.quantity)}
                             </span>
                           </div>
@@ -227,6 +286,18 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                       <span className="text-xs font-semibold text-[#99A1AF]">Sous-total</span>
                       <span className="text-sm font-black text-[#111828]">{formatPrice(order.total_amount)}</span>
                     </div>
+
+                    {/* Détail paiement partiel : ce qui a été encaissé + reste à encaisser */}
+                    {hasPartialCardPayment && (
+                      <div className="mt-2 text-[11px] flex items-center justify-between gap-2">
+                        <span className="text-green-700 font-semibold">
+                          ✓ Payé carte : {formatPrice(paidAmount)}
+                        </span>
+                        <span className="text-[#C84B31] font-semibold">
+                          Reste : {formatPrice(order.total_amount - paidAmount)}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Bouton encaissement cash */}
                     {isCashPending && (

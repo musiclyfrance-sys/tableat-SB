@@ -83,9 +83,14 @@ type TrackerItem = {
   status: DishStatus
 }
 
-function collectItems(orders: OrderWithItems[]): TrackerItem[] {
+function collectItems(orders: OrderWithItems[], sessionId?: string): TrackerItem[] {
   const out: TrackerItem[] = []
   for (const o of orders) {
+    // Filtre par session : si un sessionId est passé (scénario multi-clients
+    // à la même table), on n'affiche QUE les plats de la session courante.
+    // Sans ce filtre, Yassir voit "l'entrée de son pote passe en préparation"
+    // alors qu'il n'a pas commandé d'entrée (feedback 24 avril 2026).
+    if (sessionId && (o as any).session_id && (o as any).session_id !== sessionId) continue
     for (const i of (o.order_items ?? []) as any[]) {
       const s = (i.status ?? 'confirmed') as string
       if (s === 'delivered') continue  // livré = plus intéressant pour le client
@@ -111,6 +116,7 @@ export default function OrderDishTracker({
   lang,
   mode = 'expanded',
   className,
+  sessionId,
 }: {
   orders:    OrderWithItems[]
   lang:      Lang
@@ -121,8 +127,14 @@ export default function OrderDishTracker({
    */
   mode?:     'compact' | 'expanded'
   className?: string
+  /**
+   * Si fourni, filtre les plats pour n'afficher que ceux de la session
+   * courante. Sans ce filtre, 2 clients à la même table voient les plats
+   * l'un de l'autre dans leur tracker (feedback Yassir 24 avril 2026).
+   */
+  sessionId?: string
 }) {
-  const items = collectItems(orders)
+  const items = collectItems(orders, sessionId)
 
   // Avril 2026 — le tracker démarre TOUJOURS ouvert. C'est la fonctionnalité
   // premium (Pack 2+), aucune raison de la cacher. Le client peut replier s'il

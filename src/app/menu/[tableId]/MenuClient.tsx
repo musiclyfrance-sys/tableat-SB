@@ -595,6 +595,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         restaurantLogo={restaurantLogo ?? undefined}
         customerName={customerName}
         confirmedOrders={confirmedOrders}
+        sessionId={sessionId}
         onCartChange={setCart}
         onOpenCart={() => setCartOpen(true)}
         onCallServer={() => handleCallServer('call')}

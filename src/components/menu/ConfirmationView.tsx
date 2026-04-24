@@ -234,9 +234,16 @@ export default function ConfirmationView({
     return () => clearTimeout(t)
   }, [])
 
+  // Multi-session : ne garder que les commandes de la session courante —
+  // sinon le client qui vient de payer voit les plats de son voisin encore
+  // en prépa dans son tracker post-paiement (feedback 24 avril 2026).
+  const mySessionPendingOrders = (pendingOrders ?? []).filter(
+    (o: any) => !sessionId || !o.session_id || o.session_id === sessionId
+  )
+
   // Y a-t-il au moins un plat pas encore livré ? Si oui on affiche le suivi
   // par plat en tête de page (fusion avec l'ancienne TrackingView).
-  const hasDishesInProgress = (pendingOrders ?? []).some((o: any) =>
+  const hasDishesInProgress = mySessionPendingOrders.some((o: any) =>
     (o.order_items ?? []).some((i: any) =>
       ['pending', 'confirmed', 'preparing', 'ready'].includes(i.status ?? '')
     )
@@ -277,7 +284,12 @@ export default function ConfirmationView({
         {/* ── Suivi par plat (si cuisine encore en cours après paiement cash) ── */}
         {hasDishesInProgress && (
           <div className="mt-6 text-left">
-            <OrderDishTracker orders={pendingOrders} lang={lang} mode="expanded" />
+            <OrderDishTracker
+              orders={pendingOrders}
+              lang={lang}
+              mode="expanded"
+              sessionId={sessionId ?? undefined}
+            />
             <p className="text-xs text-[#99A1AF] mt-3 text-center" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
               {lang === 'fr' ? 'Restez à table, on vous apporte ça !'
                 : lang === 'ar' ? 'ابقَ في مكانك، سنحضره إليك!'

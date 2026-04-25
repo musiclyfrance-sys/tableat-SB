@@ -28,9 +28,16 @@ type Props = {
   tables: Table[]
   selectedIds: string[]
   onChange: (ids: string[]) => void
+  /**
+   * 'dark' = la barre compacte s'affiche sur fond sombre (vue Cuisine).
+   * Le modal reste TOUJOURS en thème clair (pour rester lisible). Avant,
+   * la vue Cuisine enveloppait la barre dans un wrapper `[&_button]:text-white`
+   * qui faisait aussi blanchir les chips DU MODAL → invisibles sur fond blanc.
+   */
+  theme?: 'light' | 'dark'
 }
 
-export default function TableFilterBar({ tables, selectedIds, onChange }: Props) {
+export default function TableFilterBar({ tables, selectedIds, onChange, theme = 'light' }: Props) {
   const [open, setOpen] = useState(false)
   // État local pour éviter de re-render le parent à chaque tap
   const [draft, setDraft] = useState<string[]>(selectedIds)
@@ -83,16 +90,22 @@ export default function TableFilterBar({ tables, selectedIds, onChange }: Props)
         className={cn(
           'w-full flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition-all',
           'active:scale-[0.99]',
-          activeCount > 0
-            ? 'bg-[#111828] text-white border-[#111828] shadow-sm shadow-[#111828]/10'
-            : 'bg-white border-[#F0F1F3] text-[#111828] hover:border-[#99A1AF]/30',
+          theme === 'dark'
+            ? (activeCount > 0
+                ? 'bg-[#C84B31] text-white border-[#C84B31] shadow-sm'
+                : 'bg-white/5 text-white border-white/10 hover:bg-white/10')
+            : (activeCount > 0
+                ? 'bg-[#111828] text-white border-[#111828] shadow-sm shadow-[#111828]/10'
+                : 'bg-white border-[#F0F1F3] text-[#111828] hover:border-[#99A1AF]/30'),
         )}
         aria-label="Ouvrir le filtre par table"
       >
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <div className={cn(
             'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0',
-            activeCount > 0 ? 'bg-white/10' : 'bg-[#F7F8FA]',
+            theme === 'dark'
+              ? (activeCount > 0 ? 'bg-white/15' : 'bg-white/5')
+              : (activeCount > 0 ? 'bg-white/10' : 'bg-[#F7F8FA]'),
           )}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -102,7 +115,9 @@ export default function TableFilterBar({ tables, selectedIds, onChange }: Props)
           <div className="flex-1 min-w-0 text-left">
             <p className={cn(
               'text-xs font-semibold uppercase tracking-wide',
-              activeCount > 0 ? 'text-white/60' : 'text-[#99A1AF]',
+              theme === 'dark'
+                ? (activeCount > 0 ? 'text-white/80' : 'text-white/50')
+                : (activeCount > 0 ? 'text-white/60' : 'text-[#99A1AF]'),
             )}>Filtrer par table</p>
             <p className="text-sm font-bold truncate">{label}</p>
           </div>
@@ -122,7 +137,9 @@ export default function TableFilterBar({ tables, selectedIds, onChange }: Props)
           )}
           <svg className={cn(
             'w-4 h-4 transition-transform',
-            activeCount > 0 ? 'text-white/80' : 'text-[#99A1AF]',
+            theme === 'dark'
+              ? (activeCount > 0 ? 'text-white/90' : 'text-white/50')
+              : (activeCount > 0 ? 'text-white/80' : 'text-[#99A1AF]'),
           )} fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
           </svg>

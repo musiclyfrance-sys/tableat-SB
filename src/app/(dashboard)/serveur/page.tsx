@@ -134,8 +134,11 @@ export default function ServeurPage() {
     const hasMoreInKitchen = order.items.some(
       (i) => i.status === 'confirmed' || i.status === 'preparing'
     )
+    // Clé dépendante des plats actuellement prêts : une 2e vague (ex. dessert
+    // marqué prêt après livraison de l'entrée+plat) crée un nouveau key, donc
+    // ne reste pas coincée dans `dismissed` avec la 1re vague.
     alerts.push({
-      key:       `ready-${order.id}`,
+      key:       `ready-${order.id}-${[...itemIds].sort().join(',')}`,
       type:      'ready',
       table:     order.table_name,
       tableId:   order.table_id,
@@ -154,10 +157,17 @@ export default function ServeurPage() {
   // On prend TOUTES les commandes de la table, puis on ne garde que les
   // PLATS non encore payés (au niveau plat, pas commande). Si un plat a
   // déjà été réglé par carte, il ne doit plus apparaître dans le cash.
+  //
+  // Defensive : si unpaidItems=0 (tout a été payé par un autre moyen
+  // entre-temps — carte, write-off, etc.), on SKIP l'alerte. Sinon elle
+  // reste bloquée sur "Addition en attente" sans moyen de la résoudre
+  // car `closeSessionAction` nettoie normalement le server_call, mais si
+  // ce cleanup rate, cette défense évite l'alerte fantôme.
   for (const sc of serverCalls) {
     if (sc.reason === 'payment_cash') {
       const tableOrders = orders.filter((o) => o.table_id === sc.table_id && o.payment_status === 'pending')
       const unpaidItems = tableOrders.flatMap((o) => o.items.filter((i) => !i.is_paid))
+      if (unpaidItems.length === 0) continue  // rien à encaisser → skip
       const allDishes   = unpaidItems.map((i) => `×${i.quantity} ${i.dish_name}`)
       const allDishLines = unpaidItems.map((i) => ({
         label: `×${i.quantity} ${i.dish_name}`,
@@ -172,7 +182,7 @@ export default function ServeurPage() {
         tableId:      sc.table_id,
         orderId:      firstId,
         serverCallId: sc.id,
-        message:      unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
+        message:      `Addition : ${formatPrice(totalAmount)}`,
         createdAt:    sc.created_at,
         dishes:       allDishes,
         dishLines:    allDishLines,
@@ -189,6 +199,7 @@ export default function ServeurPage() {
       if (!alreadyCovered) {
         const tableOrders = orders.filter((o) => o.table_id === table.id && o.payment_status === 'pending')
         const unpaidItems = tableOrders.flatMap((o) => o.items.filter((i) => !i.is_paid))
+        if (unpaidItems.length === 0) continue  // rien à encaisser → skip
         const allDishes   = unpaidItems.map((i) => `×${i.quantity} ${i.dish_name}`)
         const allDishLines = unpaidItems.map((i) => ({
           label: `×${i.quantity} ${i.dish_name}`,
@@ -202,7 +213,7 @@ export default function ServeurPage() {
           table:     table.name,
           tableId:   table.id,
           orderId:   firstId,
-          message:   unpaidItems.length > 0 ? `Addition : ${formatPrice(totalAmount)}` : 'Addition en attente',
+          message:   `Addition : ${formatPrice(totalAmount)}`,
           createdAt: tableOrders[0]?.created_at ?? new Date().toISOString(),
           dishes:    allDishes,
           dishLines: allDishLines,
@@ -301,7 +312,7 @@ export default function ServeurPage() {
               const entry       = pending.get(alert.key)
               const isTaken     = !!entry
               const secondsLeft = isTaken
-                ? Math.max(0, Math.ceil((8000 - (Date.now() - entry.takenAt)) / 1000))
+                ? Math.max(0, Math.ceil((3000 - (Date.now() - entry.takenAt)) / 1000))
                 : 0
 
               return (
@@ -377,12 +388,12 @@ export default function ServeurPage() {
                     </div>
                   ) : isTaken ? (
                     <div className="flex items-center gap-2">
-                      {/* Barre de progression 8s */}
+                      {/* Barre de progression 3s */}
                       <div className="flex-1 relative">
                         <div className="h-10 rounded-xl bg-green-500/10 overflow-hidden">
                           <div
                             className="h-full bg-green-400/30 transition-all duration-500"
-                            style={{ width: `${((8 - secondsLeft) / 8) * 100}%` }}
+                            style={{ width: `${((3 - secondsLeft) / 3) * 100}%` }}
                           />
                           <div className="absolute inset-0 flex items-center justify-center">
                             <span className="text-green-700 text-sm font-semibold">✓ Pris en charge</span>

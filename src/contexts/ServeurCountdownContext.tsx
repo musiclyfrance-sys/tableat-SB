@@ -59,7 +59,9 @@ export function ServeurCountdownProvider({ children }: { children: ReactNode }) 
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
 
   // Countdown : tourne en permanence, même hors page Serveur.
-  // Après 8s → exécute l'action serveur et marque comme traité.
+  // Après 3s → exécute l'action serveur et marque comme traité.
+  // (réduit de 8s à 3s en avril 2026 — feedback Yassir : trop long, donne
+  // l'impression que le bouton bug)
   //
   // Depuis avril 2026 (règles A + C) :
   //   - 'cash'  : read-only (c'est le manager qui encaisse) → aucune action
@@ -76,7 +78,7 @@ export function ServeurCountdownProvider({ children }: { children: ReactNode }) 
         let changed = false
         const next = new Map(prev)
         for (const [key, { alert, takenAt }] of next) {
-          if (now - takenAt > 8000) {
+          if (now - takenAt > 3000) {
             if (alert.serverCallId) {
               markServerCallHandledAction(alert.serverCallId).catch(console.error)
             }

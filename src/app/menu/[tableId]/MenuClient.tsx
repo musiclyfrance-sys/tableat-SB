@@ -8,7 +8,6 @@ import type { CartItem } from '@/components/menu/MenuView'
 import CartSheet from '@/components/menu/CartSheet'
 import PaymentView from '@/components/menu/PaymentView'
 import ConfirmationView from '@/components/menu/ConfirmationView'
-import TrackingView from '@/components/menu/TrackingView'
 import SectionPickerView from '@/components/menu/SectionPickerView'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -16,7 +15,13 @@ import {
   type OrderWithItems, type Restaurant as RestaurantType,
 } from '@/lib/supabase/queries'
 
-type Step = 'welcome' | 'identify' | 'sectionPicker' | 'menu' | 'payment' | 'confirmation' | 'tracking'
+// NB : 'tracking' a été fusionné avec 'confirmation' (avril 2026). Après paiement
+// cash, le client atterrit directement sur la page de confirmation (reçu +
+// avis Google), et un suivi par plat s'affiche en tête si la cuisine prépare
+// encore. Avant, il passait par une page transitoire "Restez à table" qui
+// pouvait rester coincée si les plats n'étaient jamais marqués "servis" côté
+// serveur (bouton "Marquer comme servie" dans le dashboard).
+type Step = 'welcome' | 'identify' | 'sectionPicker' | 'menu' | 'payment' | 'confirmation'
 
 // ── Overlay animé "Commande envoyée" ─────────────────────────────────────────
 function OrderSentOverlay({ lang, onDone }: { lang: Lang; onDone: () => void }) {
@@ -76,8 +81,10 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   const [cartOpen, setCartOpen] = useState(false)
   const [showOrderSent, setShowOrderSent] = useState(false)
   const [confirmedOrders, setConfirmedOrders] = useState<OrderWithItems[]>([])
-  // Commandes à suivre après paiement cash anticipé (session fermée, cuisine en cours)
-  const [trackingOrders, setTrackingOrders] = useState<OrderWithItems[]>([])
+  // Commandes de la table encore en cours affichées en tête de la page de
+  // confirmation (paiement cash anticipé, cuisine pas finie). Vide = rien à
+  // suivre → ConfirmationView classique. Mis à jour via polling + realtime.
+  const [pendingTableOrders, setPendingTableOrders] = useState<OrderWithItems[]>([])
   // Section choisie sur l'écran SectionPicker (après saisie prénom, nouvelles sessions uniquement).
   // Passée en prop à MenuView pour auto-activer cet onglet au montage.
   const [selectedSectionId, setSelectedSectionId] = useState<string | undefined>(undefined)
@@ -165,16 +172,26 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   // ── Refetch périodique de sécurité (au cas où realtime rate un event) ──────
   // Supabase Realtime rate parfois les events UPDATE/DELETE quand un filtre
   // est posé → on refait un fetch toutes les 2s sur les steps critiques.
+  //
+  // Deux cas traités :
+  //  - step 'menu' : on rafraîchit les commandes pour que la bannière "prêt à
+  //    payer" et le tracker compact restent à jour.
+  //  - step 'confirmation' : on rafraîchit les commandes de la table en
+  //    attente de livraison pour que le tracker en tête de page disparaisse
+  //    dès que tous les plats sont servis (paiement cash anticipé).
   useEffect(() => {
-    if (step !== 'menu' && step !== 'tracking') return
+    if (step !== 'menu' && step !== 'confirmation') return
     const interval = setInterval(() => {
-      if (step === 'tracking') {
+      if (step === 'confirmation') {
         getTableOrdersForTracking(tableId).then((orders) => {
-          setTrackingOrders(orders)
-          // Tous livrés → passer à la confirmation
-          if (orders.length > 0 && orders.every((o: any) => o.status === 'delivered')) {
-            setStep('confirmation')
-          }
+          // On ne garde que les commandes avec au moins un plat pas encore livré.
+          // Les commandes 100% livrées n'ont plus d'intérêt dans le tracker.
+          const stillActive = orders.filter((o: any) =>
+            (o.order_items ?? []).some((i: any) =>
+              ['pending', 'confirmed', 'preparing', 'ready'].includes(i.status ?? '')
+            )
+          )
+          setPendingTableOrders(stillActive)
         }).catch(() => {})
       } else {
         getTableOrders(tableId).then((orders) => {
@@ -203,14 +220,17 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         schema: 'public',
         table: 'orders',
       }, () => {
-        if (stepRef.current === 'tracking') {
-          // Tracking post-paiement : session fermée, on interroge sans filtre session
+        if (stepRef.current === 'confirmation') {
+          // Page de confirmation : on suit les plats de la table pour le
+          // tracker en tête de page (paiement cash anticipé). Pas de filtre
+          // session car elle peut être fermée à ce stade.
           getTableOrdersForTracking(tableId).then((orders) => {
-            setTrackingOrders(orders)
-            // Tous livrés → passer à la confirmation
-            if (orders.length > 0 && orders.every((o: any) => o.status === 'delivered')) {
-              setStep('confirmation')
-            }
+            const stillActive = orders.filter((o: any) =>
+              (o.order_items ?? []).some((i: any) =>
+                ['pending', 'confirmed', 'preparing', 'ready'].includes(i.status ?? '')
+              )
+            )
+            setPendingTableOrders(stillActive)
           })
         } else {
           getTableOrders(tableId).then((orders) => {
@@ -224,7 +244,16 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         schema: 'public',
         table: 'order_items',
       }, () => {
-        if (stepRef.current !== 'tracking') {
+        if (stepRef.current === 'confirmation') {
+          getTableOrdersForTracking(tableId).then((orders) => {
+            const stillActive = orders.filter((o: any) =>
+              (o.order_items ?? []).some((i: any) =>
+                ['pending', 'confirmed', 'preparing', 'ready'].includes(i.status ?? '')
+              )
+            )
+            setPendingTableOrders(stillActive)
+          })
+        } else {
           getTableOrders(tableId).then((orders) => {
             setConfirmedOrders(orders)
             setHasUnpaidOrders(orders.some((o) => o.order_items.some((i: any) => !i.is_paid)))
@@ -238,7 +267,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         schema: 'public',
         table: 'sessions',
       }, () => {
-        if (stepRef.current !== 'tracking') {
+        if (stepRef.current !== 'confirmation') {
           getTableOrders(tableId).then((orders) => {
             setHasUnpaidOrders(orders.length > 0)
             setConfirmedOrders(orders)
@@ -312,39 +341,30 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   }, [sessionId, cart, restaurantId, tableId])
 
   // ── Paiement confirmé ──────────────────────────────────────────────────────
-  // allServed=true  → tous les plats sont déjà à table → confirmation directe
-  // allServed=false → paiement anticipé, cuisine encore en train de préparer
+  // Fusion avril 2026 : plus de page "tracking" transitoire. On va toujours
+  // directement à 'confirmation'. Si la cuisine a encore des plats à préparer,
+  // la ConfirmationView affichera un tracker par plat en tête de page. Sinon,
+  // c'est la confirmation classique (reçu + avis Google).
   //
   // NB : on NE remet PAS setSessionId(null) ici — la ConfirmationView en a besoin
   // pour le flow "Recevoir la facture par mail" (appelle updateSessionEmailAction).
   // Le sessionId est nettoyé dans le onDone de la ConfirmationView (retour accueil).
-  const handlePaymentConfirmed = useCallback(async (allServed = false) => {
+  const handlePaymentConfirmed = useCallback(async (_allServed = false) => {
     clearLocal()
 
-    // Paiement post-service : tous les plats déjà livrés → confirmation immédiate
-    if (allServed) {
-      setStep('confirmation')
-      return
-    }
-
-    // Paiement anticipé : vérifier si cuisine encore en prépa
-    // On filtre UNIQUEMENT les commandes récentes (10 min) pour éviter que
-    // de vieilles sessions de test non clôturées déclenchent un faux tracking.
+    // Charger en amont les commandes de la table encore en cours de prépa
+    // pour que le tracker apparaisse au premier rendu (pas d'attente polling).
     try {
-      const since10min = new Date(Date.now() - 10 * 60 * 1000).toISOString()
       const orders = await getTableOrdersForTracking(tableId)
-      const activeOrders = orders.filter(
-        (o: any) => new Date((o as any).created_at) >= new Date(since10min)
+      const stillActive = orders.filter((o: any) =>
+        (o.order_items ?? []).some((i: any) =>
+          ['pending', 'confirmed', 'preparing', 'ready'].includes(i.status ?? '')
+        )
       )
-      const stillPreparing = activeOrders.some(
-        (o: any) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status)
-      )
-      if (stillPreparing) {
-        setTrackingOrders(activeOrders)
-        setStep('tracking')
-        return
-      }
-    } catch {}
+      setPendingTableOrders(stillActive)
+    } catch {
+      setPendingTableOrders([])
+    }
 
     setStep('confirmation')
   }, [clearLocal, tableId])
@@ -355,8 +375,8 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
   // session fermée → les commandes ne s'affichent plus dans le dashboard.
   // Ce check détecte la fermeture externe et réinitialise l'état client.
   useEffect(() => {
-    // Garder hors des étapes de paiement/suivi (qui ont leur propre logique)
-    if (!sessionId || step === 'payment' || step === 'tracking' || step === 'confirmation') return
+    // Garder hors des étapes de paiement/confirmation (qui ont leur propre logique)
+    if (!sessionId || step === 'payment' || step === 'confirmation') return
 
     const checkValidity = async () => {
       try {
@@ -540,20 +560,6 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
     )
   }
 
-  if (step === 'tracking') {
-    return (
-      <TrackingView
-        lang={lang}
-        customerName={customerName}
-        orders={trackingOrders}
-        onDone={() => {
-          setCart([])
-          setStep('welcome')
-        }}
-      />
-    )
-  }
-
   if (step === 'confirmation') {
     return (
       <ConfirmationView
@@ -561,6 +567,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         customerName={customerName}
         customerEmail={customerEmail}
         sessionId={sessionId}
+        pendingOrders={pendingTableOrders}
         onEmailSaved={(email) => {
           // Persiste le choix localement pour les sessions suivantes
           setCustomerEmail(email)
@@ -569,6 +576,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         onDone={() => {
           setCart([])
           setSessionId(null)
+          setPendingTableOrders([])
           setStep('welcome')
         }}
       />
@@ -587,6 +595,7 @@ export default function MenuClient({ restaurantId, tableId, qrToken, restaurant,
         restaurantLogo={restaurantLogo ?? undefined}
         customerName={customerName}
         confirmedOrders={confirmedOrders}
+        sessionId={sessionId}
         onCartChange={setCart}
         onOpenCart={() => setCartOpen(true)}
         onCallServer={() => handleCallServer('call')}

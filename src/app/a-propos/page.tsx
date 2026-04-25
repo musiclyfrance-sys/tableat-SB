@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import Navbar from '@/components/landing/Navbar'
 import Footer from '@/components/landing/Footer'
@@ -201,14 +202,18 @@ export default function AProposPage() {
           <div className="max-w-6xl mx-auto">
             <div className="grid lg:grid-cols-2 gap-16 items-center">
 
-              {/* Left: image placeholder */}
+              {/* Left: visuel "Pourquoi le Maroc ?" */}
               <div
-                className="reveal from-left rounded-2xl overflow-hidden aspect-[4/3] bg-[#111828] flex items-center justify-center shadow-xl"
+                className="reveal from-left rounded-2xl overflow-hidden aspect-[4/3] relative shadow-xl"
                 data-delay="0"
               >
-                <span className="font-playfair text-3xl font-bold text-white tracking-tight select-none">
-                  table<span className="text-[#C84B31]">at</span>
-                </span>
+                <Image
+                  src="/visuals/pourquoi-le-maroc.jpg"
+                  alt="Pourquoi Tableat est fait au Maroc"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                />
               </div>
 
               {/* Right: text */}

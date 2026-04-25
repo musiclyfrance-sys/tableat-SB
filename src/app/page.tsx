@@ -497,23 +497,15 @@ export default function HomePage() {
 
                   {/* Visual */}
                   <div className="reveal" data-delay="100">
-                    {block.image ? (
-                      <div className="rounded-2xl overflow-hidden aspect-[4/3] relative shadow-xl">
-                        <Image
-                          src={block.image}
-                          alt={block.imageAlt}
-                          fill
-                          sizes="(max-width: 1024px) 100vw, 50vw"
-                          className="object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div className="bg-[#F7F8FA] rounded-2xl p-6 sm:p-8 border border-[#F7F8FA] min-h-[280px] flex items-center justify-center">
-                        <p className="text-[#99A1AF] text-sm italic text-center leading-relaxed">
-                          {block.visualPlaceholder}
-                        </p>
-                      </div>
-                    )}
+                    <div className="rounded-2xl overflow-hidden aspect-[4/3] relative shadow-xl">
+                      <Image
+                        src={block.image}
+                        alt={block.imageAlt}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        className="object-cover"
+                      />
+                    </div>
                   </div>
                 </div>
               ))}

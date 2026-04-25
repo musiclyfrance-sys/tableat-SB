@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import Navbar from '@/components/landing/Navbar'
 import Footer from '@/components/landing/Footer'
@@ -20,21 +21,24 @@ const STEPS = [
     num: '01',
     title: 'Le client scanne',
     desc: "Le QR code est posé sur la table. Un coup de caméra suffit — pas d'app, pas de compte, pas de mot de passe. Le client choisit ensuite sa langue : français, arabe ou anglais.",
-    visual: "Visuel : QR code sur une table, téléphone qui scanne",
+    image: '/visuals/le-client-scanne.jpg',
+    imageAlt: 'Client scannant un QR code Tableat sur une table de restaurant',
     icon: 'M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.243m-4.243 0l-4.243-4.243M9.343 9.343L5.1 5.1m4.243 4.243L5.1 13.757M12 12l4.243 4.243m0 0l4.243-4.243',
   },
   {
     num: '02',
     title: 'Il commande',
     desc: "Il voit le menu avec les photos HD, les descriptions, les tags végétarien et épicé. Il ajoute ce qu'il veut à son panier et valide. La cuisine reçoit la commande en temps réel, instantanément.",
-    visual: '[Visuel : écran de téléphone affichant le menu Tableat avec photos de plats et bouton "Ajouter"]',
+    image: '/visuals/il-commande.jpg',
+    imageAlt: 'Écran de téléphone affichant le menu Tableat',
     icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01',
   },
   {
     num: '03',
     title: 'Il paye en 30 secondes',
     desc: "Carte ou espèces, chacun paye sa part ou l'addition entière. En 30 secondes, c'est réglé. Votre serveur n'a plus à faire la tournée des tables pour encaisser.",
-    visual: '[Visuel : écran de téléphone sur la page paiement Tableat, avec les options "Carte" et "Cash" et le total]',
+    image: '/visuals/il-paye-en-30-secondes.jpg',
+    imageAlt: 'Page de paiement Tableat avec options carte et cash',
     icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z',
   },
 ]
@@ -50,7 +54,8 @@ const FEATURES_BLOCKS = [
       { icon: '🔔', text: 'Appel serveur en un clic' },
       { icon: '💳', text: 'Partage d\'addition entre convives' },
     ],
-    visual: "Visuel : menu Tableat avec photos de tajines et couscous",
+    image: '/visuals/pour-vos-clients.jpg',
+    imageAlt: 'Menu Tableat avec photos de tajines et couscous',
     flip: false,
   },
   {
@@ -63,7 +68,9 @@ const FEATURES_BLOCKS = [
       { icon: '🔔', text: 'Alertes serveur en temps réel' },
       { icon: '✏️', text: 'Menu modifiable en direct depuis le dashboard' },
     ],
-    visual: '[Visuel : dashboard manager sur tablette, plan de salle coloré avec tables en différents statuts, ambiance sombre et professionnelle]',
+    image: null,
+    imageAlt: '',
+    visualPlaceholder: '[Visuel : dashboard manager sur tablette, plan de salle coloré avec tables en différents statuts, ambiance sombre et professionnelle]',
     flip: true,
   },
   {
@@ -76,7 +83,8 @@ const FEATURES_BLOCKS = [
       { icon: '📅', text: 'Filtrage par date, semaine, mois' },
       { icon: '📤', text: 'Export CSV/Excel pour votre comptable' },
     ],
-    visual: "Visuel : analytics Tableat avec graphique CA et KPIs",
+    image: '/visuals/pour-vous-le-gerant.jpg',
+    imageAlt: 'Analytics Tableat avec graphique CA et KPIs',
     flip: false,
   },
 ]
@@ -410,9 +418,15 @@ export default function HomePage() {
                     <h3 className="text-[#111828] text-xl font-bold mb-3 relative z-10">{step.title}</h3>
                     <p className="text-[#99A1AF] text-sm leading-relaxed mb-6 relative z-10">{step.desc}</p>
 
-                    {/* Visual placeholder */}
-                    <div className="bg-[#F7F8FA] rounded-xl p-4 text-[10px] text-[#99A1AF] italic leading-relaxed border border-dashed border-[#99A1AF]/20">
-                      {step.visual}
+                    {/* Visual */}
+                    <div className="rounded-xl overflow-hidden bg-[#F7F8FA] aspect-[4/3] relative">
+                      <Image
+                        src={step.image}
+                        alt={step.imageAlt}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover"
+                      />
                     </div>
                   </div>
                 </div>
@@ -484,11 +498,23 @@ export default function HomePage() {
 
                   {/* Visual */}
                   <div className="reveal" data-delay="100">
-                    <div className="bg-[#F7F8FA] rounded-2xl p-6 sm:p-8 border border-[#F7F8FA] min-h-[280px] flex items-center justify-center">
-                      <p className="text-[#99A1AF] text-sm italic text-center leading-relaxed">
-                        {block.visual}
-                      </p>
-                    </div>
+                    {block.image ? (
+                      <div className="rounded-2xl overflow-hidden aspect-[4/3] relative shadow-xl">
+                        <Image
+                          src={block.image}
+                          alt={block.imageAlt}
+                          fill
+                          sizes="(max-width: 1024px) 100vw, 50vw"
+                          className="object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="bg-[#F7F8FA] rounded-2xl p-6 sm:p-8 border border-[#F7F8FA] min-h-[280px] flex items-center justify-center">
+                        <p className="text-[#99A1AF] text-sm italic text-center leading-relaxed">
+                          {block.visualPlaceholder}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

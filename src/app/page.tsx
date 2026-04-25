@@ -68,9 +68,8 @@ const FEATURES_BLOCKS = [
       { icon: '🔔', text: 'Alertes serveur en temps réel' },
       { icon: '✏️', text: 'Menu modifiable en direct depuis le dashboard' },
     ],
-    image: null,
-    imageAlt: '',
-    visualPlaceholder: '[Visuel : dashboard manager sur tablette, plan de salle coloré avec tables en différents statuts, ambiance sombre et professionnelle]',
+    image: '/visuals/pour-votre-equipe.jpg',
+    imageAlt: 'Dashboard manager, serveur et cuisine Tableat',
     flip: true,
   },
   {

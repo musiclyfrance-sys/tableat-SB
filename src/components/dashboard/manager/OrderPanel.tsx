@@ -244,6 +244,14 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                                   ✓ Payé{item.paid_by ? ` par ${item.paid_by}` : ''}
                                 </p>
                               )}
+                              {/* Cash en attente : le client a déclaré qu'il payera en cash
+                                  (markItemsForCashPending). Item pas encore is_paid : on attend
+                                  que le manager clique "Cash encaissé" pour finaliser. */}
+                              {!item.is_paid && item.paid_by && (
+                                <p className="text-[10px] font-semibold text-[#C84B31] mt-0.5">
+                                  💵 {item.paid_by} attend de payer cash
+                                </p>
+                              )}
                               {/* Modifiers (migration 011) — affichés juste sous le plat */}
                               {item.modifiers.length > 0 && (
                                 <ul className="mt-0.5 flex flex-col gap-0.5">
@@ -299,25 +307,6 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                       </div>
                     )}
 
-                    {/* Bouton encaissement cash — visible aussi sur paiement partiel
-                        (split bill : Yassir a payé sa part par carte, son ami paie cash)
-                        confirmCashPaymentAction gère les deux cas : full cash + reste à payer */}
-                    {(isCashPending || hasPartialCardPayment) && (
-                      <button
-                        disabled={isPending}
-                        onClick={() => startTransition(async () => {
-                          await confirmCashPaymentAction(order.id)
-                        })}
-                        className="mt-3 w-full bg-[#C84B31] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-50 transition-colors"
-                      >
-                        {isPending
-                          ? '…'
-                          : hasPartialCardPayment
-                            ? `✓ Cash encaissé — ${formatPrice(order.total_amount - paidAmount)}`
-                            : `✓ Cash encaissé — ${formatPrice(order.total_amount)}`}
-                      </button>
-                    )}
-
                     {/* Boutons Accepter / Refuser pour les commandes en attente de validation */}
                     {order.status === 'pending' && (
                       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -368,9 +357,32 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
           )}
         </div>
 
-        {/* Bouton Libérer la table (affiché si la table est occupée) */}
+        {/* Footer : actions niveau TABLE (cash encaissé + libérer) */}
         {table.status !== 'libre' && (
-          <div className="px-6 py-4 border-t border-[#F7F8FA] flex-shrink-0">
+          <div className="px-6 py-4 border-t border-[#F7F8FA] flex-shrink-0 flex flex-col gap-2">
+
+            {/* Bouton CASH ENCAISSÉ niveau table — apparaît dès qu'il reste à payer.
+                confirmCashPaymentAction agit au niveau TABLE :
+                - encaisse tous les items non payés (sans réécraser les paiements carte déjà faits)
+                - préserve les paid_by déjà attribués (split bill cash) → badges "✓ Payé par X"
+                - ferme les sessions actives (les clients voient "Paiement confirmé") */}
+            {unpaidTotal > 0 && orders.length > 0 && (
+              <button
+                disabled={isPending}
+                onClick={() => startTransition(async () => {
+                  // n'importe quel orderId de la table fonctionne : l'action gère niveau table
+                  await confirmCashPaymentAction(orders[0].id)
+                  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+                    try { navigator.vibrate?.(20) } catch {}
+                  }
+                })}
+                className="w-full py-3 rounded-xl text-sm font-bold bg-[#C84B31] text-white hover:bg-[#C84B31]/90 disabled:opacity-50 transition-colors shadow-sm"
+              >
+                {isPending ? '…' : `✓ Cash encaissé — ${formatPrice(unpaidTotal)}`}
+              </button>
+            )}
+
+            {/* Libérer la table — option secondaire (perte si addition non réglée) */}
             <button
               disabled={isPending}
               onClick={() => {
@@ -379,7 +391,6 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                 } else {
                   startTransition(async () => {
                     const res = await freeTableManuallyAction(table.id)
-                    // micro-haptic sur mobile quand dispo
                     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
                       try { navigator.vibrate?.(20) } catch {}
                     }

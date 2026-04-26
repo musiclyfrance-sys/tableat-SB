@@ -437,6 +437,31 @@ export async function markItemsPaid(params: {
   }
 }
 
+/**
+ * Marque qui va payer en cash (split bill cash) sans encore valider l'encaissement.
+ *
+ * Utilisé quand le client clique "Payer en cash" sur le menu : on enregistre
+ * `paid_by` sur ses items (sans toucher `is_paid`) pour que le manager voie
+ * côté dashboard "Sofia attend de payer cash 55 MAD" et puisse confirmer
+ * l'encaissement plus tard. Quand le manager clique "Cash encaissé",
+ * confirmCashPaymentAction passe is_paid=true en préservant paid_by, ce qui
+ * affiche le badge "✓ Payé par Sofia" en vert.
+ *
+ * Sans ce mécanisme, les items cash sortent du dashboard avec juste "✓ Payé"
+ * sans nom — impossible de tracer qui a payé quoi en split bill cash.
+ */
+export async function markItemsForCashPending(params: {
+  itemIds: string[]
+  paidBy: string
+}) {
+  if (params.itemIds.length === 0) return
+  const { error } = await db()
+    .from('order_items')
+    .update({ paid_by: params.paidBy })
+    .in('id', params.itemIds)
+  if (error) throw error
+}
+
 // ── APPELS SERVEUR ────────────────────────────────────────────────────────────
 
 export async function createServerCall(params: {

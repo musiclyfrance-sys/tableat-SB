@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { cn, formatPrice } from '@/lib/utils'
 import type { Lang } from '@/lib/menuTranslations'
 import { createClient } from '@/lib/supabase/client'
-import { getTableOrders, markItemsPaid, createServerCall, type OrderWithItems } from '@/lib/supabase/queries'
+import { getTableOrders, markItemsPaid, markItemsForCashPending, createServerCall, type OrderWithItems } from '@/lib/supabase/queries'
 import { closeSessionAction } from '@/app/(dashboard)/order-actions'
 
 // V1 : cash + carte côté client.
@@ -187,7 +187,18 @@ export default function PaymentView({
       if (method === 'cash') {
         // ─── CASH ─────────────────────────────────────────────────────────
         // Pas de pourboire dans l'app (donné au serveur directement en cash).
-        // On notifie le serveur + écran d'attente jusqu'à confirmation manager.
+        // 1. On marque les items du payeur avec paid_by (sans is_paid encore)
+        //    → côté manager, on voit "Sofia attend de payer 55 MAD cash"
+        //    → quand manager confirme l'encaissement, paid_by est préservé
+        //      → badge "✓ Payé par Sofia" en vert (cohérent avec split bill carte)
+        const itemsToTag = splitMode === 'all'
+          ? allUnpaidItems.map((i) => i.id)
+          : allUnpaidItems.filter((i) => selectedItemIds.has(i.id)).map((i) => i.id)
+        await markItemsForCashPending({
+          itemIds: itemsToTag,
+          paidBy: customerName || customerEmail,
+        })
+        // 2. On notifie le serveur + écran d'attente jusqu'à confirmation manager.
         await createServerCall({
           restaurantId,
           sessionId,

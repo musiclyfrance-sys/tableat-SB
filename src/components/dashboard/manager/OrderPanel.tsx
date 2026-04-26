@@ -299,8 +299,10 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                       </div>
                     )}
 
-                    {/* Bouton encaissement cash */}
-                    {isCashPending && (
+                    {/* Bouton encaissement cash — visible aussi sur paiement partiel
+                        (split bill : Yassir a payé sa part par carte, son ami paie cash)
+                        confirmCashPaymentAction gère les deux cas : full cash + reste à payer */}
+                    {(isCashPending || hasPartialCardPayment) && (
                       <button
                         disabled={isPending}
                         onClick={() => startTransition(async () => {
@@ -308,7 +310,11 @@ export default function OrderPanel({ table, orders, onClose }: Props) {
                         })}
                         className="mt-3 w-full bg-[#C84B31] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#C84B31]/90 disabled:opacity-50 transition-colors"
                       >
-                        {isPending ? '…' : `✓ Cash encaissé — ${formatPrice(order.total_amount)}`}
+                        {isPending
+                          ? '…'
+                          : hasPartialCardPayment
+                            ? `✓ Cash encaissé — ${formatPrice(order.total_amount - paidAmount)}`
+                            : `✓ Cash encaissé — ${formatPrice(order.total_amount)}`}
                       </button>
                     )}
 

@@ -20,7 +20,7 @@ const STEPS = [
   {
     num: '01',
     title: 'Le client scanne',
-    desc: "Le QR code est posé sur la table. Un coup de caméra suffit — pas d'app, pas de compte, pas de mot de passe. Le client choisit ensuite sa langue : français, arabe ou anglais.",
+    desc: "Le QR code est posé sur la table et un coup de caméra suffit. Le menu s'ouvre instantanément avec les photos et les détails de vos plats dans une interface fluide et intuitive.",
     image: '/visuals/le-client-scanne.jpg',
     imageAlt: 'Client scannant un QR code Tableat sur une table de restaurant',
     icon: 'M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.243m-4.243 0l-4.243-4.243M9.343 9.343L5.1 5.1m4.243 4.243L5.1 13.757M12 12l4.243 4.243m0 0l4.243-4.243',
@@ -28,7 +28,7 @@ const STEPS = [
   {
     num: '02',
     title: 'Il commande',
-    desc: "Il voit le menu avec les photos HD, les descriptions, les tags végétarien et épicé. Il ajoute ce qu'il veut à son panier et valide. La cuisine reçoit la commande en temps réel, instantanément.",
+    desc: "Il voit le menu avec les photos et détails des plats, choisit ses options, écrit ses notes (\"sans harissa\"), et valide. En 2 secondes, la commande est déjà affichée en cuisine.",
     image: '/visuals/il-commande.jpg',
     imageAlt: 'Écran de téléphone affichant le menu Tableat',
     icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01',
@@ -36,7 +36,7 @@ const STEPS = [
   {
     num: '03',
     title: 'Il paye en 30 secondes',
-    desc: "Carte ou espèces, chacun paye sa part ou l'addition entière. En 30 secondes, c'est réglé. Votre serveur n'a plus à faire la tournée des tables pour encaisser.",
+    desc: "Carte, espèces ou TPE, chacun paye sa part ou l'addition entière, en 30 secondes chrono. Votre serveur n'a plus à courir dans tous les sens. Il sert mieux et plus vite.",
     image: '/visuals/il-paye-en-30-secondes.jpg',
     imageAlt: 'Page de paiement Tableat avec options carte et cash',
     icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z',
@@ -46,7 +46,7 @@ const STEPS = [
 const FEATURES_BLOCKS = [
   {
     eyebrow: 'Pour vos clients',
-    title: 'Une expérience qui étonne, sans effort',
+    title: 'Une expérience fluide et sans friction',
     desc: "Vos clients n'ont rien à installer. Ils scannent, voient un beau menu avec des vraies photos, commandent en français, en arabe ou en anglais, et paient comme ils veulent. Tout ça depuis leur téléphone, en moins d'une minute.",
     features: [
       { icon: '🌍', text: 'Menu trilingue FR / عر / EN' },
@@ -61,7 +61,7 @@ const FEATURES_BLOCKS = [
   {
     eyebrow: 'Pour votre équipe',
     title: 'Manager, serveur, cuisine : chacun a son écran',
-    desc: "Votre manager voit le plan de salle en temps réel. Votre serveur reçoit les alertes instantanément — appel, cash à encaisser, plat prêt. La cuisine voit la file de préparation et avance commande par commande.",
+    desc: "Votre manager voit le plan de salle en temps réel. Votre serveur reçoit les alertes instantanément, appel, cash à encaisser, plat prêt. La cuisine voit la file de préparation et avance commande par commande.",
     features: [
       { icon: '🗺️', text: 'Plan de salle avec statuts en direct' },
       { icon: '👨‍🍳', text: 'Vue cuisine dédiée avec file de prépa' },
@@ -74,8 +74,8 @@ const FEATURES_BLOCKS = [
   },
   {
     eyebrow: 'Pour vous, le gérant',
-    title: 'Vos chiffres. Toujours. Sur la plage horaire que vous voulez.',
-    desc: "CA du jour, heures de pointe, plats les plus commandés, répartition carte vs cash — tout est là, filtrable par période. Le rapport de caisse se génère automatiquement chaque soir. Vous n'avez plus à calculer quoi que ce soit.",
+    title: 'Vos chiffres et données, sans rien calculer.',
+    desc: "CA du jour, heures de pointe, plats les plus commandés, répartition carte/cash, filtrable par jour, semaine ou mois. Le rapport de caisse se génère tout seul chaque soir et exportable directement pour votre comptable.",
     features: [
       { icon: '📊', text: 'Analytics complets avec graphiques' },
       { icon: '📄', text: 'Rapport de caisse quotidien auto' },
@@ -146,9 +146,61 @@ const PRICING_PLANS = [
   },
 ]
 
+const SCHEMA_SOFTWARE = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Tableat",
+  "operatingSystem": "Web",
+  "applicationCategory": "BusinessApplication",
+  "url": "https://tableat.ma",
+  "description": "Menu QR trilingue, commandes et paiement à table pour restaurants au Maroc. Sans application à télécharger.",
+  "offers": {
+    "@type": "AggregateOffer",
+    "priceCurrency": "MAD",
+    "lowPrice": "299",
+    "highPrice": "899",
+    "offerCount": 3,
+  },
+  "areaServed": { "@type": "Country", "name": "Morocco" },
+}
+
+const SCHEMA_FAQ = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Est-ce que mes clients doivent télécharger une application ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Non. Vos clients scannent simplement le QR code avec l'appareil photo de leur téléphone. Aucune app à télécharger, aucun compte à créer." },
+    },
+    {
+      "@type": "Question",
+      "name": "Combien coûte Tableat ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Tableat propose 3 plans : Essentiel à 299 MAD/mois, Business à 699 MAD/mois et Premium à 899 MAD/mois. La démo est gratuite, sans engagement." },
+    },
+    {
+      "@type": "Question",
+      "name": "Est-ce que ça marche pour les paiements en espèces ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Oui. Quand un client choisit de payer en espèces, votre serveur reçoit une alerte directement dans l'application." },
+    },
+    {
+      "@type": "Question",
+      "name": "Est-ce que Tableat marche pour les cafés et les brasseries ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Oui, Tableat est conçu pour tous les types d'établissements : restaurants, cafés, brasseries, hôtel-restaurant. Si vous servez des clients à table au Maroc, Tableat s'adapte." },
+    },
+    {
+      "@type": "Question",
+      "name": "Comment fonctionne le rapport de caisse quotidien ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Chaque soir, Tableat génère automatiquement un rapport de caisse complet avec le CA, le nombre de commandes, la répartition carte/cash, et la TVA pré-calculée." },
+    },
+  ],
+}
+
 export default function HomePage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SCHEMA_SOFTWARE) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SCHEMA_FAQ) }} />
       <ScrollRevealInit />
       <Navbar />
 
@@ -188,9 +240,8 @@ export default function HomePage() {
 
                 {/* Sub */}
                 <p className="animate-fade-in delay-200 text-white/55 text-lg leading-relaxed mb-10 max-w-md font-light">
-                  Tableat connecte votre salle, votre cuisine et votre caisse en une seule plateforme.
-                  Du menu digital à l'addition,
-                  <strong className="text-white/80 font-medium"> vos clients vivent une expérience soignée et vous encaissez plus vite.</strong>
+                  Tableat connecte votre salle, votre cuisine et votre caisse dans un seul outil.
+                  <strong className="text-white/80 font-medium"> Vos clients commandent et paient depuis leur téléphone, votre équipe reçoit les alertes en temps réel et vous encaissez plus vite.</strong>
                 </p>
 
                 {/* CTAs */}
@@ -355,25 +406,41 @@ export default function HomePage() {
         {/* ═══════════════════════════════════
             CHIFFRE CLÉ — Impact visuel
         ═══════════════════════════════════ */}
-        <section className="py-24 px-5 sm:px-8 bg-white border-b border-[#F7F8FA]" aria-label="Notre valeur ajoutée">
-          <div className="max-w-4xl mx-auto text-center">
-            <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
-              Notre Valeur ajoutée
+        <section className="py-24 px-5 sm:px-8 bg-white border-b border-[#F7F8FA]" aria-label="Pourquoi Tableat">
+          <div className="max-w-5xl mx-auto text-center">
+            <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-10">
+              Pourquoi Tableat
             </p>
-            <h2 className="reveal delay-100 mb-6 leading-tight">
-              <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-3xl sm:text-4xl lg:text-5xl">
-                <CountUp end={30} duration={2600} />
-              </span>
-              <span className="font-playfair text-[#C84B31] text-3xl sm:text-4xl lg:text-5xl font-normal italic ml-2 sm:ml-3">
-                secondes
-              </span>
-            </h2>
-            <p className="reveal delay-200 text-lg sm:text-xl text-[#111828] font-normal mb-6 max-w-xl mx-auto leading-relaxed">
-              C'est le temps qu'il faut à un client pour régler son addition avec Tableat.
-            </p>
-            <p className="reveal delay-300 text-[#99A1AF] text-base max-w-lg mx-auto leading-relaxed">
-              Pas de machine à carte qui met du temps à fonctionner. Pas de serveur qui court pour rendre la monnaie.
-              Pas d'attente inutile. Juste 30 secondes, et c'est fait.
+            <div className="reveal delay-100 grid grid-cols-1 sm:grid-cols-3 gap-10 mb-12">
+              <div>
+                <p className="mb-2">
+                  <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-4xl sm:text-5xl">
+                    <CountUp end={30} duration={2600} />
+                  </span>
+                  <span className="font-playfair text-[#C84B31] text-4xl sm:text-5xl font-normal italic ml-2">secondes</span>
+                </p>
+                <p className="text-[#99A1AF] text-sm leading-relaxed max-w-xs mx-auto">Pour régler l'addition — carte ou espèces</p>
+              </div>
+              <div>
+                <p className="mb-2">
+                  <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-4xl sm:text-5xl">
+                    <CountUp end={2} duration={1200} />
+                  </span>
+                  <span className="font-playfair text-[#C84B31] text-4xl sm:text-5xl font-normal italic ml-2">secondes</span>
+                </p>
+                <p className="text-[#99A1AF] text-sm leading-relaxed max-w-xs mx-auto">Le temps que met votre cuisine à recevoir une commande</p>
+              </div>
+              <div>
+                <p className="mb-2">
+                  <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-4xl sm:text-5xl">&lt;&nbsp;20</span>
+                  <span className="font-playfair text-[#C84B31] text-4xl sm:text-5xl font-normal italic ml-2">min</span>
+                </p>
+                <p className="text-[#99A1AF] text-sm leading-relaxed max-w-xs mx-auto">Pour installer Tableat dans votre restaurant</p>
+              </div>
+            </div>
+            <p className="reveal delay-200 text-[#99A1AF] text-base max-w-lg mx-auto leading-relaxed">
+              Pas de machine à carte lente. Pas de serveur qui court pour rendre la monnaie.
+              Pas d'attente qui agace. Vos clients partent satisfaits, et votre prochaine table s'installe plus vite.
             </p>
           </div>
         </section>
@@ -529,7 +596,7 @@ export default function HomePage() {
                   <em className="text-[#C84B31]">En temps réel.</em>
                 </h2>
                 <p className="reveal delay-200 text-white/50 text-base leading-relaxed mb-8">
-                  Plan de salle, commandes en cours, alertes serveur, file cuisine et analytics — tout est synchronisé en direct. Vous n'avez pas besoin de courir dans tous les sens pour savoir ce qui se passe.
+                  Plan de salle, commandes en cours, alertes serveur, file cuisine et analytics, tout est synchronisé en direct. Vous n'avez pas besoin de courir dans tous les sens pour savoir ce qui se passe.
                 </p>
 
                 <div className="reveal delay-300 flex flex-col gap-4">
@@ -682,8 +749,8 @@ export default function HomePage() {
               &ldquo;Votre restaurant<br />mérite mieux.&rdquo;
             </h2>
             <p className="reveal delay-200 text-white/85 text-base sm:text-lg leading-relaxed mb-10 max-w-lg mx-auto">
-              Rejoignez les restaurants marocains qui ont déjà fait le choix de la simplicité et de la modernité.
-              La démo est gratuite, sans engagement.
+              Rejoignez les restaurants qui encaissent plus vite, servent mieux et dorment plus tranquilles.
+              30 minutes de démo gratuites et pas d'engagement.
             </p>
             <div className="reveal delay-300 flex flex-col sm:flex-row gap-4 justify-center">
               <Link

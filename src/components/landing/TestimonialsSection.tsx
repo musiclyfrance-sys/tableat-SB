@@ -61,7 +61,7 @@ export default function TestimonialsSection() {
             Témoignages
           </p>
           <h2 className="font-playfair text-3xl sm:text-4xl font-bold text-[#111828] leading-tight">
-            Ce qu'ils disent de Tableat
+            Ce que les restaurateurs disent de Tableat
           </h2>
         </div>
 

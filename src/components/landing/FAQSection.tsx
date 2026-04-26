@@ -26,6 +26,14 @@ const FAQS = [
     q: "Est-ce que Tableat fonctionne pour les grands restaurants avec beaucoup de tables ?",
     a: "Oui. Le plan Business et Premium vous donnent des tables et des plats illimités. Que vous ayez 10 tables ou 100, le système s'adapte. Le plan de salle en temps réel et la vue cuisine sont justement conçus pour gérer beaucoup d'activité en simultané.",
   },
+  {
+    q: "Combien coûte Tableat ?",
+    a: "Tableat propose 3 plans : Essentiel à 299 MAD/mois (15 tables, 60 plats), Business à 699 MAD/mois (tables et plats illimités, analytics complets) et Premium à 899 MAD/mois (setup complet, séance photo menu incluse, account manager dédié). La démo est gratuite, sans engagement.",
+  },
+  {
+    q: "Est-ce que Tableat marche pour les cafés et les brasseries ?",
+    a: "Oui, Tableat est conçu pour tous les types d'établissements : restaurants, cafés, brasseries, riad avec restaurant, hôtel-restaurant... Si vous servez des clients à table au Maroc, Tableat s'adapte à votre établissement.",
+  },
 ]
 
 export default function FAQSection() {

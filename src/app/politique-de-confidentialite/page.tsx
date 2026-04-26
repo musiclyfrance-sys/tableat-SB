@@ -4,6 +4,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Politique de confidentialité — Tableat',
   description: 'Politique de confidentialité et protection des données personnelles de tableat.ma',
+  alternates: { canonical: 'https://tableat.ma/politique-de-confidentialite' },
 }
 
 export default function PolitiqueConfidentialitePage() {

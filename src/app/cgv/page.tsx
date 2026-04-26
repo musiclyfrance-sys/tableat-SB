@@ -4,6 +4,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Conditions générales de vente — Tableat',
   description: 'Conditions générales de vente de la plateforme Tableat (tableat.ma)',
+  alternates: { canonical: 'https://tableat.ma/cgv' },
 }
 
 export default function CGVPage() {

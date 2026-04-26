@@ -40,9 +40,9 @@ export default function DemoForm() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="font-playfair text-3xl font-bold text-[#111828] mb-4">
+          <h1 className="font-playfair text-3xl font-bold text-[#111828] mb-4">
             Bien reçu !
-          </h2>
+          </h1>
           <p className="text-[#99A1AF] text-lg leading-relaxed max-w-lg mx-auto">
             Nous vous rappelons d&apos;ici 24 heures.
             <br />
@@ -63,12 +63,11 @@ export default function DemoForm() {
           {/* Texte gauche */}
           <div className="reveal">
             <p className="text-sm font-semibold text-[#C84B31] uppercase tracking-wider mb-3">Démo gratuite</p>
-            <h2 className="text-4xl font-bold text-[#111828] leading-tight mb-6">
+            <h1 className="text-4xl font-bold text-[#111828] leading-tight mb-6">
               Voyez Tableat<br />en action.
-            </h2>
+            </h1>
             <p className="text-[#99A1AF] leading-relaxed mb-8">
-              On vous prépare une démo personnalisée pour votre restaurant en 30 minutes.
-              Si ça vous convient, on crée votre compte et vous êtes opérationnel en 24h.
+              En 30 minutes, vous voyez Tableat sur un vrai menu, de vrais plats, de vraies tables. Si ça vous correspond, on crée votre compte le jour même et vous êtes opérationnel en 24h.
             </p>
             <div className="flex flex-col gap-4">
               {[
@@ -92,7 +91,7 @@ export default function DemoForm() {
               {[
                 { value: '< 30min', label: 'Démo personnalisée' },
                 { value: '24h', label: 'Mise en ligne' },
-                { value: '0€', label: 'Pour commencer' },
+                { value: '0 MAD', label: 'Pour commencer' },
               ].map((stat, i) => (
                 <div key={i} className="text-center">
                   <p className="text-2xl font-bold text-[#111828]">{stat.value}</p>

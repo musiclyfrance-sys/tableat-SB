@@ -25,7 +25,7 @@ const values = [
   },
   {
     title: 'Proximité',
-    desc: 'On est au Maroc, on parle darija, on comprend vos contraintes. Le support, c\'est un vrai humain.',
+    desc: 'On parle darija et on comprend vos contraintes. Un support avec de vraies personnes derrière et disponibles 7j/7.',
   },
 ]
 
@@ -48,7 +48,7 @@ const steps = [
   {
     num: '04',
     title: 'Le client paye, vous encaissez',
-    desc: 'Paiement en ligne (CB, Apple Pay, Google Pay) ou en espèces avec alerte serveur. L\'argent arrive directement sur votre compte bancaire.',
+    desc: 'Le client paye en ligne, espèces ou TPE. La transaction est enregistrée automatiquement dans votre rapport de caisse.',
   },
 ]
 
@@ -63,7 +63,7 @@ const beliefs = [
   },
   {
     title: 'Le long terme',
-    desc: 'On ne cherche pas à vendre vite. On cherche des restaurants qui utilisent Tableat pendant des années.',
+    desc: 'Notre seul revenu, c\'est votre abonnement. Vous savez ce que vous payez. On sait ce qu\'on doit mériter.',
   },
   {
     title: 'La transparence',
@@ -129,8 +129,8 @@ export default function AProposPage() {
                   Notre mission
                 </h2>
                 <p className="reveal text-[#99A1AF] text-lg leading-relaxed" data-delay="100">
-                  Rendre les outils numériques accessibles à tous les restaurateurs du Maroc —
-                  du petit café de quartier au grand restaurant de Casablanca. Sans jargon,
+                  Rendre les outils numériques accessibles à tous les restaurateurs du Maroc,
+                  du petit café de quartier au grand restaurant de la ville. Sans jargon,
                   sans formation longue, sans investissement lourd.
                 </p>
               </div>
@@ -228,12 +228,12 @@ export default function AProposPage() {
                   className="reveal text-[#99A1AF] text-lg leading-relaxed mb-10"
                   data-delay="200"
                 >
-                  Le Maroc a l'une des cultures de restauration les plus riches au monde.
-                  Des centaines de milliers de restaurants, cafés et brasseries — mais des
-                  outils numériques pensés pour l'Europe ou les États-Unis, pas pour ici.
-                  On a voulu construire quelque chose fait au Maroc, pour le Maroc. Avec
-                  le paiement mobile local, l'arabe dans le menu, et un support qui répond
-                  en darija si besoin.
+                  Des centaines de milliers de restaurants marocains tournent chaque jour sans aucun outil
+                  numérique vraiment adapté. Les solutions disponibles ont été conçues pour l'Europe ou
+                  l'Amérique du Nord, dans des marchés qui n'ont rien à voir avec le Maroc. On a voulu
+                  changer ça en construisant quelque chose qui rivalise avec les meilleures solutions mondiales
+                  tout en étant pensé entièrement pour la réalité marocaine. L'arabe est natif dans le menu,
+                  le cash est un vrai mode de paiement et le support parle votre langue.
                 </p>
 
                 {/* Stat bar */}

@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: 'Blog — Tableat | Conseils pour restaurateurs au Maroc',
   description:
     'Conseils, guides et actualités pour les restaurateurs marocains. Comment améliorer votre service, augmenter vos ventes et simplifier votre gestion.',
+  alternates: { canonical: 'https://tableat.ma/blog' },
 }
 
 const ARTICLES = [

@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /manager
+Disallow: /serveur
+Disallow: /cuisine
+Disallow: /api/
+Disallow: /login
+Disallow: /auth/
+
+Sitemap: https://tableat.ma/sitemap.xml

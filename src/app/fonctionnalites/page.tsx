@@ -390,7 +390,8 @@ export default function FonctionnalitesPage() {
               Tout ce que Tableat fait pour votre restaurant
             </h1>
             <p className="reveal text-lg md:text-xl text-gray-brand leading-relaxed mb-10" data-delay="200">
-              Du QR code sur votre table jusqu'à votre rapport de caisse du soir — Tableat gère tout.
+              Du menu digital sur votre table jusqu'à l'export comptable du soir.
+              Tableat gère toutes les opérations à votre place.
             </p>
             <div className="reveal" data-delay="300">
               <Link
@@ -419,7 +420,7 @@ export default function FonctionnalitesPage() {
                   Ce que vit votre client
                 </h2>
                 <p className="reveal text-gray-brand text-lg leading-relaxed" data-delay="200">
-                  En 3 taps, votre client commande et paye sans jamais appeler un serveur. Une expérience fluide, moderne, et pensée pour le Maroc.
+                  Votre client pointe son téléphone sur le QR code. En quelques taps, il voit le menu, commande, et paye en carte ou espèces. Pas d'app à télécharger. Pas de compte à créer. Une expérience fluide et un repas sans friction.
                 </p>
               </div>
 
@@ -479,7 +480,7 @@ export default function FonctionnalitesPage() {
                   Ce que vous voyez en temps réel
                 </h2>
                 <p className="reveal text-gray-brand text-lg leading-relaxed" data-delay="200">
-                  Votre restaurant sous contrôle, depuis n'importe quel appareil. Chaque table, chaque commande, chaque alerte — sans vous déplacer.
+                  Votre restaurant sous contrôle, depuis n'importe quel appareil. Chaque table, chaque commande, chaque alerte et sans vous déplacer.
                 </p>
 
                 {/* Dashboard visual */}
@@ -534,7 +535,7 @@ export default function FonctionnalitesPage() {
                   La cuisine sait tout, en temps réel
                 </h2>
                 <p className="reveal text-gray-brand text-lg leading-relaxed mb-10" data-delay="200">
-                  Dès qu'un client valide sa commande, elle apparaît en cuisine. Pas de papier, pas d'erreur de retranscription.
+                  Dès qu'un client valide sa commande, elle apparaît en cuisine sans erreur de retranscription. La cuisine voit les notes spéciales directement sous chaque plat.
                 </p>
                 <div className="space-y-7">
                   {kitchenFeatures.map(({ Icon, title, desc }, i) => (
@@ -644,10 +645,10 @@ export default function FonctionnalitesPage() {
           </div>
           <div className="max-w-3xl mx-auto text-center relative z-10">
             <h2 className="reveal font-playfair text-3xl md:text-4xl lg:text-5xl font-bold italic text-white leading-tight mb-6">
-              Prêt à transformer votre service ?
+              Prêt à gérer votre restaurant autrement ?
             </h2>
             <p className="reveal text-white/85 text-lg mb-10" data-delay="100">
-              Rejoignez les restaurants qui ont choisi de travailler plus simplement, et de servir mieux.
+              Rejoignez les restaurants qui encaissent plus vite, servent mieux et dorment plus tranquilles. 30 minutes de démo gratuites et pas d'engagement.
             </p>
             <div className="reveal flex flex-col sm:flex-row gap-4 justify-center" data-delay="200">
               <Link

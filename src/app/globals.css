@@ -317,6 +317,77 @@ body {
   color: var(--terra);
 }
 
+/* ── Tarifs page — bordure dorée animée Signature, badge Best seller, custom highlight ── */
+@keyframes tarifGoldShimmer {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes tarifBadgeShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+@keyframes tarifBadgeGlow {
+  0%, 100% { box-shadow: 0 8px 24px -6px rgba(200, 75, 49, 0.5); }
+  50%      { box-shadow: 0 8px 32px -4px rgba(200, 75, 49, 0.75), 0 0 0 4px rgba(200, 75, 49, 0.1); }
+}
+@keyframes tarifStarSpin {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(180deg); }
+}
+@keyframes tarifHighlightShimmer {
+  0%       { left: -100%; }
+  60%, 100% { left: 200%; }
+}
+
+.tarif-card-signature {
+  background: linear-gradient(135deg, #E5CD9C, #C9A96E, #9B8048, #C9A96E, #E5CD9C);
+  background-size: 300% 300%;
+  animation: tarifGoldShimmer 8s ease infinite;
+  padding: 2px;
+  position: relative;
+  border-radius: 28px;
+}
+.tarif-card-signature::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 26px;
+  background: white;
+  z-index: 0;
+}
+.tarif-card-signature > * { position: relative; z-index: 1; }
+
+.tarif-pack-name-gold {
+  background: linear-gradient(135deg, #9B8048, #C9A96E, #9B8048);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.tarif-bestseller-badge {
+  background: linear-gradient(90deg, #C84B31, #D85F45, #C84B31);
+  background-size: 200% 100%;
+  animation: tarifBadgeShimmer 3s ease-in-out infinite, tarifBadgeGlow 2.5s ease-in-out infinite;
+}
+.tarif-bestseller-badge .star {
+  display: inline-block;
+  animation: tarifStarSpin 4s linear infinite;
+}
+
+.tarif-custom-highlight {
+  position: relative;
+  overflow: hidden;
+}
+.tarif-custom-highlight::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 50%; height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.08), transparent);
+  animation: tarifHighlightShimmer 3.5s ease-in-out infinite;
+}
+
 /* ── Motion preference ───────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

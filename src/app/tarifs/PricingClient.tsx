@@ -265,7 +265,7 @@ export default function PricingClient() {
   const [openDetails, setOpenDetails] = useState<Record<string, boolean>>({})
   const [openFAQ, setOpenFAQ] = useState<number | null>(null)
   const [mobilePackIdx, setMobilePackIdx] = useState(1)
-  const [mobileOpenSection, setMobileOpenSection] = useState<number>(0)
+  const [openSection, setOpenSection] = useState<number | null>(null)
 
   const subPriceLine = (p: typeof PLANS[number]) =>
     billing === 'monthly'
@@ -275,11 +275,11 @@ export default function PricingClient() {
   return (
     <>
       {/* ═══════════════════════════════════
-          TOGGLE Mensuel / Annuel
+          TOGGLE Mensuel / Annuel + sous-titre global
       ═══════════════════════════════════ */}
       <section className="bg-white pt-4 pb-2 px-5 sm:px-8">
-        <div className="flex justify-center">
-          <div className="inline-flex items-center gap-1 p-1.5 bg-[#F7F8FA] border border-[#ECEAE6] rounded-full">
+        <div className="flex flex-col items-center gap-5">
+          <div className="inline-flex items-center gap-1 p-1.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-full">
             <button
               onClick={() => setBilling('monthly')}
               className={`px-5 py-2.5 rounded-full text-sm font-medium transition-colors ${
@@ -302,6 +302,10 @@ export default function PricingClient() {
               </span>
             </button>
           </div>
+          <p className="reveal inline-flex items-center gap-2 text-[13px] sm:text-sm font-medium text-[#C84B31]">
+            <Gift size={16} />
+            1<sup className="text-[10px] -top-1.5 relative">er</sup> mois offert sur tous les packs
+          </p>
         </div>
       </section>
 
@@ -319,12 +323,10 @@ export default function PricingClient() {
 
               const baseClasses = 'reveal relative rounded-[28px] flex flex-col transition-transform duration-300'
               const cardClasses = isEssentiel
-                ? `${baseClasses} bg-[#F8F4ED] text-[#111828]`
+                ? `${baseClasses} bg-[#F7F8FA] border border-[#E5E7EB] text-[#111828]`
                 : isBusiness
-                ? `${baseClasses} bg-[#111828] text-white shadow-2xl shadow-[#111828]/30 lg:-translate-y-3`
+                ? `${baseClasses} bg-[#111828] text-white shadow-2xl shadow-[#111828]/30`
                 : `${baseClasses} tarif-card-signature text-[#111828]`
-
-              const innerPaddingTop = isBusiness ? 'pt-[60px]' : 'pt-9'
 
               return (
                 <div key={p.id} className={cardClasses} data-delay={isEssentiel ? '0' : isBusiness ? '100' : '200'}>
@@ -336,44 +338,36 @@ export default function PricingClient() {
                     </div>
                   )}
 
-                  <div className={`${innerPaddingTop} px-7 pb-9 sm:px-8 flex flex-col flex-1`}>
+                  <div className="pt-9 px-7 pb-9 sm:px-8 flex flex-col flex-1">
                     {/* Pack name + tagline */}
-                    <h2 className={`font-playfair font-medium text-[30px] tracking-tight mb-1 ${isSignature ? 'tarif-pack-name-gold' : ''}`}>
+                    <h2 className={`font-fraunces font-bold text-[30px] tracking-[-0.01em] leading-[1.1] mb-1.5 ${isSignature ? 'tarif-pack-name-gold' : ''}`}>
                       {p.name}
                     </h2>
-                    <p className={`text-sm mb-7 ${isBusiness ? 'text-white/60' : 'text-[#6B6B6B]'}`}>
+                    <p className={`text-sm leading-snug min-h-[24px] mb-8 ${isBusiness ? 'text-white/60' : 'text-[#6B6B6B]'}`}>
                       {p.tagline}
                     </p>
 
                     {/* Prix */}
-                    <div className="flex items-baseline gap-1.5 mb-1">
-                      <span className="font-playfair font-medium text-[56px] leading-none tracking-tight">
+                    <div className="flex items-baseline gap-1.5 mb-3">
+                      <span className="font-fraunces font-medium text-[56px] leading-none tracking-[-0.02em] tnum">
                         {fmt(billing === 'monthly' ? p.monthly : p.annual)}
                       </span>
                       <span className={`text-[15px] ${isBusiness ? 'text-white/55' : 'text-[#6B6B6B]'}`}>
                         MAD / mois
                       </span>
                     </div>
-                    <p className={`text-[13px] leading-snug min-h-[38px] mb-1 ${isBusiness ? 'text-white/55' : 'text-[#6B6B6B]'}`}>
+                    <p className={`text-[13px] leading-snug min-h-[38px] mb-6 ${isBusiness ? 'text-white/55' : 'text-[#6B6B6B]'}`}>
                       {subPriceLine(p)}
                     </p>
 
-                    {/* 1 mois offert (sur Business uniquement, en surbrillance) */}
-                    {isBusiness && (
-                      <div className="inline-flex items-center gap-2 bg-[#C84B31]/15 border border-[#C84B31]/40 rounded-full px-3 py-1.5 mt-2 mb-3 self-start">
-                        <Gift size={14} />
-                        <span className="text-[12px] font-semibold text-white">1er mois offert sur tous les packs</span>
-                      </div>
-                    )}
-
                     {/* Description */}
-                    <p className={`text-sm leading-relaxed mt-6 mb-6 ${isBusiness ? 'text-white/85' : 'text-[#111828]/85'}`}>
+                    <p className={`text-sm leading-relaxed min-h-[68px] mb-6 ${isBusiness ? 'text-white/85' : 'text-[#111828]/85'}`}>
                       {p.description}
                     </p>
 
                     {/* Bonus annuel */}
-                    <div className={`flex items-start gap-2.5 px-4 py-3.5 rounded-2xl text-[13px] leading-snug mb-6 ${
-                      isEssentiel ? 'bg-white border border-[#E9E1D2]' :
+                    <div className={`flex items-start gap-2.5 px-4 py-3.5 rounded-2xl text-[13px] leading-snug min-h-[100px] mb-6 ${
+                      isEssentiel ? 'bg-white border border-[#E5E7EB]' :
                       isBusiness ? 'bg-white/[0.06] border border-white/10' :
                       'bg-gradient-to-br from-[#C9A96E]/10 to-[#C9A96E]/3 border border-[#E5CD9C]'
                     }`}>
@@ -387,6 +381,9 @@ export default function PricingClient() {
                         <span className={isBusiness ? 'text-white/75' : 'text-[#6B6B6B]'}>{p.bonusAnnuel}</span>
                       </div>
                     </div>
+
+                    {/* Spacer pour pousser CTA en bas si l'ensemble laisse du jeu */}
+                    <div className="flex-1" aria-hidden="true" />
 
                     {/* CTA */}
                     <Link
@@ -426,7 +423,7 @@ export default function PricingClient() {
                       style={{ maxHeight: isOpen ? '1400px' : '0px' }}
                     >
                       <div className={`mt-6 mb-6 h-px ${
-                        isEssentiel ? 'bg-[#E9E1D2]' :
+                        isEssentiel ? 'bg-[#E5E7EB]' :
                         isBusiness ? 'bg-white/10' :
                         'bg-gradient-to-r from-transparent via-[#E5CD9C] to-transparent'
                       }`} />
@@ -457,11 +454,6 @@ export default function PricingClient() {
               )
             })}
           </div>
-
-          {/* Garantie sous la grille */}
-          <p className="reveal text-center text-sm text-[#99A1AF] mt-10">
-            Premier mois offert sur tous les packs · Sans engagement en mensuel · Résiliation en 1 clic
-          </p>
         </div>
       </section>
 
@@ -482,8 +474,8 @@ export default function PricingClient() {
                 <span className="inline-block px-3.5 py-1.5 rounded-full bg-white/8 border border-white/15 text-[11px] tracking-[0.18em] uppercase font-semibold mb-4">
                   Sur devis
                 </span>
-                <h3 className="font-playfair font-medium text-[32px] sm:text-[44px] leading-[1.05] tracking-tight mb-4">
-                  Custom — pour les besoins <em className="not-italic text-[#C84B31] italic">hors-norme</em>
+                <h3 className="font-fraunces font-bold text-[32px] sm:text-[44px] leading-[1.05] tracking-tight mb-4">
+                  Custom
                 </h3>
                 <p className="text-white/70 text-base leading-relaxed mb-7">
                   Tableat s&apos;adapte à n&apos;importe quelle organisation, n&apos;importe quel concept. On construit ensemble une solution sur mesure.
@@ -533,32 +525,32 @@ export default function PricingClient() {
       {/* ═══════════════════════════════════
           ADD-ONS — liste menu-style
       ═══════════════════════════════════ */}
-      <section className="bg-white pb-24 px-5 sm:px-8" aria-label="Add-ons">
+      <section className="bg-[#F7F8FA] py-24 px-5 sm:px-8" aria-label="Add-ons">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
             <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
               Add-ons
             </p>
-            <h2 className="reveal delay-100 font-playfair text-3xl sm:text-5xl font-medium text-[#111828] tracking-tight leading-[1.05]">
-              Pour aller <em className="text-[#C84B31] italic">plus loin</em>
+            <h2 className="reveal delay-100 font-fraunces text-3xl sm:text-5xl font-bold text-[#111828] tracking-tight leading-[1.05]">
+              Pour aller <em className="text-[#C84B31] italic font-medium">plus loin</em>
             </h2>
             <p className="reveal delay-200 mt-4 text-[#99A1AF] text-base max-w-xl mx-auto">
               Disponibles en complément de n&apos;importe quel pack.
             </p>
           </div>
 
-          <div className="reveal delay-300 bg-[#F8F4ED] rounded-3xl overflow-hidden">
+          <div className="reveal delay-300 bg-white rounded-3xl overflow-hidden border border-[#E5E7EB] shadow-sm">
             {ADDONS.map((a, i) => (
               <div
                 key={i}
-                className="group relative grid grid-cols-[44px_1fr_auto] sm:grid-cols-[44px_1fr_auto] items-center gap-4 sm:gap-6 px-5 sm:px-8 py-5 sm:py-6 border-b border-dashed border-[#E9E1D2] last:border-b-0 hover:bg-[#EFE9DD] transition-colors"
+                className="group relative grid grid-cols-[44px_1fr_auto] sm:grid-cols-[44px_1fr_auto] items-center gap-4 sm:gap-6 px-5 sm:px-8 py-5 sm:py-6 border-b border-dashed border-[#E5E7EB] last:border-b-0 hover:bg-[#F7F8FA] transition-colors"
               >
                 <span className="absolute left-0 top-0 bottom-0 w-0 group-hover:w-1 bg-[#C84B31] transition-all duration-200" aria-hidden="true" />
-                <div className="w-11 h-11 rounded-xl bg-white border border-[#E9E1D2] flex items-center justify-center text-[#C84B31] flex-shrink-0 group-hover:bg-[#C84B31] group-hover:text-white group-hover:border-[#C84B31] transition-colors">
+                <div className="w-11 h-11 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] flex items-center justify-center text-[#C84B31] flex-shrink-0 group-hover:bg-[#C84B31] group-hover:text-white group-hover:border-[#C84B31] transition-colors">
                   {addonIcon(a.icon)}
                 </div>
                 <div className="min-w-0">
-                  <h4 className="font-playfair font-medium text-[17px] sm:text-[19px] text-[#111828] tracking-tight leading-snug">
+                  <h4 className="font-fraunces font-bold text-[17px] sm:text-[19px] text-[#111828] tracking-tight leading-snug">
                     {a.title}
                   </h4>
                   <p className="text-[13px] sm:text-[14px] text-[#6B6B6B] mt-0.5 leading-snug">
@@ -566,7 +558,7 @@ export default function PricingClient() {
                   </p>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <p className="font-playfair font-medium text-[17px] sm:text-[19px] text-[#111828] leading-tight whitespace-nowrap">
+                  <p className="font-fraunces font-medium text-[17px] sm:text-[19px] text-[#111828] leading-tight tracking-[-0.01em] tnum whitespace-nowrap">
                     {a.price}
                   </p>
                   <p className="text-[11px] text-[#9B9B9B] mt-1 whitespace-nowrap">
@@ -580,70 +572,95 @@ export default function PricingClient() {
       </section>
 
       {/* ═══════════════════════════════════
-          COMPARE TABLE — Desktop + Mobile tabs
+          COMPARE TABLE — Desktop accordion + Mobile tabs accordion
       ═══════════════════════════════════ */}
-      <section className="bg-white pb-24 px-5 sm:px-8" aria-label="Comparaison">
+      <section className="bg-white py-24 px-5 sm:px-8" aria-label="Comparaison">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
             <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
               Comparaison
             </p>
-            <h2 className="reveal delay-100 font-playfair text-3xl sm:text-5xl font-medium text-[#111828] tracking-tight leading-[1.05]">
-              Ce qui est inclus dans <em className="text-[#C84B31] italic">chaque pack</em>
+            <h2 className="reveal delay-100 font-fraunces text-3xl sm:text-5xl font-bold text-[#111828] tracking-tight leading-[1.05]">
+              Ce qui est inclus dans <em className="text-[#C84B31] italic font-medium">chaque pack</em>
             </h2>
+            <p className="reveal delay-200 mt-4 text-[#99A1AF] text-base max-w-xl mx-auto">
+              Cliquez sur une catégorie pour voir le détail.
+            </p>
           </div>
 
-          {/* Desktop ≥ 768px */}
-          <div className="reveal delay-200 hidden md:block bg-[#F8F4ED] rounded-3xl overflow-hidden">
-            {/* Header sticky */}
-            <div className="sticky top-0 z-10 bg-[#F8F4ED]/95 backdrop-blur grid grid-cols-[1.6fr_1fr_1.1fr_1fr] gap-4 px-8 py-7 items-end">
+          {/* Desktop ≥ 768px : accordion exclusif */}
+          <div className="reveal delay-200 hidden md:block bg-[#F7F8FA] rounded-3xl overflow-hidden border border-[#E5E7EB]">
+            {/* Header */}
+            <div className="grid grid-cols-[1.6fr_1fr_1.1fr_1fr] gap-4 px-8 py-7 items-end bg-white border-b border-[#E5E7EB]">
               <div className="text-sm text-[#6B6B6B] font-medium">Fonctionnalité</div>
               <div className="text-center px-2 py-3 rounded-2xl">
-                <div className="font-playfair font-medium text-[18px] text-[#111828]">Essentiel</div>
-                <div className="text-[13px] text-[#6B6B6B] mt-0.5">{fmt(PLANS[0].monthly)} MAD/mois</div>
+                <div className="font-fraunces font-bold text-[18px] text-[#111828] tracking-[-0.01em]">Essentiel</div>
+                <div className="text-[13px] text-[#6B6B6B] mt-0.5 tnum">{fmt(PLANS[0].monthly)} MAD/mois</div>
               </div>
               <div className="text-center px-2 py-3 rounded-2xl bg-[#111828] text-white">
-                <div className="font-playfair font-medium text-[18px] text-white">Business</div>
-                <div className="text-[13px] text-white/65 mt-0.5">{fmt(PLANS[1].monthly)} MAD/mois</div>
+                <div className="font-fraunces font-bold text-[18px] text-white tracking-[-0.01em]">Business</div>
+                <div className="text-[13px] text-white/65 mt-0.5 tnum">{fmt(PLANS[1].monthly)} MAD/mois</div>
               </div>
               <div className="text-center px-2 py-3 rounded-2xl">
-                <div className="font-playfair font-medium text-[18px] text-[#111828]">Signature</div>
-                <div className="text-[13px] text-[#6B6B6B] mt-0.5">{fmt(PLANS[2].monthly)} MAD/mois</div>
+                <div className="font-fraunces font-bold text-[18px] text-[#111828] tracking-[-0.01em] tarif-pack-name-gold">Signature</div>
+                <div className="text-[13px] text-[#6B6B6B] mt-0.5 tnum">{fmt(PLANS[2].monthly)} MAD/mois</div>
               </div>
             </div>
 
-            {/* Body */}
+            {/* Body — accordion exclusif */}
             <div>
-              {COMPARE.map((s, sIdx) => (
-                <div key={sIdx}>
-                  <div className="px-8 pt-5 pb-3 text-[12px] tracking-[0.15em] uppercase text-[#C84B31] font-bold border-t border-[#E9E1D2]">
-                    {s.category}
-                  </div>
-                  {s.rows.map((r, rIdx) => (
-                    <div
-                      key={rIdx}
-                      className="grid grid-cols-[1.6fr_1fr_1.1fr_1fr] gap-4 px-8 py-3.5 items-center hover:bg-white/40 transition-colors"
+              {COMPARE.map((s, sIdx) => {
+                const isOpen = openSection === sIdx
+                return (
+                  <div
+                    key={sIdx}
+                    className={`border-t border-[#E5E7EB] first:border-t-0 ${isOpen ? 'bg-white' : ''}`}
+                  >
+                    <button
+                      onClick={() => setOpenSection(isOpen ? null : sIdx)}
+                      className="w-full px-8 py-5 flex items-center justify-between gap-3 text-left hover:bg-white transition-colors"
+                      aria-expanded={isOpen}
                     >
-                      <div className="text-sm text-[#111828]">{r[0]}</div>
-                      <div className="text-center text-sm">
-                        <CompareCell value={r[1]} />
-                      </div>
-                      <div className="text-center text-sm bg-[#111828]/[0.03] -mx-2 px-2 py-1.5 rounded">
-                        <CompareCell value={r[2]} />
-                      </div>
-                      <div className="text-center text-sm">
-                        <CompareCell value={r[3]} />
+                      <span className="text-[12px] tracking-[0.15em] uppercase text-[#C84B31] font-bold">
+                        {s.category}
+                      </span>
+                      <span className={`flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180 text-[#C84B31]' : 'text-[#6B6B6B]'}`}>
+                        <Chev />
+                      </span>
+                    </button>
+                    <div
+                      className="overflow-hidden transition-[max-height] duration-500 ease-out"
+                      style={{ maxHeight: isOpen ? '2000px' : '0px' }}
+                    >
+                      <div className="pb-3">
+                        {s.rows.map((r, rIdx) => (
+                          <div
+                            key={rIdx}
+                            className="grid grid-cols-[1.6fr_1fr_1.1fr_1fr] gap-4 px-8 py-3.5 items-center hover:bg-[#F7F8FA] transition-colors"
+                          >
+                            <div className="text-sm text-[#111828]">{r[0]}</div>
+                            <div className="text-center text-sm">
+                              <CompareCell value={r[1]} />
+                            </div>
+                            <div className="text-center text-sm bg-[#111828]/[0.04] -mx-2 px-2 py-1.5 rounded">
+                              <CompareCell value={r[2]} />
+                            </div>
+                            <div className="text-center text-sm">
+                              <CompareCell value={r[3]} />
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  ))}
-                </div>
-              ))}
+                  </div>
+                )
+              })}
             </div>
           </div>
 
           {/* Mobile < 768px : tabs + accordion */}
-          <div className="reveal delay-200 md:hidden bg-[#F8F4ED] rounded-3xl overflow-hidden">
-            <div className="sticky top-0 z-10 grid grid-cols-3 gap-1.5 p-2.5 bg-white border-b border-[#E9E1D2]">
+          <div className="reveal delay-200 md:hidden bg-[#F7F8FA] rounded-3xl overflow-hidden border border-[#E5E7EB]">
+            <div className="sticky top-0 z-10 grid grid-cols-3 gap-1.5 p-2.5 bg-white border-b border-[#E5E7EB]">
               {PLANS.map((p, idx) => (
                 <button
                   key={p.id}
@@ -652,12 +669,12 @@ export default function PricingClient() {
                     mobilePackIdx === idx ? 'bg-[#111828]' : 'bg-transparent'
                   }`}
                 >
-                  <span className={`block font-playfair font-medium text-sm tracking-tight ${
+                  <span className={`block font-fraunces font-bold text-sm tracking-tight ${
                     mobilePackIdx === idx ? 'text-white' : 'text-[#111828]'
                   }`}>
                     {p.name}
                   </span>
-                  <span className={`block text-[11px] mt-0.5 ${
+                  <span className={`block text-[11px] mt-0.5 tnum ${
                     mobilePackIdx === idx ? 'text-white/70' : 'text-[#6B6B6B]'
                   }`}>
                     {fmt(p.monthly)} MAD
@@ -668,15 +685,15 @@ export default function PricingClient() {
 
             <div>
               {COMPARE.map((s, sIdx) => {
-                const isOpen = mobileOpenSection === sIdx
+                const isOpen = openSection === sIdx
                 return (
                   <div
                     key={sIdx}
-                    className={`border-b border-[#E9E1D2] last:border-b-0 ${isOpen ? 'bg-white/40' : ''}`}
+                    className={`border-b border-[#E5E7EB] last:border-b-0 ${isOpen ? 'bg-white' : ''}`}
                   >
                     <button
-                      onClick={() => setMobileOpenSection(isOpen ? -1 : sIdx)}
-                      className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-white/50 transition-colors"
+                      onClick={() => setOpenSection(isOpen ? null : sIdx)}
+                      className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-white transition-colors"
                       aria-expanded={isOpen}
                     >
                       <span className="text-[13px] tracking-[0.12em] uppercase text-[#C84B31] font-bold">
@@ -690,7 +707,7 @@ export default function PricingClient() {
                       className="overflow-hidden transition-[max-height] duration-300 ease-out"
                       style={{ maxHeight: isOpen ? '1500px' : '0px' }}
                     >
-                      <div className="bg-white/50 pb-3 pt-1">
+                      <div className="pb-3 pt-1">
                         {s.rows.map((r, rIdx) => {
                           const v = r[mobilePackIdx + 1]
                           const label = r[0]
@@ -711,7 +728,7 @@ export default function PricingClient() {
                                   <div className={`text-[13px] font-semibold px-3 py-1 rounded-full whitespace-nowrap ${
                                     isOffered
                                       ? 'bg-[#C84B31] text-white border border-[#C84B31]'
-                                      : 'bg-white text-[#111828] border border-[#E9E1D2]'
+                                      : 'bg-[#F7F8FA] text-[#111828] border border-[#E5E7EB]'
                                   }`}>
                                     {v}
                                   </div>
@@ -721,7 +738,7 @@ export default function PricingClient() {
                           }
                           return (
                             <div key={rIdx} className="grid grid-cols-[28px_1fr] items-center gap-3.5 px-5 py-3">
-                              <div className="w-7 h-7 rounded-full bg-[#E9E1D2] text-[#9B9B9B] flex items-center justify-center flex-shrink-0">
+                              <div className="w-7 h-7 rounded-full bg-[#E5E7EB] text-[#9B9B9B] flex items-center justify-center flex-shrink-0">
                                 <X size={12} />
                               </div>
                               <div className="text-[14px] leading-snug text-[#9B9B9B]">{label}</div>
@@ -741,14 +758,14 @@ export default function PricingClient() {
       {/* ═══════════════════════════════════
           FAQ
       ═══════════════════════════════════ */}
-      <section className="bg-white pb-24 px-5 sm:px-8" aria-label="Questions fréquentes">
+      <section className="bg-[#F7F8FA] py-24 px-5 sm:px-8" aria-label="Questions fréquentes">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-12">
             <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
               FAQ
             </p>
-            <h2 className="reveal delay-100 font-playfair text-3xl sm:text-5xl font-medium text-[#111828] tracking-tight leading-[1.05]">
-              Questions sur la <em className="text-[#C84B31] italic">facturation</em>
+            <h2 className="reveal delay-100 font-fraunces text-3xl sm:text-5xl font-bold text-[#111828] tracking-tight leading-[1.05]">
+              Questions sur la <em className="text-[#C84B31] italic font-medium">facturation</em>
             </h2>
             <p className="reveal delay-200 mt-4 text-[#99A1AF] text-base">
               Une autre question ?{' '}
@@ -764,8 +781,8 @@ export default function PricingClient() {
               return (
                 <div
                   key={i}
-                  className={`rounded-2xl overflow-hidden transition-colors ${
-                    isOpen ? 'bg-[#EFE9DD]' : 'bg-[#F8F4ED] hover:bg-[#F2EBDF]'
+                  className={`rounded-2xl overflow-hidden transition-colors border border-[#E5E7EB] ${
+                    isOpen ? 'bg-white shadow-sm' : 'bg-white hover:bg-[#FAFBFC]'
                   }`}
                 >
                   <button
@@ -777,7 +794,7 @@ export default function PricingClient() {
                     <span className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${
                       isOpen
                         ? 'bg-[#C84B31] text-white border border-[#C84B31] rotate-45'
-                        : 'bg-white text-[#6B6B6B] border border-[#E9E1D2]'
+                        : 'bg-[#F7F8FA] text-[#6B6B6B] border border-[#E5E7EB]'
                     }`}>
                       <Plus />
                     </span>

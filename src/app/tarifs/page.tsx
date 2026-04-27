@@ -32,7 +32,7 @@ export default function TarifsPage() {
               Des tarifs simples,<br />sans surprise
             </h1>
             <p className="reveal delay-200 text-[#99A1AF] text-lg leading-relaxed max-w-xl mx-auto mb-2">
-              Choisissez le pack qui correspond à votre restaurant. Le premier mois est offert. Résiliez quand vous voulez.
+              Choisissez le pack qui correspond à votre restaurant.
             </p>
           </div>
         </section>

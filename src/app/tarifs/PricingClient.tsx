@@ -278,7 +278,7 @@ export default function PricingClient() {
           TOGGLE Mensuel / Annuel + sous-titre global
       ═══════════════════════════════════ */}
       <section className="bg-white pt-4 pb-2 px-5 sm:px-8">
-        <div className="flex flex-col items-center gap-5">
+        <div className="flex justify-center">
           <div className="inline-flex items-center gap-1 p-1.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-full">
             <button
               onClick={() => setBilling('monthly')}
@@ -302,10 +302,6 @@ export default function PricingClient() {
               </span>
             </button>
           </div>
-          <p className="reveal inline-flex items-center gap-2 text-[13px] sm:text-sm font-medium text-[#C84B31]">
-            <Gift size={16} />
-            1<sup className="text-[10px] -top-1.5 relative">er</sup> mois offert sur tous les packs
-          </p>
         </div>
       </section>
 
@@ -338,9 +334,9 @@ export default function PricingClient() {
                     </div>
                   )}
 
-                  <div className="pt-9 px-7 pb-9 sm:px-8 flex flex-col flex-1">
+                  <div className="pt-10 px-7 pb-9 sm:px-8 flex flex-col flex-1">
                     {/* Pack name + tagline */}
-                    <h2 className={`font-fraunces font-bold text-[30px] tracking-[-0.01em] leading-[1.1] mb-1.5 ${isSignature ? 'tarif-pack-name-gold' : ''}`}>
+                    <h2 className={`font-playfair font-bold text-[30px] leading-[1.25] mb-2 ${isSignature ? 'text-[#9B8048]' : ''}`}>
                       {p.name}
                     </h2>
                     <p className={`text-sm leading-snug min-h-[24px] mb-8 ${isBusiness ? 'text-white/60' : 'text-[#6B6B6B]'}`}>
@@ -365,20 +361,20 @@ export default function PricingClient() {
                       {p.description}
                     </p>
 
-                    {/* Bonus annuel */}
-                    <div className={`flex items-start gap-2.5 px-4 py-3.5 rounded-2xl text-[13px] leading-snug min-h-[100px] mb-6 ${
+                    {/* Bonus annuel — structure identique sur les 3 cartes */}
+                    <div className={`flex items-start gap-3 px-4 py-4 rounded-2xl text-[13px] leading-snug min-h-[92px] mb-6 ${
                       isEssentiel ? 'bg-white border border-[#E5E7EB]' :
-                      isBusiness ? 'bg-white/[0.06] border border-white/10' :
-                      'bg-gradient-to-br from-[#C9A96E]/10 to-[#C9A96E]/3 border border-[#E5CD9C]'
+                      isBusiness ? 'bg-white/[0.06] border border-white/[0.12]' :
+                      'bg-white border border-[#E5CD9C]'
                     }`}>
                       <span className={`flex-shrink-0 mt-0.5 ${
                         isSignature ? 'text-[#9B8048]' : 'text-[#C84B31]'
                       }`}>
-                        <Gift />
+                        <Gift size={18} />
                       </span>
-                      <div>
-                        <strong className={`font-semibold ${isBusiness ? 'text-white' : ''}`}>Offert en annuel : </strong>
-                        <span className={isBusiness ? 'text-white/75' : 'text-[#6B6B6B]'}>{p.bonusAnnuel}</span>
+                      <div className="flex-1">
+                        <strong className={`block font-semibold mb-0.5 ${isBusiness ? 'text-white' : 'text-[#111828]'}`}>Offert en annuel</strong>
+                        <span className={isBusiness ? 'text-white/70' : 'text-[#6B6B6B]'}>{p.bonusAnnuel}</span>
                       </div>
                     </div>
 
@@ -458,9 +454,57 @@ export default function PricingClient() {
       </section>
 
       {/* ═══════════════════════════════════
+          BANNIÈRE — 1er mois offert (promesse commerciale forte)
+      ═══════════════════════════════════ */}
+      <section className="bg-[#F7F8FA] py-20 px-5 sm:px-8" aria-label="Premier mois offert">
+        <div className="max-w-5xl mx-auto">
+          <div className="reveal relative bg-white border border-[#E5E7EB] rounded-[28px] px-8 py-10 sm:px-14 sm:py-14 overflow-hidden">
+            {/* Halo terra subtil en arrière-plan */}
+            <div
+              className="absolute -top-24 -right-24 w-72 h-72 pointer-events-none"
+              style={{ background: 'radial-gradient(circle, rgba(200,75,49,0.10), transparent 70%)' }}
+              aria-hidden="true"
+            />
+            <div className="relative grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-7 md:gap-10 items-center">
+              {/* Icône */}
+              <div className="flex md:block justify-center">
+                <div className="w-16 h-16 rounded-2xl bg-[#C84B31] text-white flex items-center justify-center shadow-lg shadow-[#C84B31]/25">
+                  <Gift size={28} />
+                </div>
+              </div>
+
+              {/* Texte */}
+              <div className="text-center md:text-left">
+                <p className="text-[#C84B31] text-xs font-bold uppercase tracking-[0.18em] mb-2.5">
+                  Notre engagement
+                </p>
+                <h3 className="font-playfair font-bold text-[28px] sm:text-[36px] text-[#111828] leading-[1.15] mb-3">
+                  1<sup className="text-[0.5em] -top-[0.6em] relative font-bold">er</sup> mois offert sur tous les packs
+                </h3>
+                <p className="text-[#6B6B6B] text-[15px] leading-relaxed max-w-xl mx-auto md:mx-0">
+                  Testez Tableat 30 jours en conditions réelles. Sans CB demandée, sans engagement, résiliez en 1 clic à tout moment.
+                </p>
+              </div>
+
+              {/* CTA */}
+              <div className="flex justify-center md:justify-end">
+                <Link
+                  href="/demo"
+                  className="btn-arrow inline-flex items-center gap-2.5 px-7 py-4 rounded-full text-[15px] font-semibold bg-[#C84B31] text-white hover:bg-[#A83A24] hover:shadow-lg hover:shadow-[#C84B31]/30 transition-all whitespace-nowrap"
+                >
+                  Démarrer mon essai
+                  <Arrow size={16} />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════
           CUSTOM — bloc navy "Sur devis"
       ═══════════════════════════════════ */}
-      <section className="bg-white pb-20 px-5 sm:px-8">
+      <section className="bg-white pb-20 pt-4 px-5 sm:px-8">
         <div className="max-w-6xl mx-auto">
           <div className="reveal relative bg-[#111828] text-white rounded-[28px] p-8 sm:p-14 overflow-hidden">
             {/* Halo terracotta décoratif */}
@@ -474,7 +518,7 @@ export default function PricingClient() {
                 <span className="inline-block px-3.5 py-1.5 rounded-full bg-white/8 border border-white/15 text-[11px] tracking-[0.18em] uppercase font-semibold mb-4">
                   Sur devis
                 </span>
-                <h3 className="font-fraunces font-bold text-[32px] sm:text-[44px] leading-[1.05] tracking-tight mb-4">
+                <h3 className="font-playfair font-bold text-[32px] sm:text-[44px] leading-[1.05] tracking-tight mb-4">
                   Custom
                 </h3>
                 <p className="text-white/70 text-base leading-relaxed mb-7">
@@ -531,7 +575,7 @@ export default function PricingClient() {
             <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
               Add-ons
             </p>
-            <h2 className="reveal delay-100 font-fraunces text-3xl sm:text-5xl font-bold text-[#111828] tracking-tight leading-[1.05]">
+            <h2 className="reveal delay-100 font-playfair text-3xl sm:text-5xl font-bold text-[#111828] tracking-tight leading-[1.05]">
               Pour aller <em className="text-[#C84B31] italic font-medium">plus loin</em>
             </h2>
             <p className="reveal delay-200 mt-4 text-[#99A1AF] text-base max-w-xl mx-auto">
@@ -550,7 +594,7 @@ export default function PricingClient() {
                   {addonIcon(a.icon)}
                 </div>
                 <div className="min-w-0">
-                  <h4 className="font-fraunces font-bold text-[17px] sm:text-[19px] text-[#111828] tracking-tight leading-snug">
+                  <h4 className="font-playfair font-bold text-[17px] sm:text-[19px] text-[#111828] tracking-tight leading-snug">
                     {a.title}
                   </h4>
                   <p className="text-[13px] sm:text-[14px] text-[#6B6B6B] mt-0.5 leading-snug">
@@ -558,7 +602,7 @@ export default function PricingClient() {
                   </p>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <p className="font-fraunces font-medium text-[17px] sm:text-[19px] text-[#111828] leading-tight tracking-[-0.01em] tnum whitespace-nowrap">
+                  <p className="font-playfair font-medium text-[17px] sm:text-[19px] text-[#111828] leading-tight tracking-[-0.01em] tnum whitespace-nowrap">
                     {a.price}
                   </p>
                   <p className="text-[11px] text-[#9B9B9B] mt-1 whitespace-nowrap">
@@ -580,7 +624,7 @@ export default function PricingClient() {
             <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
               Comparaison
             </p>
-            <h2 className="reveal delay-100 font-fraunces text-3xl sm:text-5xl font-bold text-[#111828] tracking-tight leading-[1.05]">
+            <h2 className="reveal delay-100 font-playfair text-3xl sm:text-5xl font-bold text-[#111828] tracking-tight leading-[1.05]">
               Ce qui est inclus dans <em className="text-[#C84B31] italic font-medium">chaque pack</em>
             </h2>
             <p className="reveal delay-200 mt-4 text-[#99A1AF] text-base max-w-xl mx-auto">
@@ -594,15 +638,15 @@ export default function PricingClient() {
             <div className="grid grid-cols-[1.6fr_1fr_1.1fr_1fr] gap-4 px-8 py-7 items-end bg-white border-b border-[#E5E7EB]">
               <div className="text-sm text-[#6B6B6B] font-medium">Fonctionnalité</div>
               <div className="text-center px-2 py-3 rounded-2xl">
-                <div className="font-fraunces font-bold text-[18px] text-[#111828] tracking-[-0.01em]">Essentiel</div>
+                <div className="font-playfair font-bold text-[18px] text-[#111828] tracking-[-0.01em]">Essentiel</div>
                 <div className="text-[13px] text-[#6B6B6B] mt-0.5 tnum">{fmt(PLANS[0].monthly)} MAD/mois</div>
               </div>
               <div className="text-center px-2 py-3 rounded-2xl bg-[#111828] text-white">
-                <div className="font-fraunces font-bold text-[18px] text-white tracking-[-0.01em]">Business</div>
+                <div className="font-playfair font-bold text-[18px] text-white tracking-[-0.01em]">Business</div>
                 <div className="text-[13px] text-white/65 mt-0.5 tnum">{fmt(PLANS[1].monthly)} MAD/mois</div>
               </div>
               <div className="text-center px-2 py-3 rounded-2xl">
-                <div className="font-fraunces font-bold text-[18px] text-[#111828] tracking-[-0.01em] tarif-pack-name-gold">Signature</div>
+                <div className="font-playfair font-bold text-[18px] text-[#111828] tracking-[-0.01em] tarif-pack-name-gold">Signature</div>
                 <div className="text-[13px] text-[#6B6B6B] mt-0.5 tnum">{fmt(PLANS[2].monthly)} MAD/mois</div>
               </div>
             </div>
@@ -669,7 +713,7 @@ export default function PricingClient() {
                     mobilePackIdx === idx ? 'bg-[#111828]' : 'bg-transparent'
                   }`}
                 >
-                  <span className={`block font-fraunces font-bold text-sm tracking-tight ${
+                  <span className={`block font-playfair font-bold text-sm tracking-tight ${
                     mobilePackIdx === idx ? 'text-white' : 'text-[#111828]'
                   }`}>
                     {p.name}
@@ -764,7 +808,7 @@ export default function PricingClient() {
             <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">
               FAQ
             </p>
-            <h2 className="reveal delay-100 font-fraunces text-3xl sm:text-5xl font-bold text-[#111828] tracking-tight leading-[1.05]">
+            <h2 className="reveal delay-100 font-playfair text-3xl sm:text-5xl font-bold text-[#111828] tracking-tight leading-[1.05]">
               Questions sur la <em className="text-[#C84B31] italic font-medium">facturation</em>
             </h2>
             <p className="reveal delay-200 mt-4 text-[#99A1AF] text-base">

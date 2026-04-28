@@ -221,17 +221,6 @@ export default function HomePage() {
 
               {/* Left — Copy */}
               <div>
-                {/* Badge live */}
-                <div className="animate-fade-in inline-flex items-center gap-2.5 bg-white/[0.06] border border-white/10 rounded-full px-4 py-2 mb-8">
-                  <span className="relative flex w-2 h-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C84B31] opacity-60" />
-                    <span className="relative inline-flex rounded-full w-2 h-2 bg-[#C84B31]" />
-                  </span>
-                  <span className="text-white/60 text-xs font-medium">
-                    Disponible au Maroc · Casablanca, Marrakech, Rabat, Agadir
-                  </span>
-                </div>
-
                 {/* Headline */}
                 <h1 className="animate-fade-in delay-100 font-playfair text-5xl sm:text-6xl lg:text-7xl font-bold text-white leading-[1.04] tracking-tight mb-6">
                   Le QR code<br />

@@ -65,13 +65,13 @@ const PLANS = [
   {
     id: 'essentiel',
     name: 'Essentiel',
-    tagline: 'Pour les cafés & petits restaurants',
+    tagline: 'Pour les cafés et petits restaurants qui veulent démarrer',
     monthly: 349,
     annual: 314,
     annualTotal: 3768,
     monthlySavings: 35,
     yearlySavings: 420,
-    description: "L'essentiel, fait correctement. Tout ce qu'il faut pour digitaliser votre service.",
+    description: "Tout ce qu'il faut pour digitaliser votre service.",
     bonusAnnuel: 'Stickers QR code pour vos tables',
     features: [
       ['plus', 'QR code & menu digital trilingue (FR/AR/EN)'],
@@ -94,7 +94,7 @@ const PLANS = [
     annualTotal: 9708,
     monthlySavings: 90,
     yearlySavings: 1080,
-    description: 'Le pack qui transforme votre service en vraie machine à revenus.',
+    description: 'Transformez votre service en machine à revenus.',
     bonusAnnuel: 'Stickers QR code pour vos tables',
     features: [
       ['check', "Tout ce qu'inclut Essentiel"],
@@ -119,8 +119,8 @@ const PLANS = [
     annualTotal: 16188,
     monthlySavings: 150,
     yearlySavings: 1800,
-    description: "L'expérience haut de gamme. Tableat orchestré pour votre établissement.",
-    bonusAnnuel: 'Installation & formation dans votre restaurant + Stickers QR code pour vos tables',
+    description: "Orchestrez votre établissement, dans les moindres détails.",
+    bonusAnnuel: 'Installation & formation + Stickers QR code',
     features: [
       ['check', "Tout ce qu'inclut Business"],
       ['plus', 'Suivi de la préparation des plats en temps réel'],
@@ -361,20 +361,31 @@ export default function PricingClient() {
                       {p.description}
                     </p>
 
-                    {/* Bonus annuel — structure identique sur les 3 cartes */}
-                    <div className={`flex items-start gap-3 px-4 py-4 rounded-2xl text-[13px] leading-snug min-h-[92px] mb-6 ${
-                      isEssentiel ? 'bg-white border border-[#E5E7EB]' :
-                      isBusiness ? 'bg-white/[0.06] border border-white/[0.12]' :
-                      'bg-white border border-[#E5CD9C]'
-                    }`}>
-                      <span className={`flex-shrink-0 mt-0.5 ${
-                        isSignature ? 'text-[#9B8048]' : 'text-[#C84B31]'
+                    {/* Bonus annuel — éditorial : séparateur + kicker + ligne icône·texte */}
+                    <div className="mb-6">
+                      <div className={`h-px w-full mb-4 ${
+                        isEssentiel ? 'bg-[#E5E7EB]' :
+                        isBusiness ? 'bg-white/15' :
+                        'bg-gradient-to-r from-transparent via-[#E5CD9C] to-transparent'
+                      }`} aria-hidden="true" />
+                      <p className={`text-[10px] tracking-[0.18em] uppercase font-semibold mb-3 ${
+                        isEssentiel ? 'text-[#9B9B9B]' :
+                        isBusiness ? 'text-white/55' :
+                        'text-[#9B8048]'
                       }`}>
-                        <Gift size={18} />
-                      </span>
-                      <div className="flex-1">
-                        <strong className={`block font-semibold mb-0.5 ${isBusiness ? 'text-white' : 'text-[#111828]'}`}>Offert en annuel</strong>
-                        <span className={isBusiness ? 'text-white/70' : 'text-[#6B6B6B]'}>{p.bonusAnnuel}</span>
+                        Offert en annuel
+                      </p>
+                      <div className="flex items-start gap-2.5 min-h-[44px]">
+                        <span className={`flex-shrink-0 mt-0.5 ${
+                          isSignature ? 'text-[#9B8048]' : 'text-[#C84B31]'
+                        }`}>
+                          <Gift size={16} />
+                        </span>
+                        <span className={`text-[14px] leading-snug ${
+                          isBusiness ? 'text-white/85' : 'text-[#111828]/90'
+                        }`}>
+                          {p.bonusAnnuel}
+                        </span>
                       </div>
                     </div>
 
@@ -473,17 +484,14 @@ export default function PricingClient() {
                 </div>
               </div>
 
-              {/* Texte */}
+              {/* Titre */}
               <div className="text-center md:text-left">
                 <p className="text-[#C84B31] text-xs font-bold uppercase tracking-[0.18em] mb-2.5">
                   Notre engagement
                 </p>
-                <h3 className="font-playfair font-bold text-[28px] sm:text-[36px] text-[#111828] leading-[1.15] mb-3">
+                <h3 className="font-playfair font-bold text-[28px] sm:text-[36px] text-[#111828] leading-[1.15]">
                   1<sup className="text-[0.5em] -top-[0.6em] relative font-bold">er</sup> mois offert sur tous les packs
                 </h3>
-                <p className="text-[#6B6B6B] text-[15px] leading-relaxed max-w-xl mx-auto md:mx-0">
-                  Testez Tableat 30 jours en conditions réelles. Sans CB demandée, sans engagement, résiliez en 1 clic à tout moment.
-                </p>
               </div>
 
               {/* CTA */}
@@ -492,7 +500,7 @@ export default function PricingClient() {
                   href="/demo"
                   className="btn-arrow inline-flex items-center gap-2.5 px-7 py-4 rounded-full text-[15px] font-semibold bg-[#C84B31] text-white hover:bg-[#A83A24] hover:shadow-lg hover:shadow-[#C84B31]/30 transition-all whitespace-nowrap"
                 >
-                  Démarrer mon essai
+                  En profiter
                   <Arrow size={16} />
                 </Link>
               </div>
@@ -602,7 +610,7 @@ export default function PricingClient() {
                   </p>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <p className="font-playfair font-medium text-[17px] sm:text-[19px] text-[#111828] leading-tight tracking-[-0.01em] tnum whitespace-nowrap">
+                  <p className="font-fraunces font-medium text-[18px] sm:text-[20px] text-[#111828] leading-tight tracking-[-0.01em] tnum whitespace-nowrap">
                     {a.price}
                   </p>
                   <p className="text-[11px] text-[#9B9B9B] mt-1 whitespace-nowrap">
@@ -673,7 +681,7 @@ export default function PricingClient() {
                       </span>
                     </button>
                     <div
-                      className="overflow-hidden transition-[max-height] duration-500 ease-out"
+                      className="overflow-hidden transition-[max-height] duration-150 ease-out"
                       style={{ maxHeight: isOpen ? '2000px' : '0px' }}
                     >
                       <div className="pb-3">
@@ -748,7 +756,7 @@ export default function PricingClient() {
                       </span>
                     </button>
                     <div
-                      className="overflow-hidden transition-[max-height] duration-300 ease-out"
+                      className="overflow-hidden transition-[max-height] duration-150 ease-out"
                       style={{ maxHeight: isOpen ? '1500px' : '0px' }}
                     >
                       <div className="pb-3 pt-1">

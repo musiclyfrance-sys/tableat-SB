@@ -65,9 +65,9 @@ function IconCreditCard() {
 function IconCash() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="7" width="20" height="14" rx="2" />
-      <path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" />
-      <circle cx="12" cy="14" r="2" />
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 10v.01M6 14v.01M18 10v.01M18 14v.01" />
     </svg>
   )
 }
@@ -261,13 +261,13 @@ function IconUsers() {
 const clientFeatures = [
   {
     Icon: IconQR,
-    title: 'Menu QR sans app',
-    desc: 'Plats organisés par catégories, avec descriptions, accompagnements et suppléments.',
+    title: 'Menu digital',
+    desc: 'Plats organisés et détaillés, avec leurs accompagnements et suppléments.',
   },
   {
     Icon: IconPhoto,
     title: 'Photos HD',
-    desc: 'Chaque plat avec sa photo pour aider le choix',
+    desc: 'Chaque plat avec sa photo pour aider le choix et donner envie.',
   },
   {
     Icon: IconClipboard,
@@ -277,22 +277,22 @@ const clientFeatures = [
   {
     Icon: IconCreditCard,
     title: 'Paiement en ligne',
-    desc: 'CB, Apple Pay, Google Pay, sans attendre l\'addition',
+    desc: 'CB, Apple Pay, Google Pay, sans attendre l\'addition.',
   },
   {
     Icon: IconCash,
     title: 'Option cash',
-    desc: 'Si le client préfère payer en espèces, votre serveur reçoit une alerte',
+    desc: 'Si le client préfère payer en espèces, votre serveur reçoit une alerte.',
   },
   {
     Icon: IconBell,
     title: 'Appel serveur',
-    desc: 'Un bouton pour appeler un serveur si besoin, discret et efficace',
+    desc: 'Un bouton pour appeler un serveur si besoin, discret et efficace.',
   },
   {
     Icon: IconStar,
     title: 'Note post-repas',
-    desc: 'Le client peut laisser un avis en fin de repas pour vos records',
+    desc: 'Le client peut laisser un avis en fin de repas pour vos records.',
   },
   {
     Icon: IconMail,
@@ -314,13 +314,13 @@ const managerFeatures = [
   },
   {
     Icon: IconPencil,
-    title: 'Gestion menu live',
-    desc: 'Désactivez ou modifiez un plat en quelques secondes depuis votre téléphone.',
+    title: 'Gestion du menu',
+    desc: 'Ajoutez, désactivez ou modifiez un plat en quelques secondes.',
   },
   {
     Icon: IconUsers,
-    title: 'Attribution des serveurs',
-    desc: 'Attribuez chaque table à un serveur dédié pour un service mieux organisé.',
+    title: 'Attribution des tables',
+    desc: 'Attribuez chaque table à un serveur dédié et organisez votre service avec clarté.',
   },
 ]
 
@@ -328,7 +328,7 @@ const kitchenFeatures = [
   {
     Icon: IconList,
     title: 'File de préparation',
-    desc: 'Commandes en temps réel avec leur statut clair, et les notes spéciales du client ("sans harissa", "bien cuit") affichées directement sous chaque plat.',
+    desc: 'Commandes en temps réel avec leur statut et les notes spéciales du client affichées directement sous chaque plat.',
   },
   {
     Icon: IconCheck,
@@ -338,12 +338,7 @@ const kitchenFeatures = [
   {
     Icon: IconBell,
     title: 'Notifications serveur',
-    desc: 'Plat prêt à amener, cash à encaisser, addition à clôturer : votre serveur reçoit toutes les alertes sur son téléphone.',
-  },
-  {
-    Icon: IconChat,
-    title: 'Bouton appel client',
-    desc: 'Quand un client appelle depuis sa table, le serveur reçoit la notification immédiatement et peut répondre sans avoir à courir dans tous les sens.',
+    desc: 'Votre serveur reçoit toutes les alertes instantanément, que ce soit de la cuisine ou du client.',
   },
 ]
 
@@ -544,7 +539,7 @@ export default function FonctionnalitesPage() {
                   La cuisine et le serveur, synchronisés en temps réel
                 </h2>
                 <p className="reveal text-gray-brand text-lg leading-relaxed mb-10" data-delay="200">
-                  Dès qu'un client valide sa commande, elle apparaît instantanément en cuisine. Votre serveur reçoit chaque alerte sur son téléphone : plat prêt à amener, cash à encaisser, ou client qui appelle depuis sa table.
+                  Dès la validation de la commande, elle apparaît instantanément en cuisine. Votre serveur reçoit chaque alerte sur son téléphone : plat prêt à servir, cash à encaisser, ou client qui appelle depuis sa table.
                 </p>
                 <div className="space-y-7">
                   {kitchenFeatures.map(({ Icon, title, desc }, i) => (

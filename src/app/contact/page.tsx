@@ -109,15 +109,15 @@ export default function ContactPage() {
         <ContactForm />
 
         {/* ── CTA bas de page (terracotta, distinct du footer) ─ */}
-        <section className="bg-[#C84B31] py-20 px-6 relative overflow-hidden">
+        <section className="bg-[#C84B31] py-24 px-6 relative overflow-hidden">
           <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
             <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-white opacity-[0.06] blur-3xl" />
           </div>
-          <div className="max-w-2xl mx-auto text-center relative z-10">
-            <h2 className="reveal font-playfair text-3xl md:text-4xl font-normal italic text-white mb-5">
+          <div className="max-w-3xl mx-auto text-center relative z-10">
+            <h2 className="reveal font-playfair text-3xl md:text-4xl lg:text-5xl font-bold italic text-white leading-tight mb-6">
               Vous préférez voir Tableat en action&nbsp;?
             </h2>
-            <p className="reveal text-white/85 text-base mb-8" data-delay="100">
+            <p className="reveal text-white/85 text-lg mb-10" data-delay="100">
               Demandez une démo gratuite. 30 minutes pour voir si Tableat correspond à votre restaurant.
             </p>
             <div className="reveal" data-delay="200">

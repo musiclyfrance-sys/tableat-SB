@@ -453,60 +453,39 @@ export default function FonctionnalitesPage() {
         {/* ── 3. Dashboard gérant ──────────────────── */}
         <section className="bg-pearl py-24 px-6">
           <div className="max-w-6xl mx-auto">
-            <div className="grid lg:grid-cols-2 gap-16 items-start">
-              {/* Left: feature list */}
-              <div className="order-2 lg:order-1 space-y-6">
-                {managerFeatures.map(({ Icon, title, desc }, i) => (
-                  <div
-                    key={title}
-                    className="reveal flex gap-4"
-                    data-delay={String(100 + i * 100)}
-                  >
-                    <div className="shrink-0 w-10 h-10 rounded-xl bg-night text-white flex items-center justify-center">
-                      <span className="w-5 h-5 block">
-                        <Icon />
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-night mb-1">{title}</h3>
-                      <p className="text-gray-brand text-sm leading-relaxed">{desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            {/* Heading top */}
+            <div className="text-center mb-14 max-w-2xl mx-auto">
+              <p className="reveal text-sm font-semibold tracking-widest uppercase text-terra mb-4">
+                Pour le gérant
+              </p>
+              <h2 className="reveal font-playfair text-3xl md:text-4xl font-bold text-night leading-snug mb-5" data-delay="100">
+                Ce que vous voyez en temps réel
+              </h2>
+              <p className="reveal text-gray-brand text-lg leading-relaxed" data-delay="200">
+                Votre restaurant sous contrôle, depuis n'importe quel appareil. Chaque table, chaque commande, chaque alerte. Sans avoir à vous déplacer.
+              </p>
+            </div>
 
-              {/* Right: heading */}
-              <div className="order-1 lg:order-2 lg:sticky lg:top-28">
-                <p className="reveal text-sm font-semibold tracking-widest uppercase text-terra mb-4">
-                  Pour le gérant
-                </p>
-                <h2 className="reveal font-playfair text-3xl md:text-4xl font-bold text-night leading-snug mb-6" data-delay="100">
-                  Ce que vous voyez en temps réel
-                </h2>
-                <p className="reveal text-gray-brand text-lg leading-relaxed" data-delay="200">
-                  Votre restaurant sous contrôle, depuis n'importe quel appareil. Chaque table, chaque commande, chaque alerte et sans vous déplacer.
-                </p>
-
-                {/* Dashboard visual */}
-                <div className="reveal mt-10 bg-night rounded-2xl p-6 shadow-xl" data-delay="300">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              {/* Left: dashboard mockup */}
+              <div className="reveal" data-delay="200">
+                <div className="bg-night rounded-2xl p-6 shadow-xl max-w-md mx-auto">
                   <div className="flex items-center gap-2 mb-5">
                     <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
                     <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
                     <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
                     <span className="ml-2 text-white/40 text-xs">Dashboard gérant</span>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 mb-4">
+                  <div className="grid grid-cols-2 gap-2.5 mb-4">
                     {[
                       { label: 'Table 1', status: 'Occupée', color: 'bg-terra/80' },
                       { label: 'Table 2', status: 'Libre', color: 'bg-green-500/70' },
                       { label: 'Table 3', status: 'Paiement', color: 'bg-yellow-400/80' },
-                      { label: 'Table 4', status: 'Libre', color: 'bg-green-500/70' },
-                      { label: 'Table 5', status: 'Occupée', color: 'bg-terra/80' },
-                      { label: 'Table 6', status: 'Occupée', color: 'bg-terra/80' },
+                      { label: 'Table 4', status: 'Occupée', color: 'bg-terra/80' },
                     ].map((t) => (
-                      <div key={t.label} className={`${t.color} rounded-lg p-2 text-center`}>
-                        <p className="text-white text-xs font-semibold">{t.label}</p>
-                        <p className="text-white/80 text-[10px]">{t.status}</p>
+                      <div key={t.label} className={`${t.color} rounded-lg px-3 py-2.5 text-center`}>
+                        <p className="text-white text-sm font-semibold">{t.label}</p>
+                        <p className="text-white/85 text-[11px]">{t.status}</p>
                       </div>
                     ))}
                   </div>
@@ -521,6 +500,25 @@ export default function FonctionnalitesPage() {
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* Right: features grid 2x2 */}
+              <div className="grid sm:grid-cols-2 gap-5">
+                {managerFeatures.map(({ Icon, title, desc }, i) => (
+                  <div
+                    key={title}
+                    className="reveal card-lift bg-white rounded-2xl p-5 border border-black/[0.05]"
+                    data-delay={String(100 + i * 80)}
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-night text-white flex items-center justify-center mb-4">
+                      <span className="w-5 h-5 block">
+                        <Icon />
+                      </span>
+                    </div>
+                    <h3 className="font-semibold text-night text-sm mb-1">{title}</h3>
+                    <p className="text-gray-brand text-sm leading-relaxed">{desc}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -539,7 +537,7 @@ export default function FonctionnalitesPage() {
                   La cuisine et le serveur, synchronisés en temps réel
                 </h2>
                 <p className="reveal text-gray-brand text-lg leading-relaxed mb-10" data-delay="200">
-                  Dès la validation de la commande, elle apparaît instantanément en cuisine. Votre serveur reçoit chaque alerte sur son téléphone : plat prêt à servir, cash à encaisser, ou client qui appelle depuis sa table.
+                  Dès la validation de la commande, elle apparaît instantanément en cuisine. Votre serveur reçoit chaque alerte qui le concerne, qu'elle vienne de la cuisine ou du client.
                 </p>
                 <div className="space-y-7">
                   {kitchenFeatures.map(({ Icon, title, desc }, i) => (

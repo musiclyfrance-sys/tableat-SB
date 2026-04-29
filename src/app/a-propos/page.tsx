@@ -73,8 +73,8 @@ const beliefs = [
 
 const stats = [
   {
-    label: 'Des villes couvertes',
-    value: 'Rabat · Casablanca · Marrakech · Agadir',
+    label: 'Un support de proximité',
+    value: 'Une équipe basée au Maroc, en darija et français',
   },
   {
     label: 'Un seul objectif',
@@ -106,7 +106,7 @@ export default function AProposPage() {
               className="reveal font-playfair text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight mt-2 mb-8"
               data-delay="100"
             >
-              On a travaillé dans des restaurants. On sait ce que c'est.
+              Donner aux restaurateurs marocains les outils qu'ils méritent.
             </h1>
             <p
               className="reveal text-lg md:text-xl text-white/70 leading-relaxed max-w-2xl mx-auto"
@@ -129,7 +129,7 @@ export default function AProposPage() {
                   Notre mission
                 </h2>
                 <p className="reveal text-[#99A1AF] text-lg leading-relaxed" data-delay="100">
-                  Rendre les outils numériques accessibles à tous les restaurateurs du Maroc,
+                  Rendre les outils digitaux accessibles à tous les restaurateurs du Maroc,
                   du petit café de quartier au grand restaurant de la ville. Sans jargon,
                   sans formation longue, sans investissement lourd.
                 </p>

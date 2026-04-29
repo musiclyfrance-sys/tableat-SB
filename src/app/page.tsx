@@ -635,72 +635,84 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-              {PRICING_PLANS.map((plan, i) => (
-                <div
-                  key={i}
-                  className={`reveal pricing-card rounded-2xl overflow-hidden ${
-                    plan.popular
-                      ? 'bg-[#111828] pricing-popular ring-2 ring-[#C84B31]'
-                      : 'bg-white border border-[#F7F8FA]'
-                  }`}
-                  data-delay={`${i * 100}`}
-                >
-                  {plan.popular && (
-                    <div className="bg-[#C84B31] text-white text-center text-xs font-bold py-2.5 uppercase tracking-widest">
-                      ● Le plus populaire
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch pt-6">
+              {PRICING_PLANS.map((plan, i) => {
+                const isEssentiel = plan.name === 'Essentiel'
+                const isBusiness = plan.name === 'Business'
+                const isSignature = plan.name === 'Signature'
+
+                const cardClasses = isEssentiel
+                  ? 'reveal relative rounded-[28px] flex flex-col bg-[#F7F8FA] border border-[#E5E7EB] text-[#111828] transition-transform duration-300'
+                  : isBusiness
+                  ? 'reveal relative rounded-[28px] flex flex-col bg-[#111828] text-white shadow-2xl shadow-[#111828]/30 transition-transform duration-300'
+                  : 'reveal relative rounded-[28px] flex flex-col tarif-card-signature text-[#111828] transition-transform duration-300'
+
+                return (
+                  <div key={i} className={cardClasses} data-delay={`${i * 100}`}>
+                    {isBusiness && (
+                      <div className="tarif-bestseller-badge absolute -top-3.5 left-1/2 -translate-x-1/2 px-5 py-2 rounded-full text-white text-[11px] font-bold tracking-[0.2em] uppercase z-10 inline-flex items-center gap-2">
+                        <span className="star text-sm leading-none">★</span>
+                        Best seller
+                      </div>
+                    )}
+
+                    <div className="pt-10 px-7 pb-9 sm:px-8 flex flex-col flex-1">
+                      <h3 className={`font-playfair font-bold text-[30px] leading-[1.25] mb-2 ${isSignature ? 'text-[#9B8048]' : ''}`}>
+                        {plan.name}
+                      </h3>
+                      <p className={`text-sm leading-snug min-h-[48px] mb-8 ${isBusiness ? 'text-white/60' : 'text-[#6B6B6B]'}`}>
+                        {plan.tagline}
+                      </p>
+
+                      <div className="flex items-baseline gap-1.5 mb-3">
+                        <span className="font-fraunces font-medium text-[56px] leading-none tracking-[-0.02em] tnum">
+                          {plan.price}
+                        </span>
+                        <span className={`text-[15px] ${isBusiness ? 'text-white/55' : 'text-[#6B6B6B]'}`}>
+                          MAD / mois
+                        </span>
+                      </div>
+                      <p className={`text-[13px] leading-snug min-h-[40px] mb-6 ${isBusiness ? 'text-white/55' : 'text-[#6B6B6B]'}`}>
+                        {plan.sub}
+                      </p>
+
+                      <ul className="flex flex-col gap-3 mb-8">
+                        {plan.features.slice(0, 5).map((f, fi) => (
+                          <li key={fi} className="flex items-start gap-2.5">
+                            <svg className={`w-4 h-4 flex-shrink-0 mt-0.5 ${isSignature ? 'text-[#9B8048]' : 'text-[#C84B31]'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span className={`text-sm leading-snug ${isBusiness ? 'text-white/85' : 'text-[#111828]/85'}`}>{f}</span>
+                          </li>
+                        ))}
+                        {plan.features.length > 5 && (
+                          <li className={`text-xs font-semibold pl-6 ${isSignature ? 'text-[#9B8048]' : 'text-[#C84B31]'}`}>
+                            + {plan.features.length - 5} fonctionnalité{plan.features.length - 5 > 1 ? 's' : ''} supplémentaire{plan.features.length - 5 > 1 ? 's' : ''}
+                          </li>
+                        )}
+                      </ul>
+
+                      <div className="flex-1" aria-hidden="true" />
+
+                      <Link
+                        href="/demo"
+                        className={`btn-arrow inline-flex w-full items-center justify-center gap-2.5 px-6 py-4 rounded-full text-[15px] font-semibold transition-all duration-200 ${
+                          isBusiness
+                            ? 'bg-[#C84B31] text-white hover:bg-[#A83A24] hover:shadow-lg hover:shadow-[#C84B31]/30'
+                            : isSignature
+                            ? 'bg-transparent text-[#9B8048] border-[1.5px] border-[#9B8048] hover:bg-gradient-to-br hover:from-[#9B8048] hover:to-[#C9A96E] hover:text-white hover:border-transparent'
+                            : 'bg-transparent text-[#111828] border-[1.5px] border-[#111828] hover:bg-[#111828] hover:text-white'
+                        }`}
+                      >
+                        {plan.cta}
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                        </svg>
+                      </Link>
                     </div>
-                  )}
-
-                  <div className="p-8">
-                    <h3 className={`text-xl font-bold mb-1.5 ${plan.popular ? 'text-white' : 'text-[#111828]'}`}>
-                      {plan.name}
-                    </h3>
-                    <p className={`text-sm mb-6 ${plan.popular ? 'text-white/50' : 'text-[#99A1AF]'}`}>
-                      {plan.tagline}
-                    </p>
-
-                    <div className="mb-1">
-                      <span className={`text-5xl font-black ${plan.popular ? 'text-white' : 'text-[#111828]'}`}>
-                        {plan.price}
-                      </span>
-                      <span className={`text-sm font-medium ml-1 ${plan.popular ? 'text-white/50' : 'text-[#99A1AF]'}`}>
-                        MAD/mois
-                      </span>
-                    </div>
-                    <p className={`text-xs mb-8 ${plan.popular ? 'text-white/40' : 'text-[#99A1AF]'}`}>
-                      {plan.sub}
-                    </p>
-
-                    <Link
-                      href="/demo"
-                      className={`inline-flex w-full items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold mb-8 transition-all ${
-                        plan.popular
-                          ? 'bg-[#C84B31] text-white hover:bg-[#A83A24]'
-                          : 'bg-[#111828] text-white hover:bg-[#1C2C44]'
-                      }`}
-                    >
-                      {plan.cta} →
-                    </Link>
-
-                    <ul className="flex flex-col gap-3">
-                      {plan.features.slice(0, 5).map((f, fi) => (
-                        <li key={fi} className="flex items-start gap-2.5">
-                          <svg className="w-4 h-4 text-[#C84B31] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                          </svg>
-                          <span className={`text-sm ${plan.popular ? 'text-white/70' : 'text-[#99A1AF]'}`}>{f}</span>
-                        </li>
-                      ))}
-                      {plan.features.length > 5 && (
-                        <li className={`text-xs font-medium mt-1 ${plan.popular ? 'text-[#C84B31]' : 'text-[#C84B31]'}`}>
-                          + {plan.features.length - 5} fonctionnalité{plan.features.length - 5 > 1 ? 's' : ''} supplémentaire{plan.features.length - 5 > 1 ? 's' : ''}
-                        </li>
-                      )}
-                    </ul>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
 
             <div className="mt-10 text-center">

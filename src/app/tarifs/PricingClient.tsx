@@ -314,7 +314,7 @@ export default function PricingClient() {
               const isSignature = p.id === 'signature'
               const isEssentiel = p.id === 'essentiel'
 
-              const baseClasses = 'reveal relative rounded-[28px] flex flex-col transition-transform duration-300'
+              const baseClasses = 'reveal reveal-fast relative rounded-[28px] flex flex-col transition-transform duration-300'
               const cardClasses = isEssentiel
                 ? `${baseClasses} bg-[#F7F8FA] border border-[#E5E7EB] text-[#111828]`
                 : isBusiness
@@ -322,7 +322,7 @@ export default function PricingClient() {
                 : `${baseClasses} tarif-card-signature text-[#111828]`
 
               return (
-                <div key={p.id} className={cardClasses} data-delay={isEssentiel ? '0' : isBusiness ? '100' : '200'}>
+                <div key={p.id} className={cardClasses} data-delay="0">
                   {/* Best seller badge animé */}
                   {isBusiness && (
                     <div className="tarif-bestseller-badge absolute -top-3.5 left-1/2 -translate-x-1/2 px-5 py-2 rounded-full text-white text-[11px] font-bold tracking-[0.2em] uppercase z-10 inline-flex items-center gap-2">

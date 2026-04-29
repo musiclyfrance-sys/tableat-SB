@@ -128,6 +128,15 @@ body {
 .animate-marquee      { animation: marquee    30s linear infinite; }
 .animate-slide-in-up  { animation: slideInUp  0.4s ease forwards; opacity: 0; }
 
+/* Demo form: step-in slide (multi-step wizard) */
+@keyframes stepIn {
+  0%   { opacity: 0; transform: translateX(28px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+.animate-step-in {
+  animation: stepIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Stagger delays */
 .delay-75  { animation-delay: 0.075s; }
 .delay-100 { animation-delay: 0.1s; }

@@ -12,7 +12,7 @@ import CountUp from '@/components/landing/CountUp'
 export const metadata: Metadata = {
   title: 'Tableat · Menu QR & Paiement à Table au Maroc',
   description:
-    'Tableat digitalise votre restaurant : menu QR trilingue (FR/AR/EN), commandes depuis la table et paiement en 30 secondes. Sans application à télécharger. Disponible à Casablanca, Marrakech, Rabat, Agadir.',
+    'Tableat digitalise votre restaurant : menu QR trilingue (FR/AR/EN), commandes depuis la table et paiement en 30 secondes. Disponible à Casablanca, Marrakech, Rabat, Agadir.',
   alternates: { canonical: 'https://tableat.ma' },
 }
 
@@ -154,7 +154,7 @@ const SCHEMA_SOFTWARE = {
   "operatingSystem": "Web",
   "applicationCategory": "BusinessApplication",
   "url": "https://tableat.ma",
-  "description": "Menu QR trilingue, commandes et paiement à table pour restaurants au Maroc. Sans application à télécharger.",
+  "description": "Menu QR trilingue, commandes et paiement à table pour restaurants au Maroc.",
   "offers": {
     "@type": "AggregateOffer",
     "priceCurrency": "MAD",
@@ -169,11 +169,6 @@ const SCHEMA_FAQ = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "Est-ce que mes clients doivent télécharger une application ?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Non. Vos clients scannent simplement le QR code avec l'appareil photo de leur téléphone. Aucune app à télécharger, aucun compte à créer." },
-    },
     {
       "@type": "Question",
       "name": "Est-ce que ça marche pour les paiements en espèces ?",

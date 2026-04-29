@@ -3,10 +3,6 @@ import { useState } from 'react'
 
 const FAQS = [
   {
-    q: "Est-ce que mes clients doivent télécharger une application ?",
-    a: "Non, et c'est tout l'intérêt. Vos clients scannent simplement le QR code avec l'appareil photo de leur téléphone. Aucune app à télécharger, aucun compte à créer. Ça marche sur iPhone, Android, et tous les téléphones récents.",
-  },
-  {
     q: "Est-ce que ça marche pour les paiements en espèces ?",
     a: "Oui. Quand un client choisit de payer en espèces, votre serveur reçoit une alerte directement dans l'application. Il se rend à la table, encaisse, et confirme le paiement. Simple et rapide, sans rien changer à votre façon de travailler.",
   },

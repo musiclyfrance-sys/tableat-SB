@@ -37,14 +37,13 @@ export const metadata: Metadata = {
     template: "%s | Tableat",
   },
   description:
-    "Tableat digitalise votre restaurant : menu QR trilingue (FR/AR/EN), commandes et paiement depuis la table en 30 secondes. Sans application à télécharger. Disponible à Casablanca, Marrakech, Rabat, Agadir.",
+    "Tableat digitalise votre restaurant : menu QR trilingue (FR/AR/EN), commandes et paiement depuis la table en 30 secondes. Disponible à Casablanca, Marrakech, Rabat, Agadir.",
   keywords: [
     "menu QR code restaurant Maroc",
     "menu digital restaurant Maroc",
     "tableat",
     "tableat.ma",
     "commande table téléphone Maroc",
-    "paiement restaurant sans application",
     "digitalisation restaurant Maroc",
     "logiciel caisse restaurant Maroc",
     "menu numérique Maroc",
@@ -61,7 +60,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Tableat · Menu QR & Paiement à Table au Maroc",
     description:
-      "Vos clients commandent et paient en 30 secondes depuis leur téléphone. Sans application. Menu trilingue FR/AR/EN.",
+      "Vos clients commandent et paient en 30 secondes depuis leur téléphone. Menu trilingue FR/AR/EN.",
     url: "https://tableat.ma",
     siteName: "Tableat",
     locale: "fr_MA",
@@ -108,7 +107,7 @@ export default function RootLayout({
               "name": "Tableat",
               "url": "https://tableat.ma",
               "logo": "https://tableat.ma/icon.png",
-              "description": "Tableat digitalise votre restaurant : menu QR trilingue (FR/AR/EN), commandes et paiement à table au Maroc. Sans application à télécharger.",
+              "description": "Tableat digitalise votre restaurant : menu QR trilingue (FR/AR/EN), commandes et paiement à table au Maroc.",
               "email": "contact@tableat.ma",
               "areaServed": { "@type": "Country", "name": "Morocco" },
             }),

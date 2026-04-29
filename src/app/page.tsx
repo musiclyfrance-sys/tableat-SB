@@ -214,9 +214,9 @@ export default function HomePage() {
                 </h1>
 
                 {/* Sub */}
-                <p className="animate-fade-in delay-200 text-white/55 text-lg leading-relaxed mb-10 max-w-md font-light">
+                <p className="animate-fade-in delay-200 text-white/55 text-base sm:text-lg leading-relaxed mb-10 max-w-md font-light">
                   Tableat connecte votre salle, votre cuisine et votre caisse dans un seul outil.
-                  <strong className="text-white/80 font-medium"> Vos clients commandent et paient depuis leur téléphone, votre équipe reçoit les alertes en temps réel et vous encaissez plus vite.</strong>
+                  <strong className="text-white/80 font-medium"> Vos clients commandent et paient depuis leur téléphone et votre équipe reçoit les alertes en temps réel.</strong>
                 </p>
 
                 {/* CTAs */}
@@ -360,6 +360,19 @@ export default function HomePage() {
             </div>
           </div>
 
+          {/* Scroll indicator MOBILE — juste sous le téléphone, espace équilibré */}
+          <div className="lg:hidden mt-2 mb-12 flex flex-col items-center animate-fade-in delay-800 relative">
+            <div className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center pt-1.5">
+              <div className="w-1 h-2 bg-white/40 rounded-full animate-bounce" />
+            </div>
+          </div>
+
+          {/* Scroll indicator DESKTOP — fixé en bas du hero */}
+          <div className="hidden lg:flex absolute bottom-10 left-1/2 -translate-x-1/2 flex-col items-center animate-fade-in delay-800">
+            <div className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center pt-1.5">
+              <div className="w-1 h-2 bg-white/40 rounded-full animate-bounce" />
+            </div>
+          </div>
         </section>
 
 
@@ -559,7 +572,7 @@ export default function HomePage() {
                   <em className="text-[#C84B31]">En temps réel.</em>
                 </h2>
                 <p className="reveal delay-200 text-white/50 text-base leading-relaxed mb-8">
-                  Plan de salle, commandes en cours, alertes serveur, file cuisine et analytics, tout est synchronisé en direct. Vous n'avez pas besoin de courir dans tous les sens pour savoir ce qui se passe.
+                  Tout est synchronisé en une seule plateforme. Vous n'avez pas besoin de courir dans tous les sens pour savoir ce qui se passe.
                 </p>
 
                 <div className="reveal delay-300 flex flex-col gap-4">
@@ -582,114 +595,6 @@ export default function HomePage() {
               <div className="reveal" data-delay="200">
                 <DashboardTabs />
               </div>
-            </div>
-          </div>
-        </section>
-
-
-        {/* ═══════════════════════════════════
-            TARIFS — Aperçu
-        ═══════════════════════════════════ */}
-        <section className="py-24 px-5 sm:px-8 bg-white" aria-label="Tarifs Tableat">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-14">
-              <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">Tarifs</p>
-              <h2 className="reveal delay-100 font-playfair text-3xl sm:text-4xl font-bold text-[#111828] leading-tight mb-4">
-                Votre 1<sup>er</sup> mois est offert
-              </h2>
-              <p className="reveal delay-200 text-[#99A1AF] text-base max-w-md mx-auto">
-                Choisissez le plan adapté à votre restaurant.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch pt-6">
-              {PRICING_PLANS.map((plan, i) => {
-                const isEssentiel = plan.name === 'Essentiel'
-                const isBusiness = plan.name === 'Business'
-                const isSignature = plan.name === 'Signature'
-
-                const cardClasses = isEssentiel
-                  ? 'reveal relative rounded-[28px] flex flex-col h-full bg-[#F7F8FA] border border-[#E5E7EB] text-[#111828] transition-transform duration-300'
-                  : isBusiness
-                  ? 'reveal relative rounded-[28px] flex flex-col h-full bg-[#111828] text-white shadow-2xl shadow-[#111828]/30 transition-transform duration-300'
-                  : 'reveal relative rounded-[28px] flex flex-col h-full tarif-card-signature text-[#111828] transition-transform duration-300'
-
-                return (
-                  <div key={i} className={cardClasses} data-delay={`${i * 100}`}>
-                    {isBusiness && (
-                      <div className="tarif-bestseller-badge absolute -top-3.5 left-1/2 -translate-x-1/2 px-5 py-2 rounded-full text-white text-[11px] font-bold tracking-[0.2em] uppercase z-10 inline-flex items-center gap-2">
-                        <span className="star text-sm leading-none">★</span>
-                        Best seller
-                      </div>
-                    )}
-
-                    <div className="pt-10 px-7 pb-9 sm:px-8 flex flex-col flex-1">
-                      <h3 className={`font-playfair font-bold text-[30px] leading-[1.25] mb-2 ${isSignature ? 'text-[#9B8048]' : ''}`}>
-                        {plan.name}
-                      </h3>
-                      <p className={`text-sm leading-snug min-h-[48px] mb-6 ${isBusiness ? 'text-white/60' : 'text-[#6B6B6B]'}`}>
-                        {plan.tagline}
-                      </p>
-
-                      <div className="flex items-baseline gap-1.5 mb-3">
-                        <span className="font-fraunces font-medium text-[56px] leading-none tracking-[-0.02em] tnum">
-                          {plan.price}
-                        </span>
-                        <span className={`text-[15px] ${isBusiness ? 'text-white/55' : 'text-[#6B6B6B]'}`}>
-                          MAD / mois
-                        </span>
-                      </div>
-                      <p className={`text-[13px] leading-snug min-h-[40px] mb-6 ${isBusiness ? 'text-white/55' : 'text-[#6B6B6B]'}`}>
-                        {plan.sub}
-                      </p>
-
-                      <ul className="flex flex-col gap-3 mb-8">
-                        {plan.features.slice(0, 5).map((f, fi) => (
-                          <li key={fi} className="flex items-start gap-2.5">
-                            <svg className={`w-4 h-4 flex-shrink-0 mt-0.5 ${isSignature ? 'text-[#9B8048]' : 'text-[#C84B31]'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                            </svg>
-                            <span className={`text-sm leading-snug ${isBusiness ? 'text-white/85' : 'text-[#111828]/85'}`}>{f}</span>
-                          </li>
-                        ))}
-                        {plan.features.length > 5 && (
-                          <li className={`text-xs font-semibold pl-6 ${isSignature ? 'text-[#9B8048]' : 'text-[#C84B31]'}`}>
-                            + {plan.features.length - 5} fonctionnalité{plan.features.length - 5 > 1 ? 's' : ''} supplémentaire{plan.features.length - 5 > 1 ? 's' : ''}
-                          </li>
-                        )}
-                      </ul>
-
-                      <Link
-                        href="/demo"
-                        className={`btn-arrow mt-auto inline-flex w-full items-center justify-center gap-2.5 px-6 py-4 rounded-full text-[15px] font-semibold transition-all duration-200 ${
-                          isBusiness
-                            ? 'bg-[#C84B31] text-white hover:bg-[#A83A24] hover:shadow-lg hover:shadow-[#C84B31]/30'
-                            : isSignature
-                            ? 'bg-transparent text-[#9B8048] border-[1.5px] border-[#9B8048] hover:bg-gradient-to-br hover:from-[#9B8048] hover:to-[#C9A96E] hover:text-white hover:border-transparent'
-                            : 'bg-transparent text-[#111828] border-[1.5px] border-[#111828] hover:bg-[#111828] hover:text-white'
-                        }`}
-                      >
-                        {plan.cta}
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                        </svg>
-                      </Link>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-
-            <div className="mt-10 text-center">
-              <Link
-                href="/tarifs"
-                className="inline-flex items-center gap-2 text-[#111828] font-semibold text-sm border border-[#F7F8FA] bg-[#F7F8FA] px-6 py-3 rounded-xl hover:bg-[#111828] hover:text-white hover:border-[#111828] transition-all"
-              >
-                Comparer tous les plans en détail
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
-              </Link>
             </div>
           </div>
         </section>

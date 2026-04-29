@@ -65,13 +65,12 @@ const PLANS = [
   {
     id: 'essentiel',
     name: 'Essentiel',
-    tagline: 'Pour les cafés et petits restaurants qui veulent démarrer',
+    tagline: "Tout ce qu'il faut pour digitaliser votre service.",
     monthly: 349,
     annual: 314,
     annualTotal: 3768,
     monthlySavings: 35,
     yearlySavings: 420,
-    description: "Tout ce qu'il faut pour digitaliser votre service.",
     bonusAnnuel: 'Stickers QR code pour vos tables',
     features: [
       ['plus', 'QR code & menu digital trilingue (FR/AR/EN)'],
@@ -88,13 +87,12 @@ const PLANS = [
   {
     id: 'business',
     name: 'Business',
-    tagline: 'Pour les restaurants qui veulent se développer',
+    tagline: 'Transformez votre service en machine à revenus.',
     monthly: 899,
     annual: 809,
     annualTotal: 9708,
     monthlySavings: 90,
     yearlySavings: 1080,
-    description: 'Transformez votre service en machine à revenus.',
     bonusAnnuel: 'Stickers QR code pour vos tables',
     features: [
       ['check', "Tout ce qu'inclut Essentiel"],
@@ -113,13 +111,12 @@ const PLANS = [
   {
     id: 'signature',
     name: 'Signature',
-    tagline: 'Pour les restaurants qui veulent tout maîtriser',
+    tagline: "Orchestrez votre établissement, dans les moindres détails.",
     monthly: 1499,
     annual: 1349,
     annualTotal: 16188,
     monthlySavings: 150,
     yearlySavings: 1800,
-    description: "Orchestrez votre établissement, dans les moindres détails.",
     bonusAnnuel: 'Installation & formation + Stickers QR code',
     features: [
       ['check', "Tout ce qu'inclut Business"],
@@ -339,7 +336,7 @@ export default function PricingClient() {
                     <h2 className={`font-playfair font-bold text-[30px] leading-[1.25] mb-2 ${isSignature ? 'text-[#9B8048]' : ''}`}>
                       {p.name}
                     </h2>
-                    <p className={`text-sm leading-snug min-h-[24px] mb-8 ${isBusiness ? 'text-white/60' : 'text-[#6B6B6B]'}`}>
+                    <p className={`text-sm leading-snug min-h-[48px] mb-8 ${isBusiness ? 'text-white/60' : 'text-[#6B6B6B]'}`}>
                       {p.tagline}
                     </p>
 
@@ -354,11 +351,6 @@ export default function PricingClient() {
                     </div>
                     <p className={`text-[13px] leading-snug min-h-[38px] mb-6 ${isBusiness ? 'text-white/55' : 'text-[#6B6B6B]'}`}>
                       {subPriceLine(p)}
-                    </p>
-
-                    {/* Description */}
-                    <p className={`text-sm leading-relaxed min-h-[68px] mb-6 ${isBusiness ? 'text-white/85' : 'text-[#111828]/85'}`}>
-                      {p.description}
                     </p>
 
                     {/* Bonus annuel — éditorial : séparateur + kicker + ligne icône·texte */}
@@ -547,7 +539,7 @@ export default function PricingClient() {
                     <Link
                       key={i}
                       href="/contact"
-                      className="tarif-custom-highlight col-span-2 sm:col-span-1 px-4 py-4 rounded-2xl text-sm font-medium text-white flex items-center justify-between gap-2.5 transition-colors"
+                      className="tarif-custom-highlight px-4 py-4 rounded-2xl text-sm font-medium text-white flex items-center justify-between gap-2 transition-colors"
                       style={{
                         background: 'linear-gradient(135deg, rgba(200,75,49,0.18), rgba(200,75,49,0.08))',
                         border: '1px solid rgba(200,75,49,0.45)',
@@ -713,26 +705,42 @@ export default function PricingClient() {
           {/* Mobile < 768px : tabs + accordion */}
           <div className="reveal delay-200 md:hidden bg-[#F7F8FA] rounded-3xl overflow-hidden border border-[#E5E7EB]">
             <div className="sticky top-0 z-10 grid grid-cols-3 gap-1.5 p-2.5 bg-white border-b border-[#E5E7EB]">
-              {PLANS.map((p, idx) => (
-                <button
-                  key={p.id}
-                  onClick={() => setMobilePackIdx(idx)}
-                  className={`px-2 py-3 rounded-xl text-center transition-colors ${
-                    mobilePackIdx === idx ? 'bg-[#111828]' : 'bg-transparent'
-                  }`}
-                >
-                  <span className={`block font-playfair font-bold text-sm tracking-tight ${
-                    mobilePackIdx === idx ? 'text-white' : 'text-[#111828]'
-                  }`}>
-                    {p.name}
-                  </span>
-                  <span className={`block text-[11px] mt-0.5 tnum ${
-                    mobilePackIdx === idx ? 'text-white/70' : 'text-[#6B6B6B]'
-                  }`}>
-                    {fmt(p.monthly)} MAD
-                  </span>
-                </button>
-              ))}
+              {PLANS.map((p, idx) => {
+                const isActive = mobilePackIdx === idx
+                const isEssentielTab = p.id === 'essentiel'
+                const isBusinessTab = p.id === 'business'
+                const isSignatureTab = p.id === 'signature'
+
+                const activeBg = isEssentielTab
+                  ? 'bg-[#F7F8FA] border border-[#111828]'
+                  : isBusinessTab
+                  ? 'bg-[#111828]'
+                  : 'bg-gradient-to-br from-[#9B8048] to-[#C9A96E]'
+
+                const activeText = isBusinessTab || isSignatureTab ? 'text-white' : 'text-[#111828]'
+                const activeSub = isBusinessTab ? 'text-white/70' : isSignatureTab ? 'text-white/85' : 'text-[#6B6B6B]'
+
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => setMobilePackIdx(idx)}
+                    className={`px-2 py-3 rounded-xl text-center transition-colors ${
+                      isActive ? activeBg : 'bg-transparent'
+                    }`}
+                  >
+                    <span className={`block font-playfair font-bold text-sm tracking-tight ${
+                      isActive ? activeText : isSignatureTab ? 'text-[#9B8048]' : 'text-[#111828]'
+                    }`}>
+                      {p.name}
+                    </span>
+                    <span className={`block text-[11px] mt-0.5 tnum ${
+                      isActive ? activeSub : 'text-[#6B6B6B]'
+                    }`}>
+                      {fmt(p.monthly)} MAD
+                    </span>
+                  </button>
+                )
+              })}
             </div>
 
             <div>

@@ -12,23 +12,15 @@ const FAQS = [
   },
   {
     q: "Est-ce que je peux modifier mon menu à tout moment ?",
-    a: "Absolument. Depuis votre dashboard manager, vous pouvez désactiver un plat en rupture de stock, changer un prix, ou ajouter une nouvelle catégorie — et le changement s'affiche immédiatement sur les téléphones de vos clients. Même en plein service.",
+    a: "Absolument. Depuis votre dashboard manager, vous pouvez désactiver un plat en rupture de stock, changer un prix, ou ajouter une nouvelle catégorie, et le changement s'affiche immédiatement sur les téléphones de vos clients. Même en plein service.",
   },
   {
     q: "Que se passe-t-il si un client n'a pas de téléphone ou ne sait pas scanner ?",
-    a: "Dans ce cas, rien ne change : votre serveur prend la commande normalement. Tableat est un outil supplémentaire qui facilite la vie, pas un remplacement de votre équipe. Vous pouvez garder des menus papier en parallèle si vous le souhaitez.",
-  },
-  {
-    q: "Comment fonctionne le rapport de caisse quotidien ?",
-    a: "Chaque soir, Tableat génère automatiquement un rapport de caisse complet avec le chiffre d'affaires, le nombre de commandes, la répartition carte/cash, et la TVA pré-calculée. Vous pouvez aussi l'exporter en CSV/Excel pour votre comptable.",
+    a: "Dans ce cas, votre serveur prend la commande directement depuis sa propre vue Tableat, à la place du client. La commande arrive en cuisine et l'addition s'affiche exactement de la même manière. Tableat est un outil supplémentaire qui facilite la vie, pas un remplacement de votre équipe. Vous pouvez aussi garder des menus papier en parallèle si vous le souhaitez.",
   },
   {
     q: "Est-ce que Tableat fonctionne pour les grands restaurants avec beaucoup de tables ?",
     a: "Oui. Tous nos plans gèrent les tables et les plats sans limite. Que vous ayez 10 tables ou 100, le système s'adapte. Le plan de salle en temps réel et la vue cuisine sont justement conçus pour gérer beaucoup d'activité en simultané.",
-  },
-  {
-    q: "Combien coûte Tableat ?",
-    a: "Tableat propose 3 plans : Essentiel à 349 MAD/mois (cafés et petits restaurants), Business à 899 MAD/mois (avis Google automatiques, analytics avancés) et Signature à 1499 MAD/mois (installation et formation chez vous, account manager dédié). 1er mois offert sur tous les packs, sans engagement.",
   },
   {
     q: "Est-ce que Tableat marche pour les cafés et les brasseries ?",

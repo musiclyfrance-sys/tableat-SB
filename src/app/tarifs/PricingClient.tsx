@@ -230,7 +230,7 @@ const COMPARE: ComparePack[] = [
 const FAQS = [
   {
     q: "Le premier mois est-il vraiment gratuit ?",
-    a: "Oui, sur tous les packs. Vous testez Tableat pendant 30 jours et vous n'êtes facturé qu'à partir du deuxième mois — uniquement si vous décidez de continuer.",
+    a: "Oui, sur tous les packs. Vous testez Tableat pendant 30 jours et vous n'êtes facturé qu'à partir du deuxième mois, uniquement si vous décidez de continuer.",
   },
   {
     q: "Est-ce qu'il y a des frais cachés ?",
@@ -242,7 +242,7 @@ const FAQS = [
   },
   {
     q: "Quelle est la durée d'engagement ?",
-    a: "Aucune en mensuel — vous résiliez quand vous voulez. En annuel, vous bénéficiez de 10 % de réduction et d'avantages offerts.",
+    a: "Aucune en mensuel, vous résiliez quand vous voulez. En annuel, vous bénéficiez de 10 % de réduction et d'avantages offerts.",
   },
   {
     q: "Comment se passe l'installation ?",
@@ -269,7 +269,7 @@ export default function PricingClient() {
 
   const subPriceLine = (p: typeof PLANS[number]) =>
     billing === 'monthly'
-      ? `ou ${fmt(p.annual)} MAD/mois en annuel — économisez ${fmt(p.yearlySavings)} MAD/an`
+      ? `ou ${fmt(p.annual)} MAD/mois en annuel, économisez ${fmt(p.yearlySavings)} MAD/an`
       : `facturé ${fmt(p.annualTotal)} MAD/an · soit ${p.monthlySavings} MAD d'économie / mois`
 
   return (

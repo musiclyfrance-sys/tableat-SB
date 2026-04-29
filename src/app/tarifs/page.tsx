@@ -6,7 +6,7 @@ import ScrollRevealInit from '@/components/landing/ScrollRevealInit'
 import PricingClient from './PricingClient'
 
 export const metadata: Metadata = {
-  title: 'Tarifs — Tableat',
+  title: 'Tarifs · Tableat',
   description:
     'Découvrez les tarifs Tableat : Pack Essentiel à 349 MAD/mois, Business à 899 MAD/mois (1 mois offert), Signature à 1499 MAD/mois. Sans frais cachés, sans commission, sans engagement.',
   alternates: { canonical: 'https://tableat.ma/tarifs' },
@@ -61,7 +61,7 @@ export default function TarifsPage() {
             </h2>
 
             <p className="reveal delay-200 text-white/85 text-base sm:text-lg leading-relaxed mb-10 max-w-xl mx-auto">
-              On vous aide à choisir. Demandez une démo gratuite — 30 minutes suffisent pour voir lequel correspond à votre restaurant.
+              On vous aide à choisir. Demandez une démo gratuite, 30 minutes suffisent pour voir lequel correspond à votre restaurant.
             </p>
 
             <div className="reveal delay-300">

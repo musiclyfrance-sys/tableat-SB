@@ -5,7 +5,7 @@ const TESTIMONIALS = [
   {
     quote: "Depuis qu'on utilise Tableat, mes serveurs ne courent plus après les additions. Le service est devenu fluide, les clients sont contents, et moi j'ai enfin du temps pour m'occuper de la salle.",
     name: "Karim B.",
-    role: "Gérant · Restaurant La Sqala",
+    role: "Gérant · Restaurant Menara",
     city: "Casablanca",
     initials: "KB",
     color: "bg-[#C84B31]",
@@ -13,15 +13,15 @@ const TESTIMONIALS = [
   {
     quote: "Mes clients étrangers adorent pouvoir commander en anglais sans avoir à expliquer quoi que ce soit. Et pour moi, avoir les vrais chiffres de mon restaurant chaque matin, c'est une vraie différence.",
     name: "Nadia A.",
-    role: "Propriétaire · Café Majorelle",
+    role: "Propriétaire · Restaurant Asli",
     city: "Marrakech",
     initials: "NA",
     color: "bg-[#111828]",
   },
   {
-    quote: "L'installation a pris 20 minutes. Le lendemain, mes tables avaient déjà les QR codes. Aucune formation nécessaire pour l'équipe. Ils ont tout compris en 5 minutes. Je regrette de ne pas l'avoir fait avant.",
+    quote: "L'installation s'est faite en moins de 24 heures. Le lendemain, mes tables avaient déjà les QR codes. Aucune formation nécessaire pour l'équipe. Ils ont tout compris en 5 minutes. Je regrette de ne pas l'avoir fait avant.",
     name: "Youssef M.",
-    role: "Directeur · Brasserie Atlas",
+    role: "Directeur · Café Chams Al Lil",
     city: "Rabat",
     initials: "YM",
     color: "bg-[#C84B31]",

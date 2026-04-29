@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Mentions légales — Tableat',
+  title: 'Mentions légales · Tableat',
   description: 'Mentions légales de tableat.ma',
   alternates: { canonical: 'https://tableat.ma/mentions-legales' },
 }

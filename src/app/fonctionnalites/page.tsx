@@ -5,7 +5,7 @@ import Footer from '@/components/landing/Footer'
 import ScrollRevealInit from '@/components/landing/ScrollRevealInit'
 
 export const metadata: Metadata = {
-  title: 'Fonctionnalités — Tableat, QR & Paiement à Table au Maroc',
+  title: 'Fonctionnalités · Tableat, QR & Paiement à Table au Maroc',
   description:
     'Découvrez toutes les fonctionnalités de Tableat : menu QR trilingue, commandes en cuisine, paiement en ligne ou cash, dashboard gérant en temps réel, analytics et rapports de caisse.',
   alternates: { canonical: 'https://tableat.ma/fonctionnalites' },
@@ -263,7 +263,7 @@ const clientFeatures = [
   {
     Icon: IconCreditCard,
     title: 'Paiement en ligne',
-    desc: 'CB, Apple Pay, Google Pay — sans attendre l\'addition',
+    desc: 'CB, Apple Pay, Google Pay, sans attendre l\'addition',
   },
   {
     Icon: IconCash,
@@ -286,12 +286,12 @@ const managerFeatures = [
   {
     Icon: IconMap,
     title: 'Plan de salle en direct',
-    desc: 'Statut de chaque table affiché en couleur — libre, occupée, en attente de paiement.',
+    desc: 'Statut de chaque table affiché en couleur, libre, occupée, en attente de paiement.',
   },
   {
     Icon: IconLightning,
     title: 'Alertes instantanées',
-    desc: 'Paiements cash, appels serveur, nouvelles commandes — vous êtes averti en temps réel.',
+    desc: 'Paiements cash, appels serveur, nouvelles commandes, vous êtes averti en temps réel.',
   },
   {
     Icon: IconPencil,
@@ -301,7 +301,7 @@ const managerFeatures = [
   {
     Icon: IconRefresh,
     title: 'Modifications en 30 secondes',
-    desc: 'Prix, descriptions, photos — changez ce que vous voulez sans appeler personne.',
+    desc: 'Prix, descriptions, photos, changez ce que vous voulez sans appeler personne.',
   },
   {
     Icon: IconBuilding,
@@ -324,7 +324,7 @@ const kitchenFeatures = [
   {
     Icon: IconNote,
     title: 'Notes spéciales',
-    desc: '"Sans harissa", "Bien cuit" — les instructions du client sont transmises automatiquement.',
+    desc: '"Sans harissa", "Bien cuit", les instructions du client sont transmises automatiquement.',
   },
   {
     Icon: IconCheck,
@@ -342,7 +342,7 @@ const analyticsFeatures = [
   {
     Icon: IconBarChart,
     title: 'Rapport de caisse quotidien',
-    desc: 'CA, commandes, répartition carte/cash, TVA pré-calculée — tout en un coup d\'œil chaque soir.',
+    desc: 'CA, commandes, répartition carte/cash, TVA pré-calculée, tout en un coup d\'œil chaque soir.',
   },
   {
     Icon: IconCalendar,
@@ -367,7 +367,7 @@ const analyticsFeatures = [
   {
     Icon: IconTrendingUp,
     title: 'Comparaison de périodes',
-    desc: 'Cette semaine vs la semaine dernière — mesurez vos progrès simplement.',
+    desc: 'Cette semaine vs la semaine dernière. Mesurez vos progrès simplement.',
   },
 ]
 
@@ -509,11 +509,11 @@ export default function FonctionnalitesPage() {
                   <div className="border-t border-white/10 pt-4 space-y-2">
                     <div className="flex items-center gap-2">
                       <div className="w-1.5 h-1.5 rounded-full bg-terra animate-pulse" />
-                      <p className="text-white/70 text-xs">Table 3 — demande de paiement cash</p>
+                      <p className="text-white/70 text-xs">Table 3 · demande de paiement cash</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse" />
-                      <p className="text-white/70 text-xs">Table 1 — appel serveur</p>
+                      <p className="text-white/70 text-xs">Table 1 · appel serveur</p>
                     </div>
                   </div>
                 </div>

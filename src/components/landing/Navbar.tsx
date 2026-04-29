@@ -43,7 +43,7 @@ export default function Navbar() {
         <Link
           href="/"
           className="transition-opacity hover:opacity-85 inline-flex items-center"
-          aria-label="Tableat — Accueil"
+          aria-label="Tableat · Accueil"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

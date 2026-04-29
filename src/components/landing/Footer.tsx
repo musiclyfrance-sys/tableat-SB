@@ -31,8 +31,9 @@ export default function Footer() {
               <img src="/logo-white.svg" alt="Tableat" className="h-9 w-auto" />
             </Link>
             <p className="text-sm leading-relaxed max-w-xs mb-6">
-              La solution de commande et paiement à table pour les restaurants marocains.
-              Menu QR trilingue. Zéro application. Paiement en 30 secondes.
+              Tableat connecte votre salle, votre cuisine et votre caisse dans un seul outil.
+              Vos clients commandent et paient depuis leur téléphone en 30 secondes,
+              votre équipe gagne du temps et vous encaissez plus vite.
             </p>
             {/* Contact */}
             <div className="flex flex-col gap-2.5 text-sm">

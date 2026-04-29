@@ -6,7 +6,7 @@ import ScrollRevealInit from '@/components/landing/ScrollRevealInit'
 import ContactForm from '@/components/landing/ContactForm'
 
 export const metadata: Metadata = {
-  title: 'Contact — Tableat',
+  title: 'Contact · Tableat',
   description:
     'Contactez l\'équipe Tableat. Email contact@tableat.ma, téléphone +33 6 52 07 79 09. Une question, un projet, une démo ? Écrivez-nous, on vous répond sous 24h.',
   alternates: { canonical: 'https://tableat.ma/contact' },
@@ -118,7 +118,7 @@ export default function ContactPage() {
               Vous préférez voir Tableat en action&nbsp;?
             </h2>
             <p className="reveal text-white/85 text-base mb-8" data-delay="100">
-              Demandez une démo gratuite — 30 minutes pour voir si Tableat correspond à votre restaurant.
+              Demandez une démo gratuite. 30 minutes pour voir si Tableat correspond à votre restaurant.
             </p>
             <div className="reveal" data-delay="200">
               <Link

@@ -20,7 +20,7 @@ export default function DashboardTabs() {
         <div className="w-3 h-3 rounded-full bg-red-400/70" />
         <div className="w-3 h-3 rounded-full bg-yellow-400/70" />
         <div className="w-3 h-3 rounded-full bg-green-400/70" />
-        <span className="ml-4 text-[11px] text-[#99A1AF] font-medium">app.tableat.ma — Dashboard</span>
+        <span className="ml-4 text-[11px] text-[#99A1AF] font-medium">app.tableat.ma · Dashboard</span>
         <span className="ml-auto flex items-center gap-1.5 text-[10px] text-green-400 font-semibold">
           <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
           En direct
@@ -113,7 +113,7 @@ export default function DashboardTabs() {
                 <div className="flex flex-col gap-2">
                   {[
                     { icon: '🔔', msg: 'Table 6 appelle', urgent: true },
-                    { icon: '💵', msg: 'T4 — Cash à encaisser', urgent: true },
+                    { icon: '💵', msg: 'T4 · Cash à encaisser', urgent: true },
                   ].map((a, i) => (
                     <div key={i} className={`flex items-center gap-2 text-[10px] rounded-lg px-2.5 py-2 ${a.urgent ? 'bg-[#C84B31]/15 text-white' : 'bg-white/5 text-[#99A1AF]'}`}>
                       <span>{a.icon}</span>
@@ -156,7 +156,7 @@ export default function DashboardTabs() {
             </div>
 
             <div className="mt-4 bg-white/[0.04] rounded-xl p-4">
-              <p className="text-[10px] text-[#99A1AF] uppercase tracking-wider font-semibold mb-2">Vue serveur — alertes</p>
+              <p className="text-[10px] text-[#99A1AF] uppercase tracking-wider font-semibold mb-2">Vue serveur · alertes</p>
               <div className="flex flex-wrap gap-2">
                 {[
                   { label: '🍽️ T3 prête à servir',        cls: 'bg-green-400/10 text-green-400 border-green-400/20' },
@@ -205,7 +205,7 @@ export default function DashboardTabs() {
 
             {/* Mini graph (decorative) */}
             <div className="bg-white/[0.04] rounded-xl p-4 mb-3">
-              <p className="text-[10px] text-[#99A1AF] mb-3 font-semibold">Chiffre d'affaires — tendance</p>
+              <p className="text-[10px] text-[#99A1AF] mb-3 font-semibold">Chiffre d'affaires · tendance</p>
               <div className="flex items-end gap-1.5 h-16">
                 {[40, 65, 45, 70, 55, 80, 60, 90, 75, 95, 70, 85, 100, 88].map((h, i) => (
                   <div

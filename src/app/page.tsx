@@ -10,7 +10,7 @@ import ScrollRevealInit from '@/components/landing/ScrollRevealInit'
 import CountUp from '@/components/landing/CountUp'
 
 export const metadata: Metadata = {
-  title: 'Tableat — Menu QR & Paiement à Table au Maroc',
+  title: 'Tableat · Menu QR & Paiement à Table au Maroc',
   description:
     'Tableat digitalise votre restaurant : menu QR trilingue (FR/AR/EN), commandes depuis la table et paiement en 30 secondes. Sans application à télécharger. Disponible à Casablanca, Marrakech, Rabat, Agadir.',
   alternates: { canonical: 'https://tableat.ma' },
@@ -23,7 +23,7 @@ const STEPS = [
     desc: "Le QR code est posé sur la table et un coup de caméra suffit. Le menu s'ouvre instantanément avec les photos et les détails de vos plats dans une interface fluide et intuitive.",
     image: '/visuals/le-client-scanne.jpg',
     imageAlt: 'Client scannant un QR code Tableat sur une table de restaurant',
-    icon: 'M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.243m-4.243 0l-4.243-4.243M9.343 9.343L5.1 5.1m4.243 4.243L5.1 13.757M12 12l4.243 4.243m0 0l4.243-4.243',
+    icon: 'M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M8 12h8',
   },
   {
     num: '02',
@@ -47,12 +47,12 @@ const FEATURES_BLOCKS = [
   {
     eyebrow: 'Pour vos clients',
     title: 'Une expérience fluide et sans friction',
-    desc: "Vos clients n'ont rien à installer. Ils scannent, voient un beau menu avec des vraies photos, commandent en français, en arabe ou en anglais, et paient comme ils veulent. Tout ça depuis leur téléphone, en moins d'une minute.",
+    desc: "Vos clients scannent, voient un beau menu avec les photos des plats et leurs descriptions et détails, commandent et paient comme ils veulent. Tout ça depuis leur téléphone, en quelques minutes.",
     features: [
       { icon: '🌍', text: 'Menu trilingue FR / عر / EN' },
       { icon: '📸', text: 'Photos HD pour chaque plat' },
       { icon: '🔔', text: 'Appel serveur en un clic' },
-      { icon: '💳', text: 'Partage d\'addition entre convives' },
+      { icon: '💳', text: 'Paiement intégral ou partage d\'addition' },
     ],
     image: '/visuals/pour-vos-clients.jpg',
     imageAlt: 'Menu Tableat avec photos de tajines et couscous',
@@ -64,7 +64,7 @@ const FEATURES_BLOCKS = [
     desc: "Votre manager voit le plan de salle en temps réel. Votre serveur reçoit les alertes instantanément, appel, cash à encaisser, plat prêt. La cuisine voit la file de préparation et avance commande par commande.",
     features: [
       { icon: '🗺️', text: 'Plan de salle avec statuts en direct' },
-      { icon: '👨‍🍳', text: 'Vue cuisine dédiée avec file de prépa' },
+      { icon: '👨‍🍳', text: 'Vue cuisine dédiée avec file de préparation' },
       { icon: '🔔', text: 'Alertes serveur en temps réel' },
       { icon: '✏️', text: 'Menu modifiable en direct depuis le dashboard' },
     ],
@@ -80,7 +80,7 @@ const FEATURES_BLOCKS = [
       { icon: '📊', text: 'Analytics complets avec graphiques' },
       { icon: '📄', text: 'Rapport de caisse quotidien auto' },
       { icon: '📅', text: 'Filtrage par date, semaine, mois' },
-      { icon: '📤', text: 'Export CSV/Excel pour votre comptable' },
+      { icon: '📤', text: 'Export PDF/Excel pour votre comptable' },
     ],
     image: '/visuals/pour-vous-le-gerant.jpg',
     imageAlt: 'Analytics Tableat avec graphique CA et KPIs',
@@ -176,11 +176,6 @@ const SCHEMA_FAQ = {
     },
     {
       "@type": "Question",
-      "name": "Combien coûte Tableat ?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Tableat propose 3 plans : Essentiel à 349 MAD/mois, Business à 899 MAD/mois et Signature à 1499 MAD/mois. 1er mois offert sur tous les packs, sans engagement." },
-    },
-    {
-      "@type": "Question",
       "name": "Est-ce que ça marche pour les paiements en espèces ?",
       "acceptedAnswer": { "@type": "Answer", "text": "Oui. Quand un client choisit de payer en espèces, votre serveur reçoit une alerte directement dans l'application." },
     },
@@ -188,11 +183,6 @@ const SCHEMA_FAQ = {
       "@type": "Question",
       "name": "Est-ce que Tableat marche pour les cafés et les brasseries ?",
       "acceptedAnswer": { "@type": "Answer", "text": "Oui, Tableat est conçu pour tous les types d'établissements : restaurants, cafés, brasseries, hôtel-restaurant. Si vous servez des clients à table au Maroc, Tableat s'adapte." },
-    },
-    {
-      "@type": "Question",
-      "name": "Comment fonctionne le rapport de caisse quotidien ?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Chaque soir, Tableat génère automatiquement un rapport de caisse complet avec le CA, le nombre de commandes, la répartition carte/cash, et la TVA pré-calculée." },
     },
   ],
 }
@@ -405,15 +395,6 @@ export default function HomePage() {
               <div>
                 <p className="mb-2">
                   <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-4xl sm:text-5xl">
-                    <CountUp end={30} duration={2600} />
-                  </span>
-                  <span className="font-playfair text-[#C84B31] text-4xl sm:text-5xl font-normal italic ml-2">secondes</span>
-                </p>
-                <p className="text-[#99A1AF] text-sm leading-relaxed max-w-xs mx-auto">Pour régler l'addition — carte ou espèces</p>
-              </div>
-              <div>
-                <p className="mb-2">
-                  <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-4xl sm:text-5xl">
                     <CountUp end={2} duration={1200} />
                   </span>
                   <span className="font-playfair text-[#C84B31] text-4xl sm:text-5xl font-normal italic ml-2">secondes</span>
@@ -422,8 +403,17 @@ export default function HomePage() {
               </div>
               <div>
                 <p className="mb-2">
-                  <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-4xl sm:text-5xl">&lt;&nbsp;20</span>
-                  <span className="font-playfair text-[#C84B31] text-4xl sm:text-5xl font-normal italic ml-2">min</span>
+                  <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-4xl sm:text-5xl">
+                    <CountUp end={30} duration={2600} />
+                  </span>
+                  <span className="font-playfair text-[#C84B31] text-4xl sm:text-5xl font-normal italic ml-2">secondes</span>
+                </p>
+                <p className="text-[#99A1AF] text-sm leading-relaxed max-w-xs mx-auto">Pour régler l'addition, carte ou espèces</p>
+              </div>
+              <div>
+                <p className="mb-2">
+                  <span className="font-[family-name:var(--font-inter)] font-black text-[#111828] text-4xl sm:text-5xl">&lt;&nbsp;24</span>
+                  <span className="font-playfair text-[#C84B31] text-4xl sm:text-5xl font-normal italic ml-2">heures</span>
                 </p>
                 <p className="text-[#99A1AF] text-sm leading-relaxed max-w-xs mx-auto">Pour installer Tableat dans votre restaurant</p>
               </div>
@@ -455,10 +445,10 @@ export default function HomePage() {
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
               {STEPS.map((step, i) => (
-                <div key={i} className="reveal" data-delay={`${i * 150}`}>
-                  <div className="bg-white rounded-2xl p-8 h-full card-lift border border-[#F7F8FA] relative overflow-hidden">
+                <div key={i} className="reveal h-full" data-delay={`${i * 150}`}>
+                  <div className="bg-white rounded-2xl p-8 h-full card-lift border border-[#F7F8FA] relative overflow-hidden flex flex-col">
                     {/* Number */}
                     <div className="absolute top-6 right-6 font-playfair text-6xl font-bold text-[#F7F8FA] leading-none select-none" aria-hidden="true">
                       {step.num}
@@ -473,6 +463,9 @@ export default function HomePage() {
 
                     <h3 className="text-[#111828] text-xl font-bold mb-3 relative z-10">{step.title}</h3>
                     <p className="text-[#99A1AF] text-sm leading-relaxed mb-6 relative z-10">{step.desc}</p>
+
+                    {/* Spacer to push image to bottom */}
+                    <div className="flex-1" aria-hidden="true" />
 
                     {/* Visual */}
                     <div className="rounded-xl overflow-hidden bg-[#F7F8FA] aspect-[4/3] relative">
@@ -591,9 +584,9 @@ export default function HomePage() {
 
                 <div className="reveal delay-300 flex flex-col gap-4">
                   {[
-                    { icon: '⚡', label: 'Mise à jour instantanée', desc: 'Chaque commande, chaque paiement — en temps réel.' },
+                    { icon: '⚡', label: 'Mise à jour instantanée', desc: 'Chaque commande, chaque paiement, en temps réel.' },
                     { icon: '📱', label: 'Sur téléphone ou tablette', desc: 'Adapté à tous les appareils de votre équipe.' },
-                    { icon: '🔒', label: 'Accès sécurisé par rôle', desc: 'Manager, serveur, cuisine — chacun voit ce qu\'il doit voir.' },
+                    { icon: '🔒', label: 'Accès sécurisé par rôle', desc: 'Manager, serveur, cuisine, chacun voit ce qu\'il doit voir.' },
                   ].map((item, i) => (
                     <div key={i} className="flex items-start gap-4 bg-white/[0.04] rounded-xl p-4 border border-white/[0.06]">
                       <span className="text-xl flex-shrink-0">{item.icon}</span>
@@ -615,12 +608,6 @@ export default function HomePage() {
 
 
         {/* ═══════════════════════════════════
-            TESTIMONIALS
-        ═══════════════════════════════════ */}
-        <TestimonialsSection />
-
-
-        {/* ═══════════════════════════════════
             TARIFS — Aperçu
         ═══════════════════════════════════ */}
         <section className="py-24 px-5 sm:px-8 bg-white" aria-label="Tarifs Tableat">
@@ -628,10 +615,10 @@ export default function HomePage() {
             <div className="text-center mb-14">
               <p className="reveal text-[#C84B31] text-xs font-bold uppercase tracking-widest mb-3">Tarifs</p>
               <h2 className="reveal delay-100 font-playfair text-3xl sm:text-4xl font-bold text-[#111828] leading-tight mb-4">
-                Un prix clair. Pas de surprise.
+                Votre 1<sup>er</sup> mois est offert
               </h2>
               <p className="reveal delay-200 text-[#99A1AF] text-base max-w-md mx-auto">
-                Choisissez le plan adapté à votre restaurant. Changez quand vous voulez.
+                Choisissez le plan adapté à votre restaurant.
               </p>
             </div>
 
@@ -660,7 +647,7 @@ export default function HomePage() {
                       <h3 className={`font-playfair font-bold text-[30px] leading-[1.25] mb-2 ${isSignature ? 'text-[#9B8048]' : ''}`}>
                         {plan.name}
                       </h3>
-                      <p className={`text-sm leading-snug min-h-[48px] mb-8 ${isBusiness ? 'text-white/60' : 'text-[#6B6B6B]'}`}>
+                      <p className={`text-sm leading-snug min-h-[48px] mb-6 ${isBusiness ? 'text-white/60' : 'text-[#6B6B6B]'}`}>
                         {plan.tagline}
                       </p>
 
@@ -731,6 +718,12 @@ export default function HomePage() {
 
 
         {/* ═══════════════════════════════════
+            TESTIMONIALS
+        ═══════════════════════════════════ */}
+        <TestimonialsSection />
+
+
+        {/* ═══════════════════════════════════
             FAQ
         ═══════════════════════════════════ */}
         <FAQSection />
@@ -751,8 +744,8 @@ export default function HomePage() {
               &ldquo;Votre restaurant<br />mérite mieux.&rdquo;
             </h2>
             <p className="reveal delay-200 text-white/85 text-base sm:text-lg leading-relaxed mb-10 max-w-lg mx-auto">
-              Rejoignez les restaurants qui encaissent plus vite, servent mieux et dorment plus tranquilles.
-              30 minutes de démo gratuites et pas d'engagement.
+              Rejoignez les restaurants qui encaissent plus vite et qui servent mieux.
+              30 minutes de démo gratuites et sans engagement.
             </p>
             <div className="reveal delay-300 flex flex-col sm:flex-row gap-4 justify-center">
               <Link
@@ -772,7 +765,7 @@ export default function HomePage() {
               </Link>
             </div>
             <p className="reveal delay-400 mt-6 text-white/70 text-xs">
-              Nous vous rappelons dans les 24 heures · Aucun engagement · Installation en 20 minutes
+              Nous vous rappelons dans les 24 heures · Aucun engagement · Installation en moins de 24 heures
             </p>
           </div>
         </section>

@@ -6,7 +6,7 @@ import Footer from '@/components/landing/Footer'
 import ScrollRevealInit from '@/components/landing/ScrollRevealInit'
 
 export const metadata: Metadata = {
-  title: 'À propos — Tableat',
+  title: 'À propos · Tableat',
   description:
     'Découvrez l\'histoire de Tableat, le logiciel de commande QR pour restaurants au Maroc.',
   alternates: { canonical: 'https://tableat.ma/a-propos' },
@@ -300,7 +300,7 @@ export default function AProposPage() {
               className="reveal text-white/85 text-lg mb-10"
               data-delay="100"
             >
-              Demandez une démo — 30 minutes pour voir si Tableat correspond à votre restaurant.
+              Demandez une démo. 30 minutes pour voir si Tableat correspond à votre restaurant.
             </p>
             <div
               className="reveal flex flex-col sm:flex-row gap-4 justify-center"

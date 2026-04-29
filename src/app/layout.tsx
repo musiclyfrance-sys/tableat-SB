@@ -33,7 +33,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "Tableat — Menu QR & Paiement à Table au Maroc",
+    default: "Tableat · Menu QR & Paiement à Table au Maroc",
     template: "%s | Tableat",
   },
   description:
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
     googleBot: { index: true, follow: true },
   },
   openGraph: {
-    title: "Tableat — Menu QR & Paiement à Table au Maroc",
+    title: "Tableat · Menu QR & Paiement à Table au Maroc",
     description:
       "Vos clients commandent et paient en 30 secondes depuis leur téléphone. Sans application. Menu trilingue FR/AR/EN.",
     url: "https://tableat.ma",
@@ -71,13 +71,13 @@ export const metadata: Metadata = {
         url: "https://tableat.ma/visuals/pour-vos-clients.jpg",
         width: 1200,
         height: 800,
-        alt: "Tableat — Menu QR & Paiement à Table au Maroc",
+        alt: "Tableat · Menu QR & Paiement à Table au Maroc",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Tableat — Menu QR & Paiement à Table au Maroc",
+    title: "Tableat · Menu QR & Paiement à Table au Maroc",
     description:
       "Vos clients commandent et paient en 30 secondes depuis leur téléphone.",
     images: ["https://tableat.ma/visuals/pour-vos-clients.jpg"],

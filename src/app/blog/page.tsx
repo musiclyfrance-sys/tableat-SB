@@ -5,7 +5,7 @@ import Footer from '@/components/landing/Footer'
 import ScrollRevealInit from '@/components/landing/ScrollRevealInit'
 
 export const metadata: Metadata = {
-  title: 'Blog — Tableat | Conseils pour restaurateurs au Maroc',
+  title: 'Blog · Tableat | Conseils pour restaurateurs au Maroc',
   description:
     'Conseils, guides et actualités pour les restaurateurs marocains. Comment améliorer votre service, augmenter vos ventes et simplifier votre gestion.',
   alternates: { canonical: 'https://tableat.ma/blog' },
@@ -23,7 +23,7 @@ const ARTICLES = [
     category: 'Technologie',
     title: 'QR code au restaurant : guide complet pour 2024',
     excerpt:
-      'Tout ce que vous devez savoir sur les menus QR code — comment ça marche, pourquoi ça aide votre service, et comment le mettre en place simplement.',
+      'Tout ce que vous devez savoir sur les menus QR code. Comment ça marche, pourquoi ça aide votre service, et comment le mettre en place simplement.',
     readTime: '7 min',
   },
   {

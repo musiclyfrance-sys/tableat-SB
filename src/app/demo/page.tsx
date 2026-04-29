@@ -5,7 +5,7 @@ import ScrollRevealInit from '@/components/landing/ScrollRevealInit'
 import DemoForm from '@/components/landing/DemoForm'
 
 export const metadata: Metadata = {
-  title: 'Demander une démo gratuite — Tableat',
+  title: 'Demander une démo gratuite · Tableat',
   description:
     'Voyez Tableat en action gratuitement. Démo personnalisée en 30 minutes pour votre restaurant au Maroc.',
   alternates: { canonical: 'https://tableat.ma/demo' },
@@ -13,23 +13,23 @@ export const metadata: Metadata = {
 
 const TESTIMONIALS = [
   {
-    quote: "L'installation a pris 20 minutes.",
+    quote: "L'installation s'est faite en moins de 24 heures.",
     author: 'Youssef M.',
-    restaurant: 'Brasserie Atlas',
+    restaurant: 'Café Chams Al Lil',
     city: 'Rabat',
     initials: 'YM',
   },
   {
     quote: 'Mes serveurs ne courent plus après les additions.',
     author: 'Karim B.',
-    restaurant: 'La Sqala',
+    restaurant: 'Restaurant Menara',
     city: 'Casablanca',
     initials: 'KB',
   },
   {
     quote: 'Mes clients étrangers adorent la version anglaise.',
     author: 'Nadia A.',
-    restaurant: 'Café Majorelle',
+    restaurant: 'Restaurant Asli',
     city: 'Marrakech',
     initials: 'NA',
   },

@@ -215,8 +215,8 @@ export default function HomePage() {
 
                 {/* Sub */}
                 <p className="animate-fade-in delay-200 text-white/55 text-base sm:text-lg leading-relaxed mb-10 max-w-md font-light">
-                  Tableat connecte votre salle, votre cuisine et votre caisse dans un seul outil.
-                  <strong className="text-white/80 font-medium"> Vos clients commandent et paient depuis leur téléphone et votre équipe reçoit les alertes en temps réel.</strong>
+                  Tableat est la solution tout-en-un de commande et paiement par QR code pour les restaurants au Maroc.
+                  <strong className="text-white/80 font-medium"> Une seule plateforme pour vos clients, votre salle, votre cuisine et votre caisse.</strong>
                 </p>
 
                 {/* CTAs */}

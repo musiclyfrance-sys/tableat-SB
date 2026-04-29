@@ -31,9 +31,9 @@ export default function Footer() {
               <img src="/logo-white.svg" alt="Tableat" className="h-9 w-auto" />
             </Link>
             <p className="text-sm leading-relaxed max-w-xs mb-6">
-              Tableat connecte votre salle, votre cuisine et votre caisse dans un seul outil.
-              Vos clients commandent et paient depuis leur téléphone en 30 secondes,
-              votre équipe gagne du temps et vous encaissez plus vite.
+              La solution tout-en-un de commande et paiement par QR code pour les restaurants
+              et cafés au Maroc. Tableat connecte vos clients, votre salle, votre cuisine et
+              votre caisse.
             </p>
             {/* Contact */}
             <div className="flex flex-col gap-2.5 text-sm">
@@ -84,12 +84,12 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Légal + Villes */}
+          {/* Légal */}
           <div>
             <p className="text-white text-sm font-semibold mb-5 uppercase tracking-wider text-xs">
               Informations
             </p>
-            <ul className="flex flex-col gap-3 mb-8">
+            <ul className="flex flex-col gap-3">
               {FOOTER_LINKS.legal.map(({ href, label }) => (
                 <li key={href}>
                   <Link
@@ -101,15 +101,6 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
-
-            <p className="text-white text-xs font-semibold mb-3 uppercase tracking-wider">
-              Disponible à
-            </p>
-            <p className="text-sm leading-relaxed">
-              Rabat · Casablanca<br />
-              Marrakech · Agadir<br />
-              <span className="text-xs">et partout au Maroc</span>
-            </p>
           </div>
         </div>
 

@@ -19,9 +19,9 @@ type Manager = {
 }
 
 const PACKS = [
-  { v: 1, label: 'Essentiel', price: '299 MAD/mois' },
-  { v: 2, label: 'Business',  price: '699 MAD/mois' },
-  { v: 3, label: 'Premium',   price: '899 MAD/mois' },
+  { v: 1, label: 'Essentiel', price: '349 MAD/mois' },
+  { v: 2, label: 'Business',  price: '899 MAD/mois' },
+  { v: 3, label: 'Signature', price: '1499 MAD/mois' },
 ]
 
 const STATUSES = [

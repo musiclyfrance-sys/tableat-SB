@@ -306,7 +306,7 @@ const managerFeatures = [
   {
     Icon: IconBuilding,
     title: 'Multi-restaurants',
-    desc: 'Gérez plusieurs établissements depuis un seul compte. Disponible en offre Premium.',
+    desc: 'Gérez plusieurs établissements depuis un seul compte. Disponible en offre Signature.',
   },
   {
     Icon: IconChat,

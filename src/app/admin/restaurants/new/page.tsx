@@ -141,9 +141,9 @@ export default function NewRestaurantPage() {
               <label className="block text-sm font-semibold text-white/70 mb-2">Pack</label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { v: 1, label: 'Essentiel', price: '299 MAD' },
-                  { v: 2, label: 'Business',  price: '699 MAD' },
-                  { v: 3, label: 'Premium',   price: '899 MAD' },
+                  { v: 1, label: 'Essentiel', price: '349 MAD' },
+                  { v: 2, label: 'Business',  price: '899 MAD' },
+                  { v: 3, label: 'Signature', price: '1499 MAD' },
                 ].map((p) => (
                   <button
                     key={p.v}

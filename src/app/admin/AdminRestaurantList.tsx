@@ -3,7 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import type { Restaurant } from '@/lib/supabase/queries'
 
-const PACK_LABELS: Record<number, string>  = { 1: 'Essentiel · 299 MAD', 2: 'Business · 699 MAD', 3: 'Premium · 899 MAD' }
+const PACK_LABELS: Record<number, string>  = { 1: 'Essentiel · 349 MAD', 2: 'Business · 899 MAD', 3: 'Signature · 1499 MAD' }
 const PACK_COLORS: Record<number, string>  = {
   1: 'bg-white/10 text-white/60',
   2: 'bg-blue-500/20 text-blue-300',

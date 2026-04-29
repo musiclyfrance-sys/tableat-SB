@@ -12,7 +12,7 @@ export default function DemoForm() {
   })
 
   const cities = ['Casablanca', 'Marrakech', 'Agadir', 'Rabat', 'Tanger', 'Fès', 'Autre']
-  const packs = ['Essentiel — 299 MAD/mois', 'Business — 699 MAD/mois', 'Premium — 899 MAD/mois', 'Je ne sais pas encore']
+  const packs = ['Essentiel — 349 MAD/mois', 'Business — 899 MAD/mois', 'Signature — 1499 MAD/mois', 'Je ne sais pas encore']
 
   const inputClass = "w-full px-4 py-3 rounded-xl border border-[#99A1AF]/20 text-sm text-[#111828] placeholder-[#99A1AF] focus:outline-none focus:ring-2 focus:ring-[#C84B31]/30 focus:border-[#C84B31]/40 bg-white transition-all duration-200"
 
@@ -72,7 +72,7 @@ export default function DemoForm() {
             <div className="flex flex-col gap-4">
               {[
                 { text: 'Démo 100% gratuite, sans engagement', icon: '✓' },
-                { text: 'Setup complet inclus en Pack Premium', icon: '✓' },
+                { text: 'Installation et formation incluses en Pack Signature', icon: '✓' },
                 { text: 'Disponible à Casablanca, Marrakech, Agadir, Rabat', icon: '✓' },
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-3 text-sm text-[#99A1AF] group">

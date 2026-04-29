@@ -119,7 +119,7 @@ export default async function RestaurantDetailPage({
     password_plain: managerPassword ?? null,
   }
 
-  const PACK_LABELS: Record<number, string> = { 1: 'Essentiel', 2: 'Business', 3: 'Premium' }
+  const PACK_LABELS: Record<number, string> = { 1: 'Essentiel', 2: 'Business', 3: 'Signature' }
   const STATUS_COLORS: Record<string, string> = {
     active:   'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
     trial:    'bg-amber-500/20 text-amber-400 border-amber-500/30',

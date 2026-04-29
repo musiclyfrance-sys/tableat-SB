@@ -477,7 +477,7 @@ function SettingsContent() {
 
                 <div className="mt-4 bg-amber-50 border border-amber-200/60 rounded-xl px-4 py-3 flex items-start gap-2.5">
                   <span className="text-base flex-shrink-0">⭐</span>
-                  <p className="text-xs text-amber-700">La personnalisation des couleurs est disponible avec le <strong>Pack 3 — Premium</strong>. Contactez-nous pour upgrader.</p>
+                  <p className="text-xs text-amber-700">La personnalisation des couleurs est disponible avec le <strong>Pack Signature</strong>. Contactez-nous pour upgrader.</p>
                 </div>
               </div>
 
@@ -731,9 +731,9 @@ function SettingsContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
-                    { name: 'Essentiel', price: '299', tables: '15 tables', dishes: '60 plats', current: false },
-                    { name: 'Business', price: '699', tables: 'Tables illimitées', dishes: 'Plats illimités', current: true },
-                    { name: 'Premium', price: '899', tables: 'Tables illimitées', dishes: 'Setup inclus', current: false },
+                    { name: 'Essentiel', price: '349', tables: 'Tables illimitées', dishes: 'Plats illimités', current: false },
+                    { name: 'Business', price: '899', tables: 'Tables illimitées', dishes: 'Plats illimités', current: true },
+                    { name: 'Signature', price: '1499', tables: 'Tables illimitées', dishes: 'Installation incluse', current: false },
                   ].map((pack) => (
                     <div key={pack.name} className={cn(
                       'rounded-xl p-4 border transition-all',

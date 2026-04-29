@@ -82,7 +82,7 @@ export default function CGVPage() {
             </h2>
             <p className="text-[#99A1AF] leading-relaxed">
               Tableat met tout en œuvre pour assurer la disponibilité du service (objectif 99,9 %
-              pour les plans Premium). Tableat ne saurait être tenu responsable des interruptions
+              pour les plans Signature). Tableat ne saurait être tenu responsable des interruptions
               liées à des tiers (hébergeur, opérateurs).
             </p>
           </section>

@@ -261,7 +261,7 @@ export default function PricingClient() {
   const [billing, setBilling] = useState<'monthly' | 'annual'>('monthly')
   const [openDetails, setOpenDetails] = useState<Record<string, boolean>>({})
   const [openFAQ, setOpenFAQ] = useState<number | null>(null)
-  const [mobilePackIdx, setMobilePackIdx] = useState(1)
+  const [mobilePackIdx, setMobilePackIdx] = useState(0)
   const [openSection, setOpenSection] = useState<number | null>(null)
 
   const subPriceLine = (p: typeof PLANS[number]) =>
@@ -307,7 +307,7 @@ export default function PricingClient() {
       ═══════════════════════════════════ */}
       <section className="bg-white pt-12 pb-20 px-5 sm:px-8" aria-label="Packs tarifaires">
         <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-6 items-stretch">
             {PLANS.map((p) => {
               const isOpen = !!openDetails[p.id]
               const isBusiness = p.id === 'business'

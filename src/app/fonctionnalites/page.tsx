@@ -237,18 +237,32 @@ function IconRefresh() {
   )
 }
 
+function IconMail() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7l9 6 9-6" />
+    </svg>
+  )
+}
+
+function IconUsers() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+    </svg>
+  )
+}
+
 /* ─── Data ────────────────────────────────────────── */
 
 const clientFeatures = [
   {
     Icon: IconQR,
     title: 'Menu QR sans app',
-    desc: 'Scan, pas de téléchargement, ça marche sur tous les téléphones',
-  },
-  {
-    Icon: IconGlobe,
-    title: 'Trilingue',
-    desc: 'Français, Arabe, Anglais automatiquement selon la langue du téléphone',
+    desc: 'Plats organisés par catégories, avec descriptions, accompagnements et suppléments.',
   },
   {
     Icon: IconPhoto,
@@ -258,7 +272,7 @@ const clientFeatures = [
   {
     Icon: IconClipboard,
     title: 'Commande directe',
-    desc: 'Votre client commande depuis la table, la commande arrive en cuisine',
+    desc: 'Votre client commande depuis la table et suit l\'état de sa préparation en direct.',
   },
   {
     Icon: IconCreditCard,
@@ -280,6 +294,11 @@ const clientFeatures = [
     title: 'Note post-repas',
     desc: 'Le client peut laisser un avis en fin de repas pour vos records',
   },
+  {
+    Icon: IconMail,
+    title: 'Reçu par e-mail',
+    desc: 'Reçoit son ticket de caisse automatiquement par e-mail après le paiement.',
+  },
 ]
 
 const managerFeatures = [
@@ -296,22 +315,12 @@ const managerFeatures = [
   {
     Icon: IconPencil,
     title: 'Gestion menu live',
-    desc: 'Désactivez un plat en rupture depuis votre téléphone en quelques secondes.',
+    desc: 'Désactivez ou modifiez un plat en quelques secondes depuis votre téléphone.',
   },
   {
-    Icon: IconRefresh,
-    title: 'Modifications en 30 secondes',
-    desc: 'Prix, descriptions, photos, changez ce que vous voulez sans appeler personne.',
-  },
-  {
-    Icon: IconBuilding,
-    title: 'Multi-restaurants',
-    desc: 'Gérez plusieurs établissements depuis un seul compte. Disponible en offre Signature.',
-  },
-  {
-    Icon: IconChat,
-    title: 'Support WhatsApp',
-    desc: 'Notre équipe est disponible 7j/7 pour répondre à toutes vos questions.',
+    Icon: IconUsers,
+    title: 'Attribution des serveurs',
+    desc: 'Attribuez chaque table à un serveur dédié pour un service mieux organisé.',
   },
 ]
 
@@ -319,12 +328,7 @@ const kitchenFeatures = [
   {
     Icon: IconList,
     title: 'File de préparation',
-    desc: 'Commandes en temps réel avec statut clair : Nouvelle, En préparation, Prête.',
-  },
-  {
-    Icon: IconNote,
-    title: 'Notes spéciales',
-    desc: '"Sans harissa", "Bien cuit", les instructions du client sont transmises automatiquement.',
+    desc: 'Commandes en temps réel avec leur statut clair, et les notes spéciales du client ("sans harissa", "bien cuit") affichées directement sous chaque plat.',
   },
   {
     Icon: IconCheck,
@@ -332,9 +336,14 @@ const kitchenFeatures = [
     desc: 'La cuisine marque le plat "prêt" et le serveur reçoit l\'alerte immédiatement.',
   },
   {
-    Icon: IconTablet,
-    title: 'Aucune app pour la cuisine',
-    desc: 'Ça marche sur n\'importe quelle tablette ou écran connecté à internet.',
+    Icon: IconBell,
+    title: 'Notifications serveur',
+    desc: 'Plat prêt à amener, cash à encaisser, addition à clôturer : votre serveur reçoit toutes les alertes sur son téléphone.',
+  },
+  {
+    Icon: IconChat,
+    title: 'Bouton appel client',
+    desc: 'Quand un client appelle depuis sa table, le serveur reçoit la notification immédiatement et peut répondre sans avoir à courir dans tous les sens.',
   },
 ]
 
@@ -342,12 +351,12 @@ const analyticsFeatures = [
   {
     Icon: IconBarChart,
     title: 'Rapport de caisse quotidien',
-    desc: 'CA, commandes, répartition carte/cash, TVA pré-calculée, tout en un coup d\'œil chaque soir.',
+    desc: 'CA, commandes, répartition carte/cash, tout en un coup d\'œil chaque soir.',
   },
   {
     Icon: IconCalendar,
     title: 'Analyse par période',
-    desc: 'Consultez vos chiffres sur hier, 7 jours, 30 jours ou 3 mois selon vos besoins.',
+    desc: 'Consultez vos chiffres sur n\'importe quelle période : hier, une semaine, un mois ou plus, selon vos besoins.',
   },
   {
     Icon: IconStar,
@@ -356,7 +365,7 @@ const analyticsFeatures = [
   },
   {
     Icon: IconDownload,
-    title: 'Export CSV / Excel',
+    title: 'Export PDF / Excel',
     desc: 'Envoyez vos données à votre comptable en un clic, dans le format qu\'il préfère.',
   },
   {
@@ -367,7 +376,7 @@ const analyticsFeatures = [
   {
     Icon: IconTrendingUp,
     title: 'Comparaison de périodes',
-    desc: 'Cette semaine vs la semaine dernière. Mesurez vos progrès simplement.',
+    desc: 'Comparez n\'importe quelle période à une autre pour mesurer vos progrès et ajuster votre stratégie.',
   },
 ]
 
@@ -391,7 +400,7 @@ export default function FonctionnalitesPage() {
             </h1>
             <p className="reveal text-lg md:text-xl text-gray-brand leading-relaxed mb-10" data-delay="200">
               Du menu digital sur votre table jusqu'à l'export comptable du soir.
-              Tableat gère toutes les opérations à votre place.
+              Tableat organise toutes les opérations à votre place.
             </p>
             <div className="reveal" data-delay="300">
               <Link
@@ -420,7 +429,7 @@ export default function FonctionnalitesPage() {
                   Ce que vit votre client
                 </h2>
                 <p className="reveal text-gray-brand text-lg leading-relaxed" data-delay="200">
-                  Votre client pointe son téléphone sur le QR code. En quelques taps, il voit le menu, commande, et paye en carte ou espèces. Pas d'app à télécharger. Pas de compte à créer. Une expérience fluide et un repas sans friction.
+                  En quelques taps, votre client voit le menu, commande, et paye en carte ou espèces. Il donne un avis en ligne sur votre restaurant et reçoit le reçu par e-mail.
                 </p>
               </div>
 
@@ -532,10 +541,10 @@ export default function FonctionnalitesPage() {
                   Pour la cuisine & le service
                 </p>
                 <h2 className="reveal font-playfair text-3xl md:text-4xl font-bold text-night leading-snug mb-6" data-delay="100">
-                  La cuisine sait tout, en temps réel
+                  La cuisine et le serveur, synchronisés en temps réel
                 </h2>
                 <p className="reveal text-gray-brand text-lg leading-relaxed mb-10" data-delay="200">
-                  Dès qu'un client valide sa commande, elle apparaît en cuisine sans erreur de retranscription. La cuisine voit les notes spéciales directement sous chaque plat.
+                  Dès qu'un client valide sa commande, elle apparaît instantanément en cuisine. Votre serveur reçoit chaque alerte sur son téléphone : plat prêt à amener, cash à encaisser, ou client qui appelle depuis sa table.
                 </p>
                 <div className="space-y-7">
                   {kitchenFeatures.map(({ Icon, title, desc }, i) => (
@@ -648,7 +657,7 @@ export default function FonctionnalitesPage() {
               Prêt à gérer votre restaurant autrement ?
             </h2>
             <p className="reveal text-white/85 text-lg mb-10" data-delay="100">
-              Rejoignez les restaurants qui encaissent plus vite, servent mieux et dorment plus tranquilles. 30 minutes de démo gratuites et pas d'engagement.
+              Rejoignez les restaurants qui encaissent plus vite et qui servent mieux. 30 minutes de démo gratuites et sans engagement.
             </p>
             <div className="reveal flex flex-col sm:flex-row gap-4 justify-center" data-delay="200">
               <Link

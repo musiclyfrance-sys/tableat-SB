@@ -629,10 +629,10 @@ export default function HomePage() {
                 const isSignature = plan.name === 'Signature'
 
                 const cardClasses = isEssentiel
-                  ? 'reveal relative rounded-[28px] flex flex-col bg-[#F7F8FA] border border-[#E5E7EB] text-[#111828] transition-transform duration-300'
+                  ? 'reveal relative rounded-[28px] flex flex-col h-full bg-[#F7F8FA] border border-[#E5E7EB] text-[#111828] transition-transform duration-300'
                   : isBusiness
-                  ? 'reveal relative rounded-[28px] flex flex-col bg-[#111828] text-white shadow-2xl shadow-[#111828]/30 transition-transform duration-300'
-                  : 'reveal relative rounded-[28px] flex flex-col tarif-card-signature text-[#111828] transition-transform duration-300'
+                  ? 'reveal relative rounded-[28px] flex flex-col h-full bg-[#111828] text-white shadow-2xl shadow-[#111828]/30 transition-transform duration-300'
+                  : 'reveal relative rounded-[28px] flex flex-col h-full tarif-card-signature text-[#111828] transition-transform duration-300'
 
                 return (
                   <div key={i} className={cardClasses} data-delay={`${i * 100}`}>
@@ -679,11 +679,9 @@ export default function HomePage() {
                         )}
                       </ul>
 
-                      <div className="flex-1" aria-hidden="true" />
-
                       <Link
                         href="/demo"
-                        className={`btn-arrow inline-flex w-full items-center justify-center gap-2.5 px-6 py-4 rounded-full text-[15px] font-semibold transition-all duration-200 ${
+                        className={`btn-arrow mt-auto inline-flex w-full items-center justify-center gap-2.5 px-6 py-4 rounded-full text-[15px] font-semibold transition-all duration-200 ${
                           isBusiness
                             ? 'bg-[#C84B31] text-white hover:bg-[#A83A24] hover:shadow-lg hover:shadow-[#C84B31]/30'
                             : isSignature
@@ -765,7 +763,7 @@ export default function HomePage() {
               </Link>
             </div>
             <p className="reveal delay-400 mt-6 text-white/70 text-xs">
-              Nous vous rappelons dans les 24 heures · Aucun engagement · Installation en moins de 24 heures
+              Nous vous rappelons dans les 24 heures · Aucun engagement
             </p>
           </div>
         </section>

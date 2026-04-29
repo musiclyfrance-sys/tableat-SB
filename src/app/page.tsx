@@ -360,21 +360,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Scroll indicator MOBILE — juste sous le téléphone, espace équilibré */}
-          <div className="lg:hidden mt-2 mb-12 flex flex-col items-center gap-2 animate-fade-in delay-800 relative">
-            <span className="text-white/30 text-[10px] uppercase tracking-widest font-medium">Découvrir</span>
-            <div className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center pt-1.5">
-              <div className="w-1 h-2 bg-white/40 rounded-full animate-bounce" />
-            </div>
-          </div>
-
-          {/* Scroll indicator DESKTOP — fixé en bas du hero */}
-          <div className="hidden lg:flex absolute bottom-10 left-1/2 -translate-x-1/2 flex-col items-center gap-2 animate-fade-in delay-800">
-            <span className="text-white/25 text-[10px] uppercase tracking-widest font-medium">Découvrir</span>
-            <div className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center pt-1.5">
-              <div className="w-1 h-2 bg-white/40 rounded-full animate-bounce" />
-            </div>
-          </div>
         </section>
 
 

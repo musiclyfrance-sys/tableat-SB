@@ -128,15 +128,6 @@ body {
 .animate-marquee      { animation: marquee    30s linear infinite; }
 .animate-slide-in-up  { animation: slideInUp  0.4s ease forwards; opacity: 0; }
 
-/* Demo form CTA: subtle glow when ready to submit */
-@keyframes ctaGlow {
-  0%, 100% { box-shadow: 0 10px 25px -5px rgba(200, 75, 49, 0.30); }
-  50%      { box-shadow: 0 16px 32px -5px rgba(200, 75, 49, 0.50); }
-}
-.animate-cta-glow {
-  animation: ctaGlow 2.4s ease-in-out infinite;
-}
-
 /* Stagger delays */
 .delay-75  { animation-delay: 0.075s; }
 .delay-100 { animation-delay: 0.1s; }

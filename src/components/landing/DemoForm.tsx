@@ -1,22 +1,8 @@
 'use client'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 
-/* ═══════════════════════════════════
-   TYPES
-═══════════════════════════════════ */
-
-type Choice = { id: string; label: string }
-
-type BotMsgInput =
-  | { role: 'bot'; type: 'text'; content: string }
-  | { role: 'bot'; type: 'choices'; content: string; choices: Choice[] }
-  | { role: 'bot'; type: 'recap'; content: string; snapshot: FormData }
-
-type UserMsgInput = { role: 'user'; content: string }
-
-type Msg = (BotMsgInput | UserMsgInput) & { id: number }
-
+type FormState = 'idle' | 'loading' | 'success' | 'error'
 type FormData = {
   name: string
   restaurant: string
@@ -26,497 +12,522 @@ type FormData = {
   pack: string
 }
 
-type Step =
-  | 'name'
-  | 'restaurant'
-  | 'city'
-  | 'phone'
-  | 'email'
-  | 'pack'
-  | 'confirm'
-  | 'submitting'
-  | 'done'
-
-/* ═══════════════════════════════════
-   DATA
-═══════════════════════════════════ */
-
-const PACK_CHOICES: Choice[] = [
-  { id: 'essentiel', label: 'Essentiel · 349 MAD' },
-  { id: 'business', label: 'Business · 899 MAD ★' },
-  { id: 'signature', label: 'Signature · 1499 MAD' },
-  { id: 'unsure', label: 'Je ne sais pas encore' },
+const PACKS = [
+  {
+    id: 'essentiel',
+    name: 'Essentiel',
+    price: '349',
+  },
+  {
+    id: 'business',
+    name: 'Business',
+    price: '899',
+    badge: 'Best',
+  },
+  {
+    id: 'signature',
+    name: 'Signature',
+    price: '1499',
+  },
+  {
+    id: 'unsure',
+    name: 'Je ne sais pas encore',
+    price: '',
+  },
 ]
 
-const PACK_LABELS: Record<string, string> = {
-  essentiel: 'Essentiel · 349 MAD',
-  business: 'Business · 899 MAD',
-  signature: 'Signature · 1499 MAD',
-  unsure: 'Je ne sais pas encore',
-}
-
-/* ═══════════════════════════════════
-   COMPONENT
-═══════════════════════════════════ */
+const REQUIRED: (keyof FormData)[] = ['name', 'restaurant', 'city', 'phone', 'email']
 
 export default function DemoForm() {
-  const [messages, setMessages] = useState<Msg[]>([])
-  const [step, setStep] = useState<Step>('name')
-  const [data, setData] = useState<FormData>({
+  const [form, setForm] = useState<FormData>({
     name: '', restaurant: '', city: '', phone: '', email: '', pack: '',
   })
-  const [input, setInput] = useState('')
-  const [isTyping, setIsTyping] = useState(false)
-  const [submitError, setSubmitError] = useState(false)
+  const [state, setState] = useState<FormState>('idle')
 
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const idCounter = useRef(0)
-  const nextId = () => ++idCounter.current
+  const completed = REQUIRED.filter((k) => form[k].trim() !== '').length
+  const isComplete = completed === REQUIRED.length
+  const total = REQUIRED.length
 
-  /* ── auto-scroll bottom on new message ── */
-  useEffect(() => {
-    const el = scrollRef.current
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-  }, [messages, isTyping])
-
-  /* ── send bot message after typing delay ── */
-  const sendBotMessage = useCallback((msg: BotMsgInput, delay = 750) => {
-    setIsTyping(true)
-    setTimeout(() => {
-      setIsTyping(false)
-      setMessages((m) => [...m, { ...msg, id: nextId() }])
-    }, delay)
-  }, [])
-
-  /* ── initial greeting ── */
-  useEffect(() => {
-    sendBotMessage(
-      { role: 'bot', type: 'text', content: 'Bonjour 👋 Comment vous appelez-vous ?' },
-      500
-    )
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  const firstName = data.name.trim().split(' ')[0]
-
-  /* ── auto-focus input when active ── */
-  const inputDisabled =
-    step === 'pack' || step === 'confirm' || step === 'submitting' || step === 'done'
-
-  useEffect(() => {
-    if (!inputDisabled && !isTyping) {
-      const t = setTimeout(() => inputRef.current?.focus(), 50)
-      return () => clearTimeout(t)
-    }
-  }, [inputDisabled, isTyping, step])
-
-  /* ── handle text submit ── */
-  function handleSendText() {
-    const value = input.trim()
-    if (!value || inputDisabled) return
-
-    const newData = { ...data, [step]: value }
-    setData(newData)
-    setMessages((m) => [...m, { id: nextId(), role: 'user', content: value }])
-    setInput('')
-
-    setTimeout(() => {
-      switch (step) {
-        case 'name':
-          setStep('restaurant')
-          sendBotMessage({
-            role: 'bot',
-            type: 'text',
-            content: `Enchanté ${value.split(' ')[0]}. Et le nom de votre restaurant ?`,
-          })
-          break
-        case 'restaurant':
-          setStep('city')
-          sendBotMessage({
-            role: 'bot',
-            type: 'text',
-            content: `Dans quelle ville se trouve ${value} ?`,
-          })
-          break
-        case 'city':
-          setStep('phone')
-          sendBotMessage({
-            role: 'bot',
-            type: 'text',
-            content: 'Sur quel numéro on peut vous appeler ?',
-          })
-          break
-        case 'phone':
-          setStep('email')
-          sendBotMessage({
-            role: 'bot',
-            type: 'text',
-            content: 'Et votre email pour le suivi ?',
-          })
-          break
-        case 'email':
-          setStep('pack')
-          sendBotMessage({
-            role: 'bot',
-            type: 'choices',
-            content: 'Une préférence de pack ?',
-            choices: PACK_CHOICES,
-          })
-          break
-      }
-    }, 180)
-  }
-
-  /* ── handle pack choice ── */
-  function handleChoice(choiceId: string) {
-    if (step !== 'pack') return
-    const newData = { ...data, pack: choiceId }
-    setData(newData)
-    setMessages((m) => [
-      ...m,
-      { id: nextId(), role: 'user', content: PACK_LABELS[choiceId] },
-    ])
-
-    setTimeout(() => {
-      setStep('confirm')
-      sendBotMessage(
-        {
-          role: 'bot',
-          type: 'recap',
-          content: `Parfait ${firstName} ! Voici ce qu'on a noté :`,
-          snapshot: newData,
-        },
-        900
-      )
-    }, 200)
-  }
-
-  /* ── handle confirm submit ── */
-  async function handleConfirm() {
-    if (step !== 'confirm') return
-    setStep('submitting')
-    setSubmitError(false)
-    setMessages((m) => [
-      ...m,
-      { id: nextId(), role: 'user', content: 'Confirmer ma demande ✓' },
-    ])
-
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!isComplete || state === 'loading') return
+    setState('loading')
     try {
       const res = await fetch('/api/demo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(form),
       })
-      if (!res.ok) throw new Error('failed')
-
-      setStep('done')
-      sendBotMessage(
-        {
-          role: 'bot',
-          type: 'text',
-          content: `Bien reçu 🎉 Notre équipe vous contacte au ${data.phone} dans les 24 heures.`,
-        },
-        1000
-      )
+      setState(res.ok ? 'success' : 'error')
     } catch {
-      setSubmitError(true)
-      setStep('confirm')
-    }
-  }
-
-  /* ── input attrs by step ── */
-  function placeholder(): string {
-    switch (step) {
-      case 'name': return 'Ahmed El Idrissi'
-      case 'restaurant': return 'Le Jardin'
-      case 'city': return 'Casablanca'
-      case 'phone': return '+212 6XX XXX XXX'
-      case 'email': return 'contact@restaurant.ma'
-      default: return ''
-    }
-  }
-  function inputType(): string {
-    if (step === 'phone') return 'tel'
-    if (step === 'email') return 'email'
-    return 'text'
-  }
-  function autoComplete(): string {
-    switch (step) {
-      case 'name': return 'name'
-      case 'restaurant': return 'organization'
-      case 'city': return 'address-level2'
-      case 'phone': return 'tel'
-      case 'email': return 'email'
-      default: return 'off'
+      setState('error')
     }
   }
 
   /* ═══════════════════════════════════
-     RENDER
+     SUCCESS STATE
+  ═══════════════════════════════════ */
+  if (state === 'success') {
+    const firstName = form.name.trim().split(' ')[0]
+    return (
+      <section className="relative bg-gradient-to-b from-[#F7F8FA] to-white px-5 sm:px-8 py-20 sm:py-28 min-h-[80vh] flex items-center overflow-hidden">
+        <div className="absolute top-1/3 right-0 w-96 h-96 rounded-full bg-[#C84B31] opacity-[0.08] blur-3xl pointer-events-none animate-pulse" aria-hidden="true" />
+
+        <div className="relative max-w-2xl mx-auto text-center">
+          <div className="relative w-28 h-28 mx-auto mb-10">
+            <div className="absolute inset-0 rounded-full bg-[#C84B31]/10 animate-ping" />
+            <div className="absolute inset-2 rounded-full bg-[#C84B31]/15 animate-pulse" />
+            <div className="relative w-full h-full bg-gradient-to-br from-[#C84B31] to-[#E26B4D] rounded-full flex items-center justify-center shadow-2xl shadow-[#C84B31]/40">
+              <svg className="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+          </div>
+
+          <h1 className="font-playfair text-4xl sm:text-5xl font-bold text-[#111828] mb-5 leading-tight animate-fade-in-up">
+            Bien reçu{firstName && `, ${firstName}`} !
+          </h1>
+          <p className="text-[#111828]/85 text-lg sm:text-xl leading-relaxed mb-6 max-w-lg mx-auto animate-fade-in-up delay-100">
+            Notre équipe vous rappelle dans les 24 heures.
+          </p>
+          <p className="text-[#6B6B6B] text-base leading-relaxed mb-10 max-w-md mx-auto animate-fade-in-up delay-200">
+            Tableat permet à vos clients de payer en{' '}
+            <strong className="text-[#111828]">20 secondes chrono</strong>.
+            Notre équipe, elle, prendra un peu plus de temps à vous revenir 😁
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-full bg-[#111828] text-white text-sm font-semibold hover:bg-[#1C2C44] transition-colors animate-fade-in-up delay-300"
+          >
+            Retour à l&apos;accueil
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            </svg>
+          </Link>
+        </div>
+      </section>
+    )
+  }
+
+  /* ═══════════════════════════════════
+     IDLE / LOADING / ERROR
   ═══════════════════════════════════ */
   return (
-    <section className="relative bg-gradient-to-b from-[#F7F8FA] via-white to-white pt-10 pb-16 sm:pt-16 sm:pb-24 px-4 sm:px-8 overflow-hidden">
+    <section className="relative bg-gradient-to-b from-[#F7F8FA] via-white to-white pt-8 sm:pt-14 pb-16 sm:pb-24 px-4 sm:px-8 overflow-hidden">
       {/* Decorative orbs */}
       <div className="absolute top-1/3 right-0 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-[#C84B31] opacity-[0.06] blur-3xl pointer-events-none" aria-hidden="true" />
       <div className="absolute bottom-1/4 left-0 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-[#111828] opacity-[0.04] blur-3xl pointer-events-none" aria-hidden="true" />
 
-      <div className="relative max-w-xl mx-auto">
+      <div className="relative max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
 
-        {/* ── Header ── */}
-        <div className="text-center mb-8 sm:mb-10">
-          <p className="text-[#C84B31] text-[11px] sm:text-xs font-bold uppercase tracking-[0.22em] mb-4 animate-fade-in">
-            Démo gratuite · Réponse 24h
-          </p>
-          <h1 className="font-playfair text-[40px] leading-[1.05] sm:text-5xl lg:text-6xl font-bold text-[#111828] tracking-tight mb-4 animate-fade-in-up">
-            Voyez Tableat<br />
-            <em className="text-[#C84B31] not-italic">en action.</em>
-          </h1>
-          <p className="text-[#6B6B6B] text-base sm:text-lg leading-relaxed animate-fade-in-up delay-100 max-w-md mx-auto">
-            On discute, vous décidez. Sans engagement.
-          </p>
-        </div>
-
-        {/* ── Chat card ── */}
-        <div className="bg-white rounded-3xl shadow-[0_24px_60px_-15px_rgba(17,24,40,0.18)] border border-[#F0F0F0] overflow-hidden flex flex-col h-[68vh] min-h-[480px] max-h-[640px] sm:h-[600px] animate-fade-in-up delay-200">
-
-          {/* Chat header */}
-          <div className="flex items-center gap-3 px-5 py-4 border-b border-[#F0F0F0] bg-white">
-            <div className="relative flex-shrink-0">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#C84B31] to-[#E26B4D] flex items-center justify-center text-white text-sm font-bold shadow-md shadow-[#C84B31]/30">
-                T
-              </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-500 border-2 border-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-[#111828] text-sm">Tableat</p>
-              <p className="text-[11px] text-[#6B6B6B] flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                En ligne · répond en quelques secondes
+          {/* ─── LEFT: Hero ─── */}
+          <div className="lg:col-span-5 lg:sticky lg:top-28 order-1">
+            <div className="animate-fade-in-up">
+              <p className="text-[#C84B31] text-[11px] font-bold uppercase tracking-[0.22em] mb-3 sm:mb-4">
+                Démo gratuite · Réponse 24h
+              </p>
+              <h1 className="font-playfair text-[36px] leading-[1.05] sm:text-5xl lg:text-6xl font-bold text-[#111828] tracking-tight mb-3 sm:mb-5">
+                Voyez Tableat<br />
+                <em className="text-[#C84B31] not-italic">en action.</em>
+              </h1>
+              <p className="text-[#6B6B6B] text-base sm:text-lg leading-relaxed mb-6 sm:mb-8 max-w-md">
+                30 minutes adaptées à votre restaurant. Sans engagement, sans pression.
               </p>
             </div>
-          </div>
 
-          {/* Chat body */}
-          <div
-            ref={scrollRef}
-            className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 py-6 bg-[#FAFAFA] flex flex-col gap-3 scroll-smooth"
-          >
-            {messages.map((msg) => (
-              <MessageBubble
-                key={msg.id}
-                msg={msg}
-                onChoice={handleChoice}
-                onConfirm={handleConfirm}
-                isSubmitting={step === 'submitting'}
-                isDone={step === 'done'}
-              />
-            ))}
+            {/* Trust points - desktop only (mobile: too much vertical space) */}
+            <ul className="hidden lg:flex flex-col gap-3.5 mb-10 animate-fade-in-up delay-100">
+              {[
+                'Démo personnalisée pour votre restaurant',
+                'Mise en ligne en moins de 24 heures',
+                'Sans engagement, sans pression',
+              ].map((t, i) => (
+                <li key={i} className="flex items-center gap-3">
+                  <span className="w-7 h-7 rounded-full bg-[#C84B31]/10 flex items-center justify-center flex-shrink-0">
+                    <svg className="w-3.5 h-3.5 text-[#C84B31]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.75} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </span>
+                  <span className="text-[#111828] text-base font-medium leading-snug">{t}</span>
+                </li>
+              ))}
+            </ul>
 
-            {isTyping && <TypingIndicator />}
-
-            {submitError && (
-              <div className="text-[#C84B31] text-xs text-center py-2 animate-fade-in">
-                Erreur d&apos;envoi. Vérifiez votre connexion ou réessayez.
+            {/* Témoignage - desktop only */}
+            <div className="hidden lg:block bg-[#111828] rounded-3xl p-7 relative overflow-hidden shadow-xl shadow-[#111828]/20 animate-fade-in-up delay-200">
+              <div className="absolute top-2 right-5 text-[100px] leading-none text-[#C84B31]/25 font-playfair font-bold select-none pointer-events-none" aria-hidden="true">&ldquo;</div>
+              <p className="text-white/90 text-base leading-relaxed font-playfair mb-6 relative z-10">
+                L&apos;installation s&apos;est faite en moins de 24 heures. Aucune formation nécessaire pour l&apos;équipe.
+              </p>
+              <div className="flex items-center gap-3 relative z-10">
+                <div className="w-10 h-10 rounded-2xl bg-[#C84B31] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                  YM
+                </div>
+                <div>
+                  <p className="text-white text-sm font-semibold">Youssef M.</p>
+                  <p className="text-white/55 text-xs">Café Chams Al Lil · Rabat</p>
+                </div>
               </div>
-            )}
+            </div>
           </div>
 
-          {/* Chat footer (input or done CTA) */}
-          {step === 'done' ? (
-            <Link
-              href="/"
-              className="block bg-[#111828] hover:bg-[#1C2C44] text-white text-sm font-semibold text-center py-4 transition-colors"
+          {/* ─── RIGHT: Form card ─── */}
+          <div className="lg:col-span-7 order-2 animate-fade-in-up delay-100">
+            <form
+              onSubmit={handleSubmit}
+              className="bg-white rounded-3xl shadow-[0_24px_60px_-15px_rgba(17,24,40,0.18)] border border-[#F0F0F0] p-5 sm:p-10"
             >
-              Retour à l&apos;accueil →
-            </Link>
-          ) : (
-            <div className="border-t border-[#F0F0F0] bg-white px-3 py-3 sm:px-4 sm:py-4">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  handleSendText()
-                }}
-                className="flex items-center gap-2"
-              >
-                <input
-                  ref={inputRef}
-                  type={inputType()}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder={inputDisabled ? '' : placeholder()}
-                  disabled={inputDisabled}
-                  autoComplete={autoComplete()}
-                  className="flex-1 min-w-0 px-5 py-3.5 rounded-full border border-[#E5E7EB] text-base text-[#111828] placeholder:text-[#9B9B9B] bg-[#F7F8FA] focus:outline-none focus:bg-white focus:border-[#C84B31] focus:ring-4 focus:ring-[#C84B31]/15 disabled:opacity-50 transition-all duration-200"
+              {/* Decorative top header */}
+              <div className="flex items-center gap-3 mb-7 sm:mb-9">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#C84B31]/30" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.3em] text-[#C84B31] whitespace-nowrap">
+                  ✦ Demande de démo
+                </span>
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#C84B31]/30" />
+              </div>
+
+              {/* ── Section: Vous ── */}
+              <SectionLabel>À propos de vous</SectionLabel>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mb-7 sm:mb-8">
+                <Field
+                  label="Nom complet"
+                  required
+                  placeholder="Ahmed El Idrissi"
+                  value={form.name}
+                  onChange={(v) => setForm({ ...form, name: v })}
+                  type="text"
+                  autoComplete="name"
                 />
+                <Field
+                  label="Nom du restaurant"
+                  required
+                  placeholder="Le Jardin"
+                  value={form.restaurant}
+                  onChange={(v) => setForm({ ...form, restaurant: v })}
+                  type="text"
+                  autoComplete="organization"
+                />
+              </div>
+
+              {/* ── Section: Ville ── */}
+              <SectionLabel>Localisation</SectionLabel>
+              <div className="mb-7 sm:mb-8">
+                <Field
+                  label="Ville"
+                  required
+                  placeholder="Casablanca, Marrakech, Rabat..."
+                  value={form.city}
+                  onChange={(v) => setForm({ ...form, city: v })}
+                  type="text"
+                  autoComplete="address-level2"
+                />
+              </div>
+
+              {/* ── Section: Contact ── */}
+              <SectionLabel>Contact</SectionLabel>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mb-7 sm:mb-8">
+                <Field
+                  label="Téléphone"
+                  required
+                  placeholder="+212 6XX XXX XXX"
+                  value={form.phone}
+                  onChange={(v) => setForm({ ...form, phone: v })}
+                  type="tel"
+                  autoComplete="tel"
+                  icon={
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
+                  }
+                />
+                <Field
+                  label="Email"
+                  required
+                  placeholder="contact@restaurant.ma"
+                  value={form.email}
+                  onChange={(v) => setForm({ ...form, email: v })}
+                  type="email"
+                  autoComplete="email"
+                  icon={
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                  }
+                />
+              </div>
+
+              {/* ── Section: Pack ── */}
+              <SectionLabel optional>Pack qui vous intéresse</SectionLabel>
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-8">
+                {PACKS.map((p) => (
+                  <PackOption
+                    key={p.id}
+                    pack={p}
+                    isActive={form.pack === p.id}
+                    onClick={() => setForm({ ...form, pack: p.id })}
+                  />
+                ))}
+              </div>
+
+              {/* ── Submit area ── */}
+              <div className="border-t border-[#F0F0F0] pt-6">
+                {/* Progress */}
+                <div className="flex items-center justify-between mb-5 text-xs">
+                  <span className="text-[#6B6B6B] font-medium">
+                    {completed === total ? (
+                      <span className="text-[#C84B31] font-semibold inline-flex items-center gap-1.5">
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.75} d="M5 13l4 4L19 7" />
+                        </svg>
+                        Tout est rempli
+                      </span>
+                    ) : (
+                      `${completed} / ${total} champs complétés`
+                    )}
+                  </span>
+                  <div className="flex gap-1.5">
+                    {Array.from({ length: total }).map((_, i) => (
+                      <span
+                        key={i}
+                        className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                          i < completed ? 'bg-[#C84B31]' : 'bg-[#E5E7EB]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Error message */}
+                {state === 'error' && (
+                  <p className="mb-4 text-[#C84B31] text-sm bg-[#C84B31]/10 px-4 py-3 rounded-2xl border border-[#C84B31]/20">
+                    Une erreur s&apos;est produite. Réessayez ou écrivez-nous à{' '}
+                    <a href="mailto:contact@tableat.ma" className="font-semibold underline">
+                      contact@tableat.ma
+                    </a>.
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  disabled={inputDisabled || !input.trim()}
-                  aria-label="Envoyer"
-                  className="flex-shrink-0 w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-[#C84B31] hover:bg-[#A83A24] disabled:bg-[#E5E7EB] disabled:cursor-not-allowed text-white inline-flex items-center justify-center shadow-lg shadow-[#C84B31]/30 hover:shadow-xl hover:shadow-[#C84B31]/40 disabled:shadow-none active:scale-95 transition-all duration-200"
+                  disabled={!isComplete || state === 'loading'}
+                  className={`group w-full inline-flex items-center justify-center gap-2.5 py-4 sm:py-5 rounded-full text-white text-base font-semibold transition-all duration-300 ${
+                    isComplete && state !== 'loading'
+                      ? 'bg-[#C84B31] hover:bg-[#A83A24] shadow-lg shadow-[#C84B31]/30 hover:shadow-xl hover:shadow-[#C84B31]/40 hover:-translate-y-0.5 animate-cta-glow'
+                      : 'bg-[#E5E7EB] text-[#9B9B9B] cursor-not-allowed shadow-none'
+                  }`}
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 19V5M5 12l7-7 7 7" />
-                  </svg>
+                  {state === 'loading' ? (
+                    <>
+                      <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                      </svg>
+                      Envoi en cours...
+                    </>
+                  ) : (
+                    <>
+                      Demander ma démo gratuite
+                      <svg className="w-5 h-5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                      </svg>
+                    </>
+                  )}
                 </button>
-              </form>
+
+                <p className="text-xs text-[#6B6B6B] text-center mt-5 flex items-center justify-center gap-2">
+                  <svg className="w-3.5 h-3.5 text-[#6B6B6B]/70 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 15v2m0-13a4 4 0 014 4v3H8V8a4 4 0 014-4zm-6 7h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2z" />
+                  </svg>
+                  Vos données sont protégées · Aucun engagement
+                </p>
+              </div>
+            </form>
+
+            {/* Témoignage - mobile only */}
+            <div className="lg:hidden mt-8 bg-[#111828] rounded-3xl p-7 relative overflow-hidden shadow-xl shadow-[#111828]/20">
+              <div className="absolute top-2 right-4 text-[80px] leading-none text-[#C84B31]/25 font-playfair font-bold select-none pointer-events-none" aria-hidden="true">&ldquo;</div>
+              <p className="text-white/90 text-sm leading-relaxed font-playfair mb-5 relative z-10">
+                L&apos;installation s&apos;est faite en moins de 24 heures. Aucune formation nécessaire pour l&apos;équipe.
+              </p>
+              <div className="flex items-center gap-3 relative z-10">
+                <div className="w-10 h-10 rounded-2xl bg-[#C84B31] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                  YM
+                </div>
+                <div>
+                  <p className="text-white text-sm font-semibold">Youssef M.</p>
+                  <p className="text-white/55 text-xs">Café Chams Al Lil · Rabat</p>
+                </div>
+              </div>
             </div>
-          )}
+          </div>
 
         </div>
-
-        {/* Trust line */}
-        <p className="text-xs text-[#6B6B6B] text-center mt-6 flex items-center justify-center gap-2">
-          <svg className="w-3.5 h-3.5 text-[#6B6B6B]/70 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 15v2m0-13a4 4 0 014 4v3H8V8a4 4 0 014-4zm-6 7h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2z" />
-            </svg>
-          Vos données sont protégées · Aucun engagement
-        </p>
       </div>
     </section>
   )
 }
 
 /* ═══════════════════════════════════
-   BOT AVATAR
+   SECTION LABEL — bandeau éditorial
 ═══════════════════════════════════ */
-function BotAvatar() {
+function SectionLabel({ children, optional }: { children: React.ReactNode; optional?: boolean }) {
   return (
-    <div className="flex-shrink-0 w-7 h-7 rounded-xl bg-gradient-to-br from-[#C84B31] to-[#E26B4D] flex items-center justify-center text-white text-[10px] font-bold shadow-sm shadow-[#C84B31]/30">
-      T
+    <div className="flex items-center gap-3 mb-4">
+      <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#C84B31]">
+        {children}
+      </span>
+      {optional && (
+        <span className="text-[10px] font-medium uppercase tracking-wider text-[#9B9B9B] -ml-1">
+          (optionnel)
+        </span>
+      )}
+      <span className="h-px flex-1 bg-[#F0F0F0]" />
     </div>
   )
 }
 
 /* ═══════════════════════════════════
-   TYPING INDICATOR
+   FIELD — input avec icône + checkmark inline
 ═══════════════════════════════════ */
-function TypingIndicator() {
-  return (
-    <div className="flex items-end gap-2 animate-bubble-in">
-      <BotAvatar />
-      <div className="bg-white border border-[#F0F0F0] rounded-3xl rounded-bl-md px-4 py-3.5 flex items-center gap-1.5 shadow-sm">
-        <span className="w-2 h-2 bg-[#9B9B9B] rounded-full animate-bounce-dot" style={{ animationDelay: '0ms' }} />
-        <span className="w-2 h-2 bg-[#9B9B9B] rounded-full animate-bounce-dot" style={{ animationDelay: '160ms' }} />
-        <span className="w-2 h-2 bg-[#9B9B9B] rounded-full animate-bounce-dot" style={{ animationDelay: '320ms' }} />
-      </div>
-    </div>
-  )
-}
-
-/* ═══════════════════════════════════
-   MESSAGE BUBBLE
-═══════════════════════════════════ */
-function MessageBubble({
-  msg, onChoice, onConfirm, isSubmitting, isDone,
+function Field({
+  label, required, placeholder, value, onChange, type, autoComplete, icon,
 }: {
-  msg: Msg
-  onChoice: (id: string) => void
-  onConfirm: () => void
-  isSubmitting: boolean
-  isDone: boolean
+  label: string
+  required?: boolean
+  placeholder?: string
+  value: string
+  onChange: (v: string) => void
+  type: string
+  autoComplete?: string
+  icon?: React.ReactNode
 }) {
-  /* USER bubble */
-  if (msg.role === 'user') {
-    return (
-      <div className="flex justify-end animate-bubble-in">
-        <div className="bg-gradient-to-br from-[#C84B31] to-[#D85A3F] text-white text-sm sm:text-[15px] leading-relaxed px-4 py-2.5 rounded-3xl rounded-br-md max-w-[80%] shadow-md shadow-[#C84B31]/20 break-words">
-          {msg.content}
-        </div>
+  const isFilled = value.trim() !== ''
+  return (
+    <div>
+      <label className="block text-sm font-semibold text-[#111828] mb-2">
+        {label}
+        {required && <span className="text-[#C84B31] ml-0.5" aria-hidden="true">*</span>}
+      </label>
+      <div className="relative">
+        {icon && (
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9B9B9B] pointer-events-none">
+            {icon}
+          </span>
+        )}
+        <input
+          type={type}
+          required={required}
+          value={value}
+          autoComplete={autoComplete}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className={`w-full ${icon ? 'pl-12' : 'pl-5'} pr-12 py-4 rounded-2xl border-2 text-base text-[#111828] placeholder:text-[#9B9B9B] bg-white focus:outline-none focus:ring-4 focus:ring-[#C84B31]/15 focus:border-[#C84B31] transition-all duration-200 ${
+            isFilled ? 'border-[#C84B31]/40' : 'border-[#E5E7EB]'
+          }`}
+        />
+        <span
+          className={`absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#C84B31] flex items-center justify-center transition-all duration-300 ${
+            isFilled ? 'opacity-100 scale-100' : 'opacity-0 scale-75'
+          }`}
+          aria-hidden="true"
+        >
+          <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+          </svg>
+        </span>
       </div>
-    )
-  }
+    </div>
+  )
+}
 
-  /* BOT text */
-  if (msg.type === 'text') {
-    return (
-      <div className="flex items-end gap-2 animate-bubble-in">
-        <BotAvatar />
-        <div className="bg-white border border-[#F0F0F0] text-[#111828] text-sm sm:text-[15px] leading-relaxed px-4 py-2.5 rounded-3xl rounded-bl-md max-w-[80%] shadow-sm break-words">
-          {msg.content}
-        </div>
-      </div>
-    )
-  }
+/* ═══════════════════════════════════
+   PACK OPTION — card visuelle 2x2 grid
+═══════════════════════════════════ */
+function PackOption({
+  pack, isActive, onClick,
+}: {
+  pack: { id: string; name: string; price: string; badge?: string }
+  isActive: boolean
+  onClick: () => void
+}) {
+  const isEssentiel = pack.id === 'essentiel'
+  const isBusiness = pack.id === 'business'
+  const isSignature = pack.id === 'signature'
+  const isUnsure = pack.id === 'unsure'
 
-  /* BOT choices (pack selection) */
-  if (msg.type === 'choices') {
-    return (
-      <div className="flex flex-col gap-3 animate-bubble-in">
-        <div className="flex items-end gap-2">
-          <BotAvatar />
-          <div className="bg-white border border-[#F0F0F0] text-[#111828] text-sm sm:text-[15px] leading-relaxed px-4 py-2.5 rounded-3xl rounded-bl-md max-w-[80%] shadow-sm">
-            {msg.content}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 ml-9 max-w-[calc(100%-36px)]">
-          {msg.choices.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => onChoice(c.id)}
-              className="px-4 py-2.5 bg-white border border-[#C84B31]/40 text-[#C84B31] rounded-full text-xs sm:text-sm font-semibold hover:bg-[#C84B31] hover:text-white hover:border-[#C84B31] hover:shadow-md hover:shadow-[#C84B31]/20 active:scale-95 transition-all duration-150 whitespace-nowrap"
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-    )
-  }
+  const bg = isEssentiel
+    ? 'bg-[#F7F8FA]'
+    : isBusiness
+    ? 'bg-[#111828] text-white'
+    : isSignature
+    ? 'tarif-card-signature'
+    : 'bg-white'
 
-  /* BOT recap (with confirm button) */
-  if (msg.type === 'recap') {
-    return (
-      <div className="flex flex-col gap-3 animate-bubble-in">
-        <div className="flex items-end gap-2">
-          <BotAvatar />
-          <div className="bg-white border border-[#F0F0F0] text-[#111828] text-sm sm:text-[15px] leading-relaxed px-4 py-2.5 rounded-3xl rounded-bl-md max-w-[80%] shadow-sm">
-            {msg.content}
-          </div>
-        </div>
-        <div className="ml-9 bg-[#F7F8FA] rounded-2xl p-4 border border-[#E5E7EB] flex flex-col gap-2.5 max-w-[calc(100%-36px)]">
-          <RecapLine icon="👤" label={msg.snapshot.name} />
-          <RecapLine icon="🍽" label={`${msg.snapshot.restaurant} · ${msg.snapshot.city}`} />
-          <RecapLine icon="📞" label={msg.snapshot.phone} />
-          <RecapLine icon="📧" label={msg.snapshot.email} />
-          <RecapLine icon="📦" label={PACK_LABELS[msg.snapshot.pack] || '—'} />
-        </div>
-        {!isDone && (
-          <button
-            onClick={onConfirm}
-            disabled={isSubmitting}
-            className="ml-9 mt-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#C84B31] hover:bg-[#A83A24] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-lg shadow-[#C84B31]/30 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 max-w-[calc(100%-36px)] w-fit"
-          >
-            {isSubmitting ? (
-              <>
-                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Envoi...
-              </>
-            ) : (
-              <>
-                Confirmer ma demande
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.75} d="M5 13l4 4L19 7" />
-                </svg>
-              </>
-            )}
-          </button>
+  const border = isUnsure
+    ? (isActive ? 'border-solid border-[#C84B31]' : 'border-dashed border-[#D1D5DB]')
+    : isActive
+    ? isSignature
+      ? 'border-[#9B8048]'
+      : 'border-[#C84B31]'
+    : 'border-[#E5E7EB]'
+
+  const ring = isActive
+    ? isSignature
+      ? 'ring-4 ring-[#9B8048]/20'
+      : 'ring-4 ring-[#C84B31]/20'
+    : ''
+
+  const titleColor = isSignature
+    ? 'text-[#9B8048]'
+    : isBusiness
+    ? 'text-white'
+    : 'text-[#111828]'
+
+  const priceColor = isBusiness ? 'text-white/65' : 'text-[#6B6B6B]'
+
+  const checkColor = isSignature ? 'bg-[#9B8048]' : 'bg-[#C84B31]'
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={isActive}
+      className={`relative text-left rounded-2xl p-4 sm:p-5 border-2 transition-all duration-200 ${bg} ${border} ${ring} ${
+        isActive ? 'shadow-md' : 'hover:border-[#C84B31]/50 hover:shadow-sm'
+      }`}
+    >
+      {pack.badge && (
+        <span className="absolute -top-2 right-3 px-2 py-0.5 rounded-full bg-[#C84B31] text-white text-[9px] font-bold uppercase tracking-[0.15em] shadow-md">
+          ★ {pack.badge}
+        </span>
+      )}
+
+      <span
+        className={`absolute top-3 right-3 w-5 h-5 rounded-full ${checkColor} flex items-center justify-center transition-all duration-300 ${
+          isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
+        }`}
+        aria-hidden="true"
+      >
+        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+        </svg>
+      </span>
+
+      <div className="relative pr-6">
+        <p className={`font-playfair font-bold ${isUnsure ? 'text-sm sm:text-base' : 'text-lg sm:text-xl'} mb-0.5 leading-tight ${titleColor}`}>
+          {pack.name}
+        </p>
+        {pack.price ? (
+          <p className={`text-[11px] sm:text-xs ${priceColor}`}>
+            <span className="font-fraunces text-[15px] sm:text-base font-medium">{pack.price}</span> MAD/mois
+          </p>
+        ) : (
+          <p className={`text-[11px] sm:text-xs ${priceColor}`}>
+            On vous aide à choisir
+          </p>
         )}
       </div>
-    )
-  }
-
-  return null
-}
-
-function RecapLine({ icon, label }: { icon: string; label: string }) {
-  return (
-    <div className="flex items-center gap-2.5 text-sm text-[#111828]">
-      <span className="text-base flex-shrink-0">{icon}</span>
-      <span className="truncate">{label}</span>
-    </div>
+    </button>
   )
 }

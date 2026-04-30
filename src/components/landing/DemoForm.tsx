@@ -242,8 +242,8 @@ function Field({
   inputMode?: 'tel' | 'email' | 'text' | 'numeric'
 }) {
   return (
-    <div>
-      <label className="block text-[15px] font-medium text-[#111828] mb-2">
+    <div className="group">
+      <label className="block text-[15px] font-medium text-[#111828] mb-2 transition-colors duration-200 group-focus-within:text-[#C84B31]">
         {label}
         {required && <span className="text-[#C84B31] font-normal ml-0.5" aria-hidden="true">*</span>}
       </label>
@@ -255,7 +255,7 @@ function Field({
         inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-4 py-3.5 rounded-xl bg-[#F7F8FA] border-2 border-[#F7F8FA] text-base text-[#111828] placeholder:text-[#6B6B6B] focus:outline-none focus:bg-white focus:border-[#C84B31] transition-colors duration-200"
+        className="w-full px-4 py-3.5 rounded-xl bg-[#F7F8FA] text-base text-[#111828] placeholder:text-[#6B6B6B] caret-[#C84B31] focus:outline-none focus:bg-white transition-colors duration-200"
       />
     </div>
   )

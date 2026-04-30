@@ -255,7 +255,7 @@ function Field({
         inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-4 py-3.5 rounded-xl bg-[#F7F8FA] text-base text-[#111828] placeholder:text-[#6B6B6B] focus:outline-none focus:bg-white focus:shadow-[0_0_0_3px_rgba(200,75,49,0.14)] transition-all duration-200"
+        className="w-full px-4 py-3.5 rounded-xl bg-[#F7F8FA] border-2 border-[#F7F8FA] text-base text-[#111828] placeholder:text-[#6B6B6B] focus:outline-none focus:bg-white focus:border-[#C84B31] transition-colors duration-200"
       />
     </div>
   )

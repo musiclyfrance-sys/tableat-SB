@@ -128,13 +128,23 @@ body {
 .animate-marquee      { animation: marquee    30s linear infinite; }
 .animate-slide-in-up  { animation: slideInUp  0.4s ease forwards; opacity: 0; }
 
-/* Demo form: step-in slide (multi-step wizard) */
-@keyframes stepIn {
-  0%   { opacity: 0; transform: translateX(28px); }
-  100% { opacity: 1; transform: translateX(0); }
+/* Demo form: chat bubble entrance */
+@keyframes bubbleIn {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0)    scale(1);    }
 }
-.animate-step-in {
-  animation: stepIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.animate-bubble-in {
+  animation: bubbleIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  opacity: 0;
+}
+
+/* Demo form: typing-indicator bouncing dots */
+@keyframes bounceDot {
+  0%, 80%, 100% { transform: scale(0.7); opacity: 0.45; }
+  40%           { transform: scale(1);   opacity: 1;    }
+}
+.animate-bounce-dot {
+  animation: bounceDot 1.35s ease-in-out infinite;
 }
 
 /* Stagger delays */

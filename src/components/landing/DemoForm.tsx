@@ -89,8 +89,8 @@ export default function DemoForm() {
           <p className="text-[#C84B31] text-[11px] font-bold uppercase tracking-[0.22em] mb-4">
             Démo gratuite
           </p>
-          <h1 className="font-playfair text-[34px] sm:text-[44px] font-bold text-[#111828] tracking-tight leading-[1.08] mb-4">
-            Voyez Tableat<br />en action.
+          <h1 className="font-playfair text-[34px] sm:text-[44px] font-bold text-[#111828] tracking-tight leading-[1.08] mb-4 [text-wrap:balance]">
+            Voyez Tableat <em className="text-[#C84B31] not-italic">en action.</em>
           </h1>
           <p className="text-[#6B6B6B] text-base sm:text-[17px] leading-relaxed">
             30 minutes, sans engagement.
@@ -101,7 +101,6 @@ export default function DemoForm() {
         <form
           onSubmit={handleSubmit}
           className="flex flex-col gap-5 animate-fade-in-up delay-100"
-          noValidate
         >
           <Field
             label="Nom complet"
@@ -159,7 +158,7 @@ export default function DemoForm() {
           <fieldset className="border-0 p-0 m-0">
             <legend className="block text-[15px] font-medium text-[#111828] mb-3">
               Pack qui vous intéresse
-              <span className="text-[#9B9B9B] font-normal ml-2">optionnel</span>
+              <span className="text-[#6B6B6B] font-normal ml-2">— optionnel</span>
             </legend>
             <div className="flex flex-wrap gap-2">
               {PACKS.map((p) => (
@@ -168,9 +167,7 @@ export default function DemoForm() {
                   label={p.label}
                   star={p.star}
                   isActive={form.pack === p.id}
-                  onClick={() =>
-                    setForm({ ...form, pack: form.pack === p.id ? '' : p.id })
-                  }
+                  onClick={() => setForm({ ...form, pack: p.id })}
                 />
               ))}
             </div>
@@ -193,33 +190,29 @@ export default function DemoForm() {
           <button
             type="submit"
             disabled={state === 'loading'}
-            className="group mt-3 w-full inline-flex items-center justify-center gap-2 py-4 rounded-full bg-[#C84B31] hover:bg-[#A83A24] disabled:bg-[#E5E7EB] disabled:text-[#9B9B9B] disabled:cursor-not-allowed text-white text-[15px] font-semibold transition-all duration-200 active:scale-[0.99]"
+            className="group mt-3 w-full inline-flex items-center justify-center gap-2 py-4 rounded-full bg-[#C84B31] hover:bg-[#A83A24] disabled:bg-[#E5E7EB] disabled:text-[#9B9B9B] disabled:cursor-not-allowed text-white text-[15px] font-semibold transition-all duration-200 active:scale-[0.99] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#C84B31]/30"
+            aria-busy={state === 'loading'}
           >
+            <span>Demander ma démo</span>
             {state === 'loading' ? (
-              <>
-                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Envoi...
-              </>
+              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
             ) : (
-              <>
-                Demander ma démo
-                <svg
-                  className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
-              </>
+              <svg
+                className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+              </svg>
             )}
           </button>
 
-          <p className="text-xs text-[#9B9B9B] text-center mt-1">
+          <p className="text-xs text-[#6B6B6B] text-center mt-1">
             Réponse sous 24 heures · Aucun engagement
           </p>
         </form>
@@ -258,7 +251,7 @@ function Field({
         inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-4 py-3.5 rounded-xl bg-[#F7F8FA] border border-transparent text-base text-[#111828] placeholder:text-[#9B9B9B] focus:outline-none focus:bg-white focus:border-[#111828] focus:ring-4 focus:ring-[#111828]/10 transition-all duration-200"
+        className="w-full px-4 py-3.5 rounded-xl bg-[#F7F8FA] border border-transparent text-base text-[#111828] placeholder:text-[#6B6B6B] focus:outline-none focus:bg-white focus:border-[#111828] focus:ring-4 focus:ring-[#111828]/10 transition-all duration-200"
       />
     </div>
   )
@@ -280,7 +273,7 @@ function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={isActive}
-      className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium transition-colors duration-150 ${
+      className={`inline-flex items-center gap-1.5 px-4 py-3 rounded-full text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#111828]/15 ${
         isActive
           ? 'bg-[#111828] text-white'
           : 'bg-[#F7F8FA] text-[#111828] hover:bg-[#EDEEF0]'

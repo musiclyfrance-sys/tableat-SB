@@ -12,7 +12,8 @@ type FormData = {
   pack: string
 }
 
-const PACKS: { id: string; label: string; star?: boolean }[] = [
+type PackId = 'essentiel' | 'business' | 'signature' | 'unsure'
+const PACKS: { id: PackId; label: string; star?: boolean }[] = [
   { id: 'essentiel', label: 'Essentiel' },
   { id: 'business', label: 'Business', star: true },
   { id: 'signature', label: 'Signature' },
@@ -54,14 +55,16 @@ export default function DemoForm() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.75} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h1 className="font-playfair text-[32px] sm:text-[40px] font-bold text-[#111828] tracking-tight leading-[1.1] mb-4">
+          <h1 className="font-playfair text-[32px] sm:text-[40px] font-bold text-[#111828] tracking-tight leading-[1.1] mb-5">
             Bien reçu{firstName && `, ${firstName}`}
           </h1>
-          <p className="text-[#6B6B6B] text-base leading-relaxed mb-3 max-w-sm mx-auto">
-            Notre équipe vous rappelle dans les 24 heures.
+          <p className="text-[#111828]/85 text-base sm:text-lg leading-relaxed mb-4 max-w-sm mx-auto">
+            Notre équipe vous contacte dans les 24 heures.
           </p>
-          <p className="text-[#9B9B9B] text-sm leading-relaxed mb-10 max-w-sm mx-auto">
-            Vérifiez vos emails (et le dossier spam).
+          <p className="text-[#6B6B6B] text-sm sm:text-base leading-relaxed mb-10 max-w-md mx-auto">
+            Tableat permet à vos clients de payer en{' '}
+            <strong className="text-[#111828]">20 secondes chrono</strong>.
+            Notre équipe, elle, prendra un peu plus de temps à vous revenir 😁
           </p>
           <Link
             href="/"
@@ -164,6 +167,7 @@ export default function DemoForm() {
               {PACKS.map((p) => (
                 <Chip
                   key={p.id}
+                  id={p.id}
                   label={p.label}
                   star={p.star}
                   isActive={form.pack === p.id}
@@ -251,36 +255,53 @@ function Field({
         inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-4 py-3.5 rounded-xl bg-[#F7F8FA] border border-transparent text-base text-[#111828] placeholder:text-[#6B6B6B] focus:outline-none focus:bg-white focus:border-[#111828] focus:ring-4 focus:ring-[#111828]/10 transition-all duration-200"
+        className="w-full px-4 py-3.5 rounded-xl bg-[#F7F8FA] text-base text-[#111828] placeholder:text-[#6B6B6B] focus:outline-none focus:bg-white focus:shadow-[0_0_0_3px_rgba(200,75,49,0.14)] transition-all duration-200"
       />
     </div>
   )
 }
 
 /* ═══════════════════════════════════
-   CHIP — pack selector minimaliste
+   CHIP — pack selector avec couleurs identitaires
 ═══════════════════════════════════ */
 function Chip({
-  label, isActive, onClick, star,
+  id, label, isActive, onClick, star,
 }: {
+  id: PackId
   label: string
   isActive: boolean
   onClick: () => void
   star?: boolean
 }) {
+  // Couleurs par pack — alignées avec /tarifs et compare mobile
+  const isSignature = id === 'signature'
+
+  // Style actif spécifique au pack
+  const activeStyle = isSignature
+    ? 'bg-gradient-to-br from-[#9B8048] to-[#B89460] text-white shadow-md shadow-[#9B8048]/25'
+    : 'bg-[#111828] text-white'
+
+  // Style par défaut (avec un accent gold pour Signature)
+  const idleStyle = isSignature
+    ? 'bg-[#F7F8FA] text-[#9B8048] hover:bg-[#EDEEF0]'
+    : 'bg-[#F7F8FA] text-[#111828] hover:bg-[#EDEEF0]'
+
+  // Couleur de l'étoile selon état + pack
+  const starColor = isActive
+    ? 'text-[#E26B4D]'
+    : 'text-[#C84B31]'
+
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={isActive}
-      className={`inline-flex items-center gap-1.5 px-4 py-3 rounded-full text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#111828]/15 ${
-        isActive
-          ? 'bg-[#111828] text-white'
-          : 'bg-[#F7F8FA] text-[#111828] hover:bg-[#EDEEF0]'
+      className={`inline-flex items-center gap-1.5 px-4 py-3 rounded-full text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:shadow-[0_0_0_3px_rgba(17,24,40,0.15)] ${
+        isActive ? activeStyle : idleStyle
       }`}
     >
       {star && (
-        <span className={`text-[10px] ${isActive ? 'text-[#E26B4D]' : 'text-[#C84B31]'}`} aria-hidden="true">
+        <span className={`text-[11px] ${starColor}`} aria-hidden="true">
           ★
         </span>
       )}

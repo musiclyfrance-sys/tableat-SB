@@ -3,7 +3,7 @@
 > Le menu QR et système de commande à table pour les restaurants marocains.
 
 ## Stack
-- Next.js 14 (App Router) + TypeScript + Tailwind CSS
+- Next.js 14 4 4 4 4 (App Router) + TypeScript + Tailwind CSS
 - Supabase (base de données + auth + temps réel)
 - Vercel (hébergement)
 
